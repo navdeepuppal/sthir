@@ -4,16 +4,19 @@ on:
     - cron: "30 3 * * 0"
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   send:
     runs-on: ubuntu-latest
     steps:
-      - name: Send Telegram report through Cloudflare Worker
+      - uses: actions/checkout@v6
+      - name: Download latest market data
+        run: curl --fail-with-body --silent --show-error https://navdeepuppal.github.io/watchlist_desk/data.json -o data.json
+      - name: Send Telegram report
         env:
-          WORKER_URL: ${{ secrets.WORKER_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          test -n "$WORKER_URL" && test -n "$CRON_SECRET"
-          curl --fail-with-body --silent --show-error \
-            "$WORKER_URL/cron/weekly" \
-            -H "Authorization: Bearer $CRON_SECRET"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WATCHLIST: ${{ secrets.WATCHLIST }}
+        run: python send_weekly_report.py
