@@ -367,7 +367,7 @@ function toast(text, undoFn) {
   timer = setTimeout(() => $("toast").classList.remove("show"), undo ? 5000 : 2500);
 }
 
-const WORKER_URL = "https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev";
+const WORKER_URL = "https://watchlist-desk.navdeepuppal1609.workers.dev";
 const workerConfigured = () => !WORKER_URL.includes("YOUR-WORKER");
 const store = {
   get: k => { try { return localStorage.getItem("nse-" + k) || ""; } catch { return ""; } },
