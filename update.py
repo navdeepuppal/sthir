@@ -36,6 +36,15 @@ def nse_csv(url):
     return [{k.strip(): (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(io.StringIO(text))]
 
 
+def read_etf(r):
+    """NSE's ETF names are cryptic, so build a readable one from what the fund tracks."""
+    asset = r.get("Underlying Asset") or r.get("Underlying") or ""
+    topic = r.get("Underlying Key") or asset
+    topic = topic.title() if topic.isupper() else topic
+    name = topic if "ETF" in topic else f"{topic} ETF".strip()
+    return r["Symbol"], name, f"{asset} {r.get('SecurityName', '')}"
+
+
 def get_symbols():
     """NSE shares and ETFs, plus indices. Uses the last saved list if NSE blocks us."""
     try:
@@ -48,7 +57,7 @@ def get_symbols():
     sources = [
         ("stock", NSE_LIST, 1000, lambda r: (r["SYMBOL"], r["NAME OF COMPANY"], "")
             if r["SERIES"] in ("EQ", "BE") else None),
-        ("etf", ETF_LIST, 100, lambda r: (r["Symbol"], r["SecurityName"], r["Underlying"])),
+        ("etf", ETF_LIST, 100, read_etf),
     ]
     for kind, url, minimum, read in sources:
         try:
