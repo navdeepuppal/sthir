@@ -1,7 +1,7 @@
 """Fetch NSE daily prices from free sources and compute indicators.
 Writes data.json (and weekly.json with --weekly). Never invents values:
 a stock with missing data is left out, and a mostly failed download aborts."""
-import csv, io, json, sys, time, urllib.request
+import csv, io, json, sys, tempfile, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -34,6 +34,7 @@ def get_symbols():
 
 def download(symbols):
     frames = {}
+    yf.set_tz_cache_location(tempfile.mkdtemp(prefix="watchlist-yf-cache-"))
     for attempt in range(3):
         missing = [s for s in symbols if s not in frames]
         if not missing:
@@ -42,7 +43,7 @@ def download(symbols):
             chunk = missing[i:i + 100]
             try:
                 raw = yf.download([s + ".NS" for s in chunk], period="1y", interval="1d",
-                                  auto_adjust=False, group_by="ticker", threads=True, progress=False)
+                                  auto_adjust=False, group_by="ticker", threads=False, progress=False)
                 for s in chunk:
                     if s + ".NS" in raw.columns.get_level_values(0):
                         df = raw[s + ".NS"].dropna(subset=["Close"])
@@ -50,7 +51,7 @@ def download(symbols):
                             frames[s] = df
             except Exception as e:
                 print("chunk failed:", e)
-            time.sleep(1)
+            time.sleep(3)
         print(f"pass {attempt + 1}: {len(frames)}/{len(symbols)}")
     return frames
 
