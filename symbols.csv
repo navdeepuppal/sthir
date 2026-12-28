@@ -30,12 +30,19 @@ ABCAPITAL,Aditya Birla Capital Limited,stock,
 ABCIND,ABC Industries India Limited,stock,
 ABDL,Allied Blenders and Distillers Limited,stock,
 ABFRL,Aditya Birla Fashion and Retail Limited,stock,
+ABGSEC,Gsecs/Gilt ETF,etf,Aditya Birla Sun Life CRISIL Broad Based Gilt ETF BIRLASLAMC - ABGSEC
 ABINFRA,A B Infrabuild Limited,stock,
 ABLBL,Aditya Birla Lifestyle Brands Limited,stock,
 ABMINTLLTD,ABM International Limited,stock,
 ABMKNO,ABM Knowledgeware Limited,stock,
 ABREL,Aditya Birla Real Estate Limited,stock,
+ABSL10BANK,BSE Top 10 Banks ETF,etf,BSE Top 10 Banks Index BIRLASLAMC - ABSL10BANK
 ABSLAMC,Aditya Birla Sun Life AMC Limited,stock,
+ABSLBANETF,Nifty Bank ETF,etf,Nifty Bank BIRLASLAMC-ABSLBANETF
+ABSLLIQUID,Overnight ETFs and Liquid ETF,etf,Aditya Birla Sun Life CRISIL Overnight Fund AI ETF BIRLASLAMC-ABSLLIQUID
+ABSLMSCIN,MSCI India ETF,etf,MSCI India Index BIRLASLAMC - ABSLMSCIN
+ABSLNN50ET,Nifty Next 50 ETF,etf,Nifty Next 50 BIRLASLAMC-ABSLNN50ET
+ABSLPSE,Nifty PSE ETF,etf,Aditya Birla Sun Life Nifty PSE ETF BIRLASLAMC-ABSLPSE
 ACC,ACC Limited,stock,
 ACCELYA,Accelya Solutions India Limited,stock,
 ACCURACY,Accuracy Shipping Limited,stock,
@@ -126,8 +133,11 @@ ALLTIME,All Time Plastics Limited,stock,
 ALMONDZ,Almondz Global Securities Limited,stock,
 ALOKINDS,Alok Industries Limited,stock,
 ALPA,Alpa Laboratories Limited,stock,
+ALPHA,NIFTY Alpha 50 ETF,etf,NIFTY Alpha 50 Index KOTAKMAMC-KOTAKALPHA
+ALPHAETF,Nifty 200 Alpha 30 ETF,etf,Mirae Asset Nifty 200 Alpha 30 ETF MIRAEAMC-ALPHAETF
 ALPHAGEO,Alphageo (India) Limited,stock,
 ALPINETEX,Alpine Texworld Limited,stock,
+ALPL30IETF,Nifty Alpha Low-Volatility 30 ETF,etf,Nifty Alpha Low-Volatility 30 Index ICICIPRAMC-ICICIALPLV
 ALUFLUOR,Alufluoride Limited,stock,
 AMAGI,Amagi Media Labs Limited,stock,
 AMAL,Amal Limited,stock,
@@ -160,7 +170,13 @@ ANTHEM,Anthem Biosciences Limited,stock,
 ANUHPHR,Anuh Pharma Limited,stock,
 ANUP,The Anup Engineering Limited,stock,
 ANURAS,Anupam Rasayan India Limited,stock,
+AONEGOLD,Gold ETF,etf,Domestic price of Gold AONEAMC - AONEGOLD
+AONELIQUID,Overnight ETFs and Liquid ETF,etf,Nifty 1D Rate Index AONEAMC - AONELIQUID
+AONENIFTY,Nifty 50 ETF,etf,Nifty 50 Index AONEAMC - AONENIFTY
+AONESILVER,Silver ETF,etf,Domestic price of Silver AONEAMC - AONESILVER
 AONESTEELS,A-One Steels India Limited,stock,
+AONETMMQ50,Nifty Total Market Momentum Quality 50 ETF,etf,Nifty Total Market Momentum Quality 50 TRI AONEAMC - AONETMMQ50
+AONETOTAL,Nifty Total Market ETF,etf,Nifty Total Market Index AONEAMC - AONETOTAL
 APARINDS,Apar Industries Limited,stock,
 APCL,Anjani Portland Cement Limited,stock,
 APCOTEXIND,Apcotex Industries Limited,stock,
@@ -251,6 +267,8 @@ AURUS,AURUS GEM CORPORATION LIMITED,stock,
 AUSOMENT,Ausom Enterprise Limited,stock,
 AUSTENG,Austin Engineering Company  Limited,stock,
 AUTOAXLES,Automotive Axles Limited,stock,
+AUTOBEES,Nifty Auto ETF,etf,Nifty Auto TRI NIPPONAMC-NETFAUTO
+AUTOIETF,Nifty Auto ETF,etf,Nifty Auto Index ICICIPRAMC-ICICIAUTO
 AUTOIND,Autoline Industries Limited,stock,
 AVADHSUGAR,Avadh Sugar & Energy Limited,stock,
 AVALON,Avalon Technologies Limited,stock,
@@ -305,9 +323,20 @@ BANARISUG,Bannari Amman Sugars Limited,stock,
 BANCOINDIA,Banco Products (I) Limited,stock,
 BANDHANBNK,Bandhan Bank Limited,stock,
 BANG,Bang Overseas Limited,stock,
+BANK10ADD,BSE Top 10 Banks ETF,etf,BSE Top 10 Banks Index (TRI) DSPAMC - BANK10ADD
+BANK10BETF,BSE Top 10 Banks ETF,etf,Bajaj Finserv BSE Top 10 Banks ETF BFAM - BANK10BETF
 BANKA,Banka BioLoo Limited,stock,
+BANKADD,Nifty Bank ETF,etf,DSP Nifty Bank ETF DSPAMC-DSPBANK
 BANKBARODA,Bank of Baroda,stock,
+BANKBEES,Nifty Bank ETF,etf,Nifty Bank NIPINDETFBANKBEES
+BANKBETA,Nifty Bank ETF,etf,Nifty Bank UTIAMC-BANKBETA
+BANKBETF,Nifty Bank ETF,etf,Bajaj Finserv Nifty Bank ETF BFAM-BANKBETF
+BANKCASE,BSE Top 10 Banks ETF,etf,BSE Top 10 Banks ZERODHAAMC - BANKCASE
+BANKETF,Nifty Bank ETF,etf,Mirae Asset Nifty Bank ETF MIRAEAMC-BANKETF
+BANKIETF,Nifty Bank ETF,etf,Nifty Bank ICICIPRAMC-IPRU5008
 BANKINDIA,Bank of India,stock,
+BANKNIFTY1,Nifty Bank ETF,etf,Nifty Bank KOTAKMAMC-KOTAKBKETF
+BANKPSU,Nifty PSU Bank ETF,etf,Nifty PSU Bank Total Return Index MIRAEAMC - BANKPSU
 BANSALWIRE,Bansal Wire Industries Limited,stock,
 BANSWRAS,Banswara Syntex Limited,stock,
 BASF,BASF India Limited,stock,
@@ -315,7 +344,10 @@ BASML,Bannari Amman Spinning Mills Limited,stock,
 BATAINDIA,Bata India Limited,stock,
 BATLIBOI,Batliboi Limited,stock,
 BAYERCROP,Bayer Cropscience Limited,stock,
+BBETF0432,Bond ETF,etf,Nifty BHARAT Bond Index - April 2032 EDELAMC-BBETF0432
 BBL,Bharat Bijlee Limited,stock,
+BBNPNBETF,NIFTY Bank ETF,etf,Baroda BNP Paribas NIFTY Bank ETF BARODABNP - BBNPNBETF
+BBNPPGOLD,Gold ETF,etf,Baroda BNP Paribas Gold ETF BARODABNP-BBNPPGOLD
 BBOX,Black Box Limited,stock,
 BBTC,The Bombay Burmah Trading Corporation Limited,stock,
 BBTCL,B&B Triplewall Containers Limited,stock,
@@ -341,6 +373,7 @@ BERGEPAINT,Berger Paints (I) Limited,stock,
 BESTAGRO,Best Agrolife Limited,stock,
 BETA,Beta Drugs Limited,stock,
 BFINVEST,BF Investment Limited,stock,
+BFSI,Nifty Financial Services ETF,etf,Nifty Financial Services Index MIRAEAMC-MAFSETF
 BFUTILITIE,BF Utilities Limited,stock,
 BGRENERGY,BGR Energy Systems Limited,stock,
 BHAGCHEM,Bhagiradha Chemicals & Industries Limited,stock,
@@ -366,9 +399,11 @@ BIOCON,Biocon Limited,stock,
 BIOFILCHEM,Biofil Chemicals & Pharmaceuticals Limited,stock,
 BIRLACABLE,Birla Cable Limited,stock,
 BIRLACORPN,Birla Corporation Limited,stock,
+BIRLALIQID,Overnight ETFs and Liquid ETF,etf,CRISIL Liquid Overnight BIRLASLAMC - BIRLALIQID
 BIRLAMONEY,Aditya Birla Money Limited,stock,
 BIRLANU,BirlaNu Limited,stock,
 BIRLAPREC,Birla Precision Technologies Limited,stock,
+BIRLATOTAL,BSE Total Market ETF,etf,BSE Total Market BIRLASLAMC - BIRLATOTAL
 BLACKBUCK,BLACKBUCK LIMITED,stock,
 BLACKROSE,Black Rose Inds. Limited,stock,
 BLAL,BEML Land Assets Limited,stock,
@@ -391,6 +426,7 @@ BLUSPRING,Bluspring Enterprises Limited,stock,
 BMWVENTLTD,BMW Ventures Limited,stock,
 BNAGROCHEM,BN Agrochem Limited,stock,
 BNALTD,B & A Limited,stock,
+BNKETFAXIS,Nifty Bank ETF,etf,Nifty Bank AXISAMC-BNKETFAXIS
 BODALCHEM,Bodal Chemicals Limited,stock,
 BOHRAIND,Bohra Industries Limited,stock,
 BOMDYEING,Bombay Dyeing & Mfg Company Limited,stock,
@@ -416,8 +452,12 @@ BRITANNIA,Britannia Industries Limited,stock,
 BRNL,Bharat Road Network Limited,stock,
 BROOKS,Brooks Laboratories Limited,stock,
 BSE,BSE Limited,stock,
+BSE500IETF,Bse 500 ETF,etf,S&P BSE 500 index ICICIPRAMC-ICICI500
 BSHSL,Bombay Super Hybrid Seeds Limited,stock,
 BSL,BSL Limited,stock,
+BSLGOLDETF,Gold ETF,etf,Gold ABSLGoldETF-GO
+BSLNIFTY,Nifty 50 ETF,etf,Nifty 50 ABSLNiftyETF-GO
+BSLSENETFG,Bse Sensex ETF,etf,BSE SENSEX Index BIRLASLAMC-BSLSENETFG
 BSOFT,BIRLASOFT LIMITED,stock,
 BTML,Bodhi Tree Multimedia Limited,stock,
 BTTL,Bhilwara Technical Textiles Limited,stock,
@@ -437,6 +477,7 @@ CANHLIFE,Canara HSBC Life Insurance Company Limited,stock,
 CANTABIL,Cantabil Retail India Limited,stock,
 CAPACITE,Capacit'e Infraprojects Limited,stock,
 CAPILLARY,Capillary Technologies India Limited,stock,
+CAPITALMKT,MSCI Capital Markets Select Index ETF,etf,MSCI Capital Markets Select Index MIRAEAMC - CAPITALMKT
 CAPITALSFB,Capital Small Finance Bank Limited,stock,
 CAPLIPOINT,Caplin Point Laboratories Limited,stock,
 CAPTRUST,Capital Trust Limited,stock,
@@ -446,6 +487,7 @@ CARLINDIA,Carlsberg India Limited,stock,
 CARRARO,Carraro India Limited,stock,
 CARTRADE,Cartrade Tech Limited,stock,
 CARYSIL,CARYSIL LIMITED,stock,
+CASHIETF,Overnight ETFs and Liquid ETF,etf,BSE Liquid Rate Index ICICIPRAMC - CASHIETF
 CASTROLIND,Castrol India Limited,stock,
 CCAVENUE,AvenuesAI Limited,stock,
 CCCL,Consolidated Construction Consortium Limited,stock,
@@ -457,6 +499,7 @@ CEIGALL,Ceigall India Limited,stock,
 CEINSYS,Ceinsys Tech Limited,stock,
 CELEBRITY,Celebrity Fashions Limited,stock,
 CELLO,Cello World Limited,stock,
+CEMNTGROWW,Nifty Cements ETF,etf,Nifty Cements Index TRI GROWWAMC - CEMNTGROWW
 CEMPRO,Cemindia Projects Limited,stock,
 CENTENKA,Century Enka Limited,stock,
 CENTEXT,Century Extrusions Limited,stock,
@@ -478,9 +521,11 @@ CHEMBONDCH,Chembond Chemicals Limited,stock,
 CHEMCON,Chemcon Speciality Chemicals Limited,stock,
 CHEMCRUX,Chemcrux Enterprises Limited,stock,
 CHEMFAB,Chemfab Alkalis Limited,stock,
+CHEMICAL,Nifty Chemicals ETF,etf,Nifty Chemicals Index (TRI) KOTAKMAMC - CHEMICAL
 CHEMPLASTS,Chemplast Sanmar Limited,stock,
 CHENNPETRO,Chennai Petroleum Corporation Limited,stock,
 CHEVIOT,Cheviot Company Limited,stock,
+CHOICEGOLD,Gold ETF,etf,Gold ChoiceAMC - CHOICEGOLD
 CHOICEIN,Choice International Limited,stock,
 CHOLAFIN,Cholamandalam Investment and Finance Company Limited,stock,
 CHOLAHLDNG,Cholamandalam Financial Holdings Limited,stock,
@@ -508,13 +553,19 @@ COFORGE,Coforge Limited,stock,
 COHANCE,Cohance Lifesciences Limited,stock,
 COLPAL,Colgate Palmolive (India) Limited,stock,
 COMFINTE,Comfort Intech Limited,stock,
+COMMOIETF,Nifty Commodities ETF,etf,ICICI Prudential Nifty Commodities ETF ICICIPRAMC-ICICICOMMO
 COMPEAU,Competent Automobiles Company Limited,stock,
 COMPUSOFT,Compucom Software Limited,stock,
 COMSYN,Commercial Syn Bags Limited,stock,
 CONCOR,Container Corporation of India Limited,stock,
 CONCORDBIO,Concord Biotech Limited,stock,
 CONFIPET,Confidence Petroleum India Limited,stock,
+CONS,Nifty India Consumption ETF,etf,Kotak Nifty India Consumption ETF KOTAKMAMC-KOTAKCONS
 CONSOFINVT,Consolidated Finvest & Holdings Limited,stock,
+CONSUMAXIS,Nifty India Consumption ETF,etf,NIFTY India Consumption Index AXISAMC-CONSUMAXIS
+CONSUMBEES,Nifty India Consumption ETF,etf,Nifty India Consumption TRI NIPINDETFCONSUMPTION
+CONSUMER,Nifty India New Age Consumption ETF,etf,Nifty India New AgeConsumption MIRAEAMC - CONSUMER
+CONSUMIETF,Nifty India Consumption ETF,etf,Nifty India Consumption Index ICICIPRAMC-ICICICONSU
 CONTROLPR,Control Print Limited,stock,
 CORALFINAC,Coral India Finance & Housing Limited,stock,
 CORDELIA,Waterways Leisure Tourism Limited,stock,
@@ -527,6 +578,7 @@ CPCAP,CP Capital Limited,stock,
 CPEDU,Career Point Edutech Limited,stock,
 CPL,Captain Polyplast Limited,stock,
 CPPLUS,Aditya Infotech Limited,stock,
+CPSEETF,Nifty CPSE ETF,etf,CPSE ETF CPSEETF
 CRAFTSMAN,Craftsman Automation Limited,stock,
 CRAMC,Canara Robeco Asset Management Company Limited,stock,
 CRAVATEX,Cravatex Limited,stock,
@@ -588,6 +640,8 @@ DEEPA,Deepa Jewellers Limited,stock,
 DEEPAKFERT,Deepak Fertilizers and Petrochemicals Corporation Limited,stock,
 DEEPAKNTR,Deepak Nitrite Limited,stock,
 DEEPINDS,Deep Industries Limited,stock,
+DEFENCBEES,Nifty India Defence ETF,etf,Nifty India Defence NIPPONAMC - DEFENCBEES
+DEFENCE,BSE India Defence ETF,etf,BSE India Defence MIRAEAMC - DEFENCE
 DELHIVERY,Delhivery Limited,stock,
 DELPHIFX,DELPHI WORLD MONEY LIMITED,stock,
 DELTACORP,Delta Corp Limited,stock,
@@ -620,7 +674,9 @@ DIGJAMLMTD,Digjam Limited,stock,
 DISAQ,Disa India Limited,stock,
 DISHTV,Dish TV India Limited,stock,
 DIVGIITTS,Divgi Torqtransfer Systems Limited,stock,
+DIVIDEND,BSE 500 Dividend Leaders 50 ETF,etf,BSE 500 Dividend Leaders MIRAEAMC - DIVIDEND
 DIVISLAB,Divi's Laboratories Limited,stock,
+DIVOPPBEES,Nifty Dividend Opportunities 50 ETF,etf,Nifty Dividend Opportunities 50 TRI NIPINDETFDIVOPP
 DIXON,Dixon Technologies (India) Limited,stock,
 DJML,DJ Mediaprint & Logistics Limited,stock,
 DLF,DLF Limited,stock,
@@ -656,14 +712,22 @@ E2E,E2E Networks Limited,stock,
 EASEMYTRIP,Easy Trip Planners Limited,stock,
 EASTSILK,Eastern Silk Industries Limited,stock,
 EASTWEST,East West Freight Carriers Limited,stock,
+EBANK10,BSE Top 10 Banks ETF,etf,BSE Top 10 Bank Total Return Index EDELAMC - EBANK10
+EBANKNIFTY,Nifty Bank ETF,etf,Edelweiss Nifty Bank ETF EDELAMC - EBANKNIFTY
+EBBETF0430,Bond ETF,etf,Nifty BHARAT Bond EDELAMC-EBBETF0430
+EBBETF0431,Bond ETF,etf,Nifty BHARAT Bond EDELAMC-EBBETF0431
+EBBETF0433,Bond ETF,etf,BHARAT Bond ETF-April 2033 EDELAMC-EBBETF0433
 EBGNG,GNG Electronics Limited,stock,
 EBIX,EBIX Limited,stock,
+ECAPINSURE,BSE Capital Markets & Insurance ETF,etf,BSE Capital Markets & Insurance Total Return Index EDELAMC - ECAPINSURE
 ECLERX,eClerx Services Limited,stock,
 ECORECO,Eco Recycling Limited,stock,
 ECOSMOBLTY,Ecos (India) Mobility & Hospitality Limited,stock,
 EDELALTS,EAAA India Alternatives Limited,stock,
 EDELWEISS,Edelweiss Financial Services Limited,stock,
+EENERGY,Nifty Energy ETF,etf,Nifty Energy EDELAMC - EENERGY
 EFCIL,EFC (I) Limited,stock,
+EGOLD,Gold ETF,etf,Edelweiss Gold ETF EDELAMC-EGOLD
 EICHERMOT,Eicher Motors Limited,stock,
 EIDPARRY,EID Parry India Limited,stock,
 EIEL,Enviro Infra Engineers Limited,stock,
@@ -683,13 +747,17 @@ ELEVATE,Elevate Campuses Limited,stock,
 ELGIEQUIP,Elgi Equipments Limited,stock,
 ELGIRUBCO,Elgi Rubber Company Limited,stock,
 ELIN,Elin Electronics Limited,stock,
+ELIQUID,Overnight ETFs and Liquid ETF,etf,Nifty 1D Rate Index (Debt Index) EDELAMC - ELIQUID
 ELITECON,Elitecon International Limited,stock,
 ELLEN,Ellenbarrie Industrial Gases Limited,stock,
+ELM250,Nifty LargeMidcap 250 ETF,etf,Nifty LargeMidcap 250 TRI EDELAMC - ELM250
+ELMDIV,BSE LargeMid (60:40) Stable Dividend 50 ETF,etf,Index (BSE LargeMid (60:40) Stable Dividend 50) EDELAMC - ELMDIV
 EMAMILTD,Emami Limited,stock,
 EMAMIPAP,Emami Paper Mills Limited,stock,
 EMAMIREAL,Emami Realty Limited,stock,
 EMBDL,Embassy Developments Limited,stock,
 EMCURE,Emcure Pharmaceuticals Limited,stock,
+EMETAL,Nifty Metal ETF,etf,Nifty Metal Total Return Index EDELAMC - EMETAL
 EMIL,Electronics Mart India Limited,stock,
 EMKAY,Emkay Global Financial Services Limited,stock,
 EMMBI,Emmbi Industries Limited,stock,
@@ -698,10 +766,15 @@ EMPIND,Empire Industries Limited,stock,
 EMPOWER,Empower India Limited,stock,
 EMSLIMITED,EMS Limited,stock,
 EMUDHRA,eMudhra Limited,stock,
+EMULTIMQ,Nifty 500 Multicap Momentum Quality 50 ETF,etf,Nifty500 Multicap Momentum Quality 50 Total Return Index EDELAMC - EMULTIMQ
 ENCUBE,Encube Ethicals Limited,stock,
 ENDURANCE,Endurance Technologies Limited,stock,
+ENERGY,Nifty Energy ETF,etf,Nifty Energy MIRAEAMC - ENERGY
+ENERGYAXIS,Nifty Energy ETF,etf,Nifty Energy AXISAMC - ENERGYAXIS
 ENERGYDEV,Energy Development Company Limited,stock,
+ENEXT50,Nifty Next 50 ETF,etf,Nifty Next 50 Total Return Index EDELAMC - ENEXT50
 ENGINERSIN,Engineers India Limited,stock,
+ENIFTY,Nifty 50 ETF,etf,Nifty 50 TRI EDELAMC - ENIFTY
 ENIL,Entertainment Network (India) Limited,stock,
 ENKEIWHEL,Enkei Wheels (India) Limited,stock,
 ENNATURE,Ennature Bio Pharma Limited,stock,
@@ -711,6 +784,9 @@ EPACK,EPACK Durable Limited,stock,
 EPACKPEB,EPack Prefab Technologies Limited,stock,
 EPIGRAL,Epigral Limited,stock,
 EPL,EPL Limited,stock,
+EQUAL200,BSE 200 Equal Weight ETF,etf,BSE 200 Equal Weight MIRAEAMC - EQUAL200
+EQUAL50,Nifty 50 Equal Weight ETF,etf,Nifty50 Equal Weight MIRAEAMC - EQUAL50
+EQUAL50ADD,NIFTY 50 Equal Weight ETF,etf,NIFTY 50 Equal Weight Index DSPAMC-DSPNEWETF
 EQUIPPP,Equippp Social Impact Technologies Limited,stock,
 EQUITASBNK,Equitas Small Finance Bank Limited,stock,
 ERIS,Eris Lifesciences Limited,stock,
@@ -718,7 +794,10 @@ ESABINDIA,Esab India Limited,stock,
 ESAFSFB,ESAF Small Finance Bank Limited,stock,
 ESCORTS,Escorts Kubota Limited,stock,
 ESDS,ESDS Software Solution Limited,stock,
+ESENSEX,BSE Sensex ETF,etf,BSE Sensex TRI EDELAMC - ESENSEX
 ESFL,Essen Speciality Films Limited,stock,
+ESG,Nifty 100 ESG Sector Leaders ETF,etf,NIFTY100 ESG SECTOR LEADERS MIRAEAMC-MAESGETF
+ESILVER,Silver ETF,etf,Edelweiss Silver ETF EDELAMC-Esilver
 ESSARSHPNG,Essar Shipping Limited,stock,
 ESSENTIA,Integra Essentia Limited,stock,
 ESTER,Ester Industries Limited,stock,
@@ -730,6 +809,8 @@ EUROPRATIK,Euro Pratik Sales Limited,stock,
 EUROTEXIND,Eurotex Industries and Exports Limited,stock,
 EVEREADY,Eveready Industries India Limited,stock,
 EVERESTIND,Everest Industries Limited,stock,
+EVIETF,Nifty EV and New Age Automotive ETF,etf,Nifty EV & New Age Automotive ETF ICICIPRAMC - EVIETF
+EVINDIA,Nifty EV and New Age Automotive ETF,etf,Nifty EV and New Age Automotive Total Return Index MIRAEAMC - EVINDIA
 EVONILE,Evonile Pharma Limited,stock,
 EXCELINDUS,Excel Industries Limited,stock,
 EXCELSOFT,Excelsoft Technologies Limited,stock,
@@ -740,6 +821,7 @@ EXXARO,Exxaro Tiles Limited,stock,
 FABTECH,Fabtech Technologies Limited,stock,
 FACT,Fertilizers and Chemicals Travancore Limited,stock,
 FAIRCHEMOR,Fairchem Organics Limited,stock,
+FARBEES,Gsecs/Gilt ETF,etf,CRISIL-IBX FAR Gilt NIPPONAMC - FARBEES
 FAZE3Q,Faze Three Limited,stock,
 FCL,Fineotex Chemical Limited,stock,
 FCSSOFT,FCS Software Solutions Limited,stock,
@@ -755,6 +837,7 @@ FILATEX,Filatex India Limited,stock,
 FILATFASH,Filatex Fashions Limited,stock,
 FINCABLES,Finolex Cables Limited,stock,
 FINEORG,Fine Organic Industries Limited,stock,
+FINIETF,Nifty Financial Services Ex-Bank ETF,etf,ICICI Prudential Nifty Financial Services Ex-Bank ETF ICICIPRAMC-ICICIFIN
 FINKURVE,Finkurve Financial Services Limited,stock,
 FINOPB,Fino Payments Bank Limited,stock,
 FINPIPE,Finolex Industries Limited,stock,
@@ -762,8 +845,11 @@ FIRSTCRY,Brainbees Solutions Limited,stock,
 FISCHER,Fischer Medical Ventures Limited,stock,
 FIVESTAR,Five-Star Business Finance Limited,stock,
 FLAIR,Flair Writing Industries Limited,stock,
+FLEXIADD,Nifty 500 Flexicap Quality 30 ETF,etf,Nifty500 Flexicap Quality 30 TRI DSPAMC - FLEXIADD
 FLEXITUFF,Flexituff Ventures International Limited,stock,
 FLUOROCHEM,Gujarat Fluorochemicals Limited,stock,
+FMCGADD,Nifty FMCG ETF,etf,Nifty FMCG Index (TRI) DSPAMC - FMCGADD
+FMCGIETF,Nifty FMCG ETF,etf,Nifty FMCG Index ICICIPRAMC-ICICIFMCG
 FMGOETZE,Federal-Mogul Goetze (India) Limited.,stock,
 FMNL,Future Market Networks Limited,stock,
 FOCUS,Focus Lighting and Fixtures Limited,stock,
@@ -820,6 +906,9 @@ GICL,Globe International Carriers Limited,stock,
 GICRE,General Insurance Corporation of India,stock,
 GILLANDERS,Gillanders Arbuthnot & Company Limited,stock,
 GILLETTE,Gillette India Limited,stock,
+GILT10BETA,Gsecs/Gilt ETF,etf,UTI Nifty 10 yr Benchmark G-Sec ETF UTIAMC-GILT10BETA
+GILT5BETA,Gsecs/Gilt ETF,etf,UTI Nifty 5 yr Benchmark G-Sec ETF UTIAMC-GILT5BETA
+GILT5YBEES,Gsecs/Gilt ETF,etf,Nifty 5 yr Benchmark G-Sec Index RELCAPAMC-NETFGILT5Y
 GINNIFILA,Ginni Filaments Limited,stock,
 GIPCL,Gujarat Industries Power Company Limited,stock,
 GKB,GKB Ophthalmics Limited,stock,
@@ -860,7 +949,17 @@ GODREJPROP,Godrej Properties Limited,stock,
 GOKEX,Gokaldas Exports Limited,stock,
 GOKUL,Gokul Refoils and Solvent Limited,stock,
 GOKULAGRO,Gokul Agro Resources Limited,stock,
+GOLD1,Gold ETF,etf,Gold KotakMutualFund-Gold
+GOLD360,Gold ETF,etf,Commodity-Gold 360ONEAMC - GOLD360
+GOLDADD,Gold ETF,etf,DSP Gold ETF DSPAMC - DSPGOLD
+GOLDAXIS,Gold ETF,etf,Gold AXISAMC-GOLDAXIS
+GOLDBEES,Gold ETF,etf,Gold NIPINDETFGOLDBEES
+GOLDBETA,Gold ETF,etf,Gold UTIAMC -UTIGOLDBETA
+GOLDBND,Gold ETF,etf,Commodity - Gold BANDHANAMC - GOLDBND
+GOLDCASE,Gold ETF,etf,Zerodha Gold ETF ZERODHAAMC-GOLDCASE
+GOLDETF,Gold ETF,etf,Mirae Asset Gold ETF MIRAEAMC-MAGOLDETF
 GOLDIAM,Goldiam International Limited,stock,
+GOLDIETF,Gold ETF,etf,Gold ICICIPrudGoldETF
 GOLDTECH,AION-TECH SOLUTIONS LIMITED,stock,
 GOODLUCK,Goodluck India Limited,stock,
 GOODYEAR,Goodyear India Limited,stock,
@@ -888,9 +987,36 @@ GRINFRA,G R Infraprojects Limited,stock,
 GRMOVER,GRM Overseas Limited,stock,
 GROBTEA,The Grob Tea Company Limited,stock,
 GROWW,Billionbrains Garage Ventures Limited,stock,
+GROWWCAPM,Nifty Capital Market ETF,etf,Nifty Capital Markets Index GROWWAMC - GROWWCAPM
+GROWWCHEM,Nifty Chemicals ETF,etf,Nifty Chemicals Index - TRI GROWWAMC - GROWWCHEM
+GROWWDEFNC,Nifty India Defence ETF,etf,Nifty India Defence Index- Total Return Index GROWWAMC - GROWWDEFNC
+GROWWEV,Nifty EV and New Age Automotive ETF,etf,Nifty EV and New Age Automotive Index GROWWAMC - GROWWEV
+GROWWGOLD,Gold ETF,etf,Commodity GROWWAMC - GROWWGOLD
+GROWWHOSPI,BSE Hospitals ETF,etf,BSE Hospitals Index GROWWAMC - GROWWHOSPI
+GROWWLIQID,Overnight ETFs and Liquid ETF,etf,Nifty 1D Rate Index GROWWAMC - GROWWLIQID
+GROWWLOVOL,Nifty 500 Low Volatility 50 ETF,etf,Nifty 500 Low Volatility 50 Index   TRI GROWWAMC - GROWWLOVOL
+GROWWMC150,Nifty Midcap 150 ETF,etf,Nifty Midcap 150 Index - TRI GROWWAMC - GROWWMC150
+GROWWMETAL,Nifty Metal ETF,etf,Nifty Metal Index GROWWAMC - GROWWMETAL
+GROWWMOM50,Nifty 500 Momentum 50 ETF,etf,Nifty 500 Momentum 50 Index- Total Return Index GROWWAMC - GROWWMOM50
+GROWWN200,Nifty 200 ETF,etf,Nifty 200 Index- Total Return Index GROWWAMC - GROWWN200
+GROWWNET,Nifty India Internet ETF,etf,Index GROWWAMC - GROWWNET
+GROWWNIFTY,Nifty 50 ETF,etf,Nifty 50 Index - TRI GROWWAMC - GROWWNIFTY
+GROWWNXT50,Nifty Next 50 ETF,etf,Index GROWWAMC - GROWWNXT50
+GROWWPOWER,BSE Power ETF,etf,BSE Power Index - TRI GROWWAMC - GROWWPOWER
+GROWWPSE,Nifty PSE ETF,etf,Nifty PSE Index - TRI GROWWAMC - GROWWPSE
+GROWWPSUBK,Nifty PSU Bank ETF,etf,Nifty PSU Bank Index - TRI GROWWAMC - GROWWPSUBK
+GROWWRAIL,Nifty India Railways PSU ETF,etf,Nifty India Railways PSU Index GROWWAMC - GROWWRAIL
+GROWWRLTY,Nifty Realty ETF,etf,Index GROWWAMC - GROWWRLTY
+GROWWSC250,Nifty Smallcap 250 ETF,etf,Nifty Smallcap 250 Index - TRI GROWWAMC - GROWWSC250
+GROWWSLVR,Silver ETF,etf,Commodity-Silver GROWWAMC - GROWWSLVR
 GRPLTD,GRP Limited,stock,
 GRSE,Garden Reach Shipbuilders & Engineers Limited,stock,
 GRWRHITECH,Garware Hi-Tech Films Limited,stock,
+GSEC10ABSL,Gsecs/Gilt ETF,etf,CRISIL 10 Year Gilt ETF BIRLASLAMC - GSEC10ABSL
+GSEC10ADD,Gsecs/Gilt ETF,etf,Nifty 10 yr Benchmark G-Sec DSPAMC - GSEC10ADD
+GSEC10IETF,Gsecs/Gilt ETF,etf,ICICI Prudential Nifty 10 yr Benchmark G-Sec ETF ICICIPRAMC-ICICI10GS
+GSEC10YEAR,Gsecs/Gilt ETF,etf,Mirae Asset Nifty 8-13 yr G-Sec ETF MIRAEAMC-MAGS813ETF
+GSEC5IETF,Gsecs/Gilt ETF,etf,Nifty 5 yr Benchmark G-Sec Index ICICIPRAMC-ICICI5GSEC
 GSFC,Gujarat State Fertilizers & Chemicals Limited,stock,
 GSLSU,Global Surfaces Limited,stock,
 GSPCROP,GSP Crop Science Limited,stock,
@@ -942,10 +1068,35 @@ HCLTECH,HCL Technologies Limited,stock,
 HDBFS,HDB Financial Services Limited,stock,
 HDFCAMC,HDFC Asset Management Company Limited,stock,
 HDFCBANK,HDFC Bank Limited,stock,
+HDFCBSE500,Bse 500 ETF,etf,HDFC S&P BSE 500 ETF HDFCAMC-HDFCBSE500
+HDFCGOLD,Gold ETF,etf,Gold HDFCGoldETF
+HDFCGROWTH,Nifty Growth Sectors 15 ETF,etf,HDFC NIFTY Growth Sectors 15 ETF HDFCAMC-HDFCGROWTH
 HDFCLIFE,HDFC Life Insurance Company Limited,stock,
+HDFCLIQUID,Overnight ETFs and Liquid ETF,etf,HDFC Nifty 1D Rate Liquid ETF HDFCAMC-HDFCLIQUID
+HDFCLOWVOL,Nifty 100 Low Volatility 30 ETF,etf,HDFC NIFTY100 Low Volatility 30 ETF HDFCAMC-HDFCLOWVOL
+HDFCMID150,Nifty Midcap 150 ETF,etf,HDFC NIFTY Midcap 150 ETF HDFCAMC-HDFCMID150
+HDFCMOMENT,Nifty 200 Momentum 30 ETF,etf,HDFC NIFTY200 Momentum 30 ETF HDFCAMC-HDFCMOMENT
+HDFCNEXT50,Nifty Next 50 ETF,etf,HDFC NIFTY NEXT 50 ETF HDFCAMC-HDFCNEXT50
+HDFCNIF100,Nifty 100 ETF,etf,HDFC NIFTY 100 ETF HDFCAMC-HDFCNIF100
+HDFCNIFBAN,Nifty Bank ETF,etf,Nifty Bank HDFCAMC-HDFCNIFBAN
+HDFCNIFIT,Nifty IT ETF,etf,HDFC NIFTY IT ETF HDFCAMC-HDFCNIFIT
+HDFCNIFTY,Nifty 50 ETF,etf,Nifty 50 HDFCAMC-HDFCNIFTY
+HDFCNIMEG,Nifty Metal ETF,etf,Nifty Metal Index TRI HDFCAMC - HDFCNIMEG
+HDFCPSUBK,Nifty PSU Bank ETF,etf,HDFC NIFTY PSU BANK ETF HDFCAMCHDFCPSUBK
+HDFCPVTBAN,Nifty Private Bank ETF,etf,HDFC NIFTY Private Bank ETF HDFCAMC-HDFCPVTBAN
+HDFCQUAL,Nifty 100 Quality 30 ETF,etf,HDFC NIFTY100 Quality 30 ETF HDFCAMC-HDFCQUAL
+HDFCSENSEX,BSE Sensex ETF,etf,SENSEX HDFCAMC-HDFCSENSEX
+HDFCSILVER,Silver ETF,etf,HDFC Silver ETF HDFCAMC-HDFCSILVER
+HDFCSML250,Nifty Smallcap 250 ETF,etf,HDFC NIFTY Smallcap 250 ETF HDFCAMC-HDFCSML250
+HDFCVALUE,Nifty 50 Value 20 ETF,etf,HDFC NIFTY50 Value 20 ETF HDFCAMC-HDFCVALUE
 HDFIRE,HD Fire Protect Limited,stock,
 HEADSUP,Heads UP Ventures Limited,stock,
+HEALTHADD,Nifty Healthcare ETF,etf,DSP Nifty Healthcare ETF DSPAMC-HEALTHADD
+HEALTHAXIS,Nifty Healthcare ETF,etf,Nifty Healthcare Index AXISAMC-HEALTHAXIS
+HEALTHCARE,Nifty 500 Healthcare ETF,etf,Nifty 500 Healthcare Index MIRAEAMC - HEALTHCARE
+HEALTHIETF,Nifty Healthcare ETF,etf,Nifty Healthcare Index ICICIPRAMC-ICICIPHARM
 HEALTHX,Health X Platform Limited,stock,
+HEALTHY,Nifty Healthcare ETF,etf,Nifty Healthcare TRI BIRLASLAMC-HEALTHY
 HECPROJECT,HEC Infra Projects Limited,stock,
 HEGAM,HEG Advanced Materials Limited,stock,
 HEGRAPHITE,HEG Limited,stock,
@@ -960,6 +1111,7 @@ HEXAGON,Hexagon Nutrition Limited,stock,
 HEXATRADEX,Hexa Tradex Limited,stock,
 HEXT,Hexaware Technologies Limited,stock,
 HFCL,HFCL Limited,stock,
+HFTSEINDIA,FTSE India Equity ETF,etf,FTSE India Equity HDFCAMC - HFTSEINDIA
 HGINFRA,H.G. Infra Engineering Limited,stock,
 HGM,HandsOn Global Management (HGM) Limited,stock,
 HGS,Hinduja Global Solutions Limited,stock,
@@ -986,6 +1138,7 @@ HLVLTD,HLV LIMITED,stock,
 HMAAGRO,HMA Agro Industries Limited,stock,
 HMVL,Hindustan Media Ventures Limited,stock,
 HNDFDS,Hindustan Foods Limited,stock,
+HNGSNGBEES,Global Indices ETF,etf,Hang Seng Index NIPINDETFHANGSENGBEES
 HOMEFIRST,Home First Finance Company India Limited,stock,
 HONASA,Honasa Consumer Limited,stock,
 HONAUT,Honeywell Automation India Limited,stock,
@@ -996,18 +1149,21 @@ HPAL,HP Adhesives Limited,stock,
 HPIL,Hindprakash Industries Limited,stock,
 HPL,HPL Electric & Power Limited,stock,
 HRYNSHP,Hariyana Ship Breakers Limited,stock,
+HSBCGOLD,Gold ETF,etf,Commodity HSBCAMC - HSBCGOLD
 HSCL,Himadri Speciality Chemical Limited,stock,
 HTEL,Hy-Tech Engineers Limited,stock,
 HTMEDIA,HT Media Limited,stock,
 HUBTOWN,Hubtown Limited,stock,
 HUDCO,Housing & Urban Development Corporation Limited,stock,
 HUHTAMAKI,Huhtamaki India Limited,stock,
+HYBRIDETF,Equity/Debt ETF,etf,Nifty200 Momentum 30 Plus 8-13 yr G-Sec 50:50 Total Return Index MIRAEAMC - HYBRIDETF
 HYBRIDFIN,Hybrid Financial Services Limited,stock,
 HYUNDAI,Hyundai Motor India Limited,stock,
 IBULLSLTD,Indiabulls Limited,stock,
 ICDSLTD,ICDS Limited,stock,
 ICEMAKE,Ice Make Refrigeration Limited,stock,
 ICICIAMC,ICICI Prudential Asset Management Company Limited,stock,
+ICICIB22,Bse Bharat 22 ETF,etf,S&P BSE BHARAT 22 index ICICIPRAMC-BHARATIWIN
 ICICIBANK,ICICI Bank Limited,stock,
 ICICIGI,ICICI Lombard General Insurance Company Limited,stock,
 ICICILIFE,ICICI Life Insurance Limited,stock,
@@ -1017,6 +1173,7 @@ IDBI,IDBI Bank Limited,stock,
 IDEA,Vodafone Idea Limited,stock,
 IDEAFORGE,Ideaforge Technology Limited,stock,
 IDFCFIRSTB,IDFC First Bank Limited,stock,
+IDFNIFTYET,Nifty 50 ETF,etf,Nifty 50 BANDHANAMC-IDFNIFTYET
 IEX,Indian Energy Exchange Limited,stock,
 IFBAGRO,IFB Agro Industries Limited,stock,
 IFBIND,IFB Industries Limited,stock,
@@ -1076,6 +1233,9 @@ INDUSTOWER,Indus Towers Limited,stock,
 INFINIUM,Infinium Pharmachem Limited,stock,
 INFOBEAN,InfoBeans Technologies Limited,stock,
 INFOMEDIA,Infomedia Press Limited,stock,
+INFRA,Nifty India Infrastructure & Logistics ETF,etf,Nifty India Infrastructure & Logistics MIRAEAMC - INFRA
+INFRABEES,Nifty Infrastructure ETF,etf,Nifty Infra NIPINDETFINFRABEES
+INFRAIETF,Nifty Infrastructure ETF,etf,ICICI Prudential Nifty Infrastructure ETF ICICIPRAMC-ICICIINFRA
 INFY,Infosys Limited,stock,
 INGERRAND,Ingersoll Rand (India) Limited,stock,
 INNOVACAP,Innova Captab Limited,stock,
@@ -1086,10 +1246,13 @@ INOXINDIA,INOX India Limited,stock,
 INOXWIND,Inox Wind Limited,stock,
 INSECTICID,Insecticides (India) Limited,stock,
 INSPIRISYS,Inspirisys Solutions Limited,stock,
+INSURADD,BSE Insurance Index ETF,etf,BSE Insurance Index DSPAMC - INSURADD
+INSUREIETF,BSE Insurance ETF,etf,BSE Insurance Index ICICIPRAMC - INSUREIETF
 INTEGRIS,Integris Medtech Limited,stock,
 INTELLECT,Intellect Design Arena Limited,stock,
 INTENTECH,Intense Technologies Limited,stock,
 INTERARCH,Interarch Building Solutions Limited,stock,
+INTERNET,Nifty India Internet ETF,etf,Equity Index MIRAEAMC - INTERNET
 INTLCONV,International Conveyors Limited,stock,
 INVENTURE,Inventure Growth & Securities Limited,stock,
 INVPRECQ,Investment & Precision Castings Limited,stock,
@@ -1112,14 +1275,28 @@ ISFT,Intrasoft Technologies Limited,stock,
 ISGEC,Isgec Heavy Engineering Limited,stock,
 ISHANCH,Ishan Dyes and Chemicals Limited,stock,
 ISTLTD,I S T Limited,stock,
+IT,Nifty It ETF,etf,NIFTY IT Index KOTAKMAMC-KOTAKIT
+ITADD,Nifty IT ETF,etf,DSP Nifty IT ETF DSPAMC - DSPIT
+ITAXIS,Nifty IT ETF,etf,NIFTY IT Index AXISAMC-ITAXIS
+ITBEES,Nifty IT ETF,etf,Nifty IT TRI NIPINDETFIT
+ITBETA,Nifty IT ETF,etf,UTI Nifty IT ETF UTIAMC -ITBETA
 ITC,ITC Limited,stock,
 ITCHOTELS,ITC Hotels Limited,stock,
 ITDC,India Tourism Development Corporation Limited,stock,
+ITETF,Nifty IT ETF,etf,Mirae Asset Nifty IT ETF MIRAEAMC-ITETF
 ITI,ITI Limited,stock,
+ITIETF,Nifty IT ETF,etf,Nifty IT Index ICICIPRAMC-ICICITECH
 ITL,ITL Industries Limited,stock,
 IVALUE,Ivalue Infosolutions Limited,stock,
 IVC,IL&FS Investment Managers Limited,stock,
 IVP,IVP Limited,stock,
+IVZBANKNF,Nifty Bank ETF,etf,Nifty Bank TRI RELIGARAMC - IVZBANKNF
+IVZBSEBK10,Bse Top 10 Banks ETF,etf,BSE TOP 10 BANKS INVESCOAMC - IVZBSEBK10
+IVZINGOLD,Gold ETF,etf,Gold InvescoIndiaGoldETF
+IVZINNIFTY,Nifty 50 ETF,etf,Nifty 50 InvescoMF-NiftyETF
+IVZITETF,Nifty IT Index ETF,etf,Nifty IT Index INVESCOAMC - IVZITETF
+IVZSENSEX,BSE Sensex ETF,etf,BSE Sensex TRI RELIGARAMC - IVZSENSEX
+IVZSILVER,Silver ETF,etf,SILVER RELIGARAMC - IVZSILVER
 IWP,The Indian Wood Products Company Limited,stock,
 IXIGO,Le Travenues Technology Limited,stock,
 IZMO,IZMO Limited,stock,
@@ -1185,6 +1362,7 @@ JUBLCPL,Jubilant Agri and Consumer Products Limited,stock,
 JUBLFOOD,Jubilant Foodworks Limited,stock,
 JUBLINGREA,Jubilant Ingrevia Limited,stock,
 JUBLPHARMA,Jubilant Pharmova Limited,stock,
+JUNIORBEES,Nifty Next 50 ETF,etf,Nippon India ETF Nifty Next 50 Junior BeES NIP IND ETF JUNIOR BEES
 JUNIPER,Juniper Hotels Limited,stock,
 JUSTDIAL,Just Dial Limited,stock,
 JWL,Jupiter Wagons Limited,stock,
@@ -1319,6 +1497,7 @@ LANCORHOL,Lancor Holdings Limited,stock,
 LANDMARK,Landmark Cars Limited,stock,
 LANDSMILL,Landsmill Green Limited,stock,
 LAOPALA,La Opala RG Limited,stock,
+LARGEMID50,BSE LargeMid (60:40) Stable Dividend 50 ETF,etf,BSE LargeMid (60:40) Stable Dividend 50 TRI (Total Return Index) MIRAEAMC - LARGEMID50
 LASA,Lasa Supergenerics Limited,stock,
 LASERPOWER,Laser Power & Infra Limited,stock,
 LATENTVIEW,Latent View Analytics Limited,stock,
@@ -1344,10 +1523,29 @@ LIBAS,Libas Consumer Products Limited,stock,
 LIBERTSHOE,Liberty Shoes Limited,stock,
 LICHSGFIN,LIC Housing Finance Limited,stock,
 LICI,Life Insurance Corporation Of India,stock,
+LICMFGOLD,Gold ETF,etf,Gold LICMF LICGoldETF
+LICNETFGSC,Gsecs/Gilt ETF,etf,Nifty 8-13 Yr Gsec LICNAMC-LICNMFET
+LICNETFN50,Nifty 50 ETF,etf,Nifty 50 LICNAMC-LICNFENGP
+LICNETFSEN,BSE Sensex ETF,etf,SENSEX LICNAMC-LICNFESGP
+LICNFNHGP,Nifty 100 ETF,etf,Nifty 100 LICNAMC-LICNFNHGP
+LICNMID100,Nifty Midcap 100 ETF,etf,LIC MF Nifty Midcap 100 ETF LICNAMC-LICNMID100
 LIKHITHA,Likhitha Infrastructure Limited,stock,
 LINC,Linc Limited,stock,
 LINCOLN,Lincoln Pharmaceuticals Limited,stock,
 LINDEINDIA,Linde India Limited,stock,
+LIQGRWBEES,Overnight ETFs and Liquid ETF,etf,Liquid NIPPONAMC - LIQGRWBEES
+LIQUID,Overnight ETFs and Liquid ETF,etf,Mirae Asset Nifty 1D Rate Liquid ETF MIRAEAMC-LIQUID
+LIQUID1,Overnight ETFs and Liquid ETF,etf,Kotak Nifty 1D Rate Liquid ETF KOTAKMAMC-KOTAKLIQ
+LIQUIDADD,Overnight ETFs and Liquid ETF,etf,DSP S&P BSE Liquid Rate ETF DSPAMC-LIQUIDADD
+LIQUIDBEES,Overnight ETFs and Liquid ETF,etf,Government Securities NIPINDETFLIQUIDBEES
+LIQUIDBETA,Overnight ETFs and Liquid ETF,etf,Nifty 1D Rate Index UTIAMC - LIQUIDBETA
+LIQUIDBETF,Overnight ETFs and Liquid ETF,etf,Bajaj Finserv Nifty 1D Rate Liquid ETF - Growth BFAM-LIQUIDBETF
+LIQUIDCASE,Overnight ETFs and Liquid ETF,etf,Zerodha Nifty 1D Rate Liquid ETF ZERODHAAMC-LIQUIDCASE
+LIQUIDETF,Overnight ETFs and Liquid ETF,etf,Nifty1D rate index DSPAMC-LIQUIDETF
+LIQUIDIETF,Overnight ETFs and Liquid ETF,etf,S&P BSE Liquid Rate Index ICICIPRAMC-ICICILIQ
+LIQUIDPLUS,Overnight ETFs and Liquid ETF,etf,Nifty 1D Rate Index MIRAEAMC - LIQUIDPLUS
+LIQUIDSBI,Overnight ETFs and Liquid ETF,etf,SBI NIFTY 1D Rate ETF SBIAMC-LIQUIDSBI
+LIQUIDSHRI,Overnight ETFs and Liquid ETF,etf,SHRIRAM NIFTY 1D RATE LIQUID ETF SHRIRAM - LIQUIDSHRI
 LKPSEC,LKP Securities Limited,stock,
 LLOYDSENGG,LLOYDS ENGINEERING WORKS LIMITED,stock,
 LLOYDSENT,Lloyds Enterprises Limited,stock,
@@ -1360,11 +1558,16 @@ LOTUSCHO,Lotus Chocolate Company Limited,stock,
 LOTUSDEV,Sri Lotus Developers and Realty Limited,stock,
 LOTUSEYE,Lotus Eye Hospital and Institute Limited,stock,
 LOVABLE,Lovable Lingerie Limited,stock,
+LOWVOL,Nifty 100 Low Volatility 30 ETF,etf,Mirae Asset Nifty 100 Low Volatility 30 ETF MIRAEAMC-MANV30F
+LOWVOL1,NIFTY 100 Low Volatility 30 ETF,etf,Kotak Nifty 100 Low Vol 30 ETF KOTAKMAMC-KOTAKLOVOL
+LOWVOLIETF,Nifty 100 Low Volatility 30 ETF,etf,Nifty 100 Low Volatility 30 Index ICICIPruNiftyLowvol30
 LOYALTEX,Loyal Textile Mills Limited,stock,
 LPDC,Landmark Property Development Company Limited,stock,
 LT,Larsen & Toubro Limited,stock,
 LTF,L&T Finance Limited,stock,
 LTFOODS,LT Foods Limited,stock,
+LTGILTBEES,Gsecs/Gilt ETF,etf,NIFTY 8-13 yr G-Sec Index NIPINDETFLONGTERMGILT
+LTGILTCASE,Gsecs/Gilt ETF,etf,Nifty 8-13 Yr G-Sec Index ZERODHAAMC - LTGILTCASE
 LTM,LTM Limited,stock,
 LTTS,L&T Technology Services Limited,stock,
 LUMAXIND,Lumax Industries Limited,stock,
@@ -1382,6 +1585,7 @@ MADHAV,Madhav Marbles and Granites Limited,stock,
 MADHAVIPL,Madhav Infra Projects Limited,stock,
 MADHUCON,Madhucon Projects Limited,stock,
 MADRASFERT,Madras Fertilizers Limited,stock,
+MAFANG,Global Indices ETF,etf,NYSE FANG+ Total Return Index MIRAEAMC-MAFANG
 MAFATIND,Mafatlal Industries Limited,stock,
 MAGADSUGAR,Magadh Sugar & Energy Limited,stock,
 MAGNUM,Magnum Ventures Limited,stock,
@@ -1391,11 +1595,13 @@ MAHAPEXLTD,Maha Rashtra Apex Corporation Limited,stock,
 MAHASTEEL,Mahamaya Steel Industries Limited,stock,
 MAHEPC,Mahindra EPC Irrigation Limited,stock,
 MAHESHWARI,Maheshwari Logistics Limited,stock,
+MAHKTECH,Global Indices ETF,etf,Hang Seng TECH Total Return Index MIRAEAMC-MAHKTECH
 MAHLIFE,Mahindra Lifespace Developers Limited,stock,
 MAHLOG,Mahindra Logistics Limited,stock,
 MAHSEAMLES,Maharashtra Seamless Limited,stock,
 MAITHANALL,Maithan Alloys Limited,stock,
 MAJESAUT,Majestic Auto Limited,stock,
+MAKEINDIA,Nifty India Manufacturing ETF,etf,Nifty India Manufacturing Total Return Index MIRAEAMC-MAMFGETF
 MAKERSL,Makers Laboratories Limited,stock,
 MALLCOM,Mallcom (India) Limited,stock,
 MALUPAPER,Malu Paper Mills Limited,stock,
@@ -1418,6 +1624,7 @@ MANKIND,Mankind Pharma Limited,stock,
 MANOMAY,Manomay Tex India Limited,stock,
 MANORAMA,Manorama Industries Limited,stock,
 MANORG,Mangalam Organics Limited,stock,
+MANUFGBEES,Nifty India Manufacturing ETF,etf,Nifty India Manufacturing TRI NIPPONAMC - MANUFGBEES
 MANUGRAPH,Manugraph India Limited,stock,
 MANYAVAR,Vedant Fashions Limited,stock,
 MAPMYINDIA,C.E. Info Systems Limited,stock,
@@ -1431,6 +1638,7 @@ MARSONS,Marsons Limited,stock,
 MARUTI,Maruti Suzuki India Limited,stock,
 MASFIN,MAS Financial Services Limited,stock,
 MASKINVEST,Mask Investments Limited,stock,
+MASPTOP50,Global Indices ETF,etf,S&P 500 Top 50 Total Return Index MIRAEAMC-MASPTOP50
 MASTEK,Mastek Limited,stock,
 MASTERTR,Master Trust Limited,stock,
 MATANGI,Matangi Rubber Limited,stock,
@@ -1466,6 +1674,8 @@ MENNPIS,Menon Pistons Limited,stock,
 MENONBE,Menon Bearings Limited,stock,
 MERCANTILE,Mercantile Ventures Limited,stock,
 MERCURYEV,Mercury Ev-Tech Limited,stock,
+METAL,Nifty Metal ETF,etf,Nifty Metal Total Return Index MIRAEAMC - METAL
+METALIETF,Nifty Metal ETF,etf,Nifty Metal Index ICICIPRAMC - METALIETF
 METROBRAND,Metro Brands Limited,stock,
 METROGLOBL,Metroglobal Limited,stock,
 METROPOLIS,Metropolis Healthcare Limited,stock,
@@ -1476,7 +1686,19 @@ MGL,Mahanagar Gas Limited,stock,
 MHLXMIRU,Mahalaxmi Rubtech Limited,stock,
 MHRIL,Mahindra Holidays & Resorts India Limited,stock,
 MICEL,MIC Electronics Limited,stock,
+MID150,Nifty Midcap 150 ETF,etf,Nifty Midcap 150 Index KOTAKMAMC - MID150
+MID150BEES,Nifty Midcap 150 ETF,etf,Nifty Midcap 150 TRI NIPINDETFMIDCAP150
+MID150CASE,Nifty Midcap 150 ETF,etf,Zerodha Nifty Midcap 150 ETF ZERODHAAMC-MID150CASE
+MIDBANKADD,BSE MidSmall Private Banks ETF,etf,BSE MidSmall Private Banks Index DSPAMC - MIDBANKADD
+MIDCAP,NIFTY Midcap 50 ETF,etf,Nifty Midcap 50 Index KOTAKMAMC-KOTAKMID50
+MIDCAPADD,Nifty Midcap 150 ETF,etf,Nifty Midcap 150 Index DSPAMC - MIDCAPADD
+MIDCAPBETA,Nifty Midcap 150 ETF,etf,UTI Nifty Midcap 150 Exchange Traded Fund (ETF) UTIAMC-MIDCAPBETA
+MIDCAPETF,Nifty Midcap 150 ETF,etf,Mirae Asset Mutual Fund - Mirae Asset Nifty Midcap 150 ETF MIRAEAMC-MAM150ETF
+MIDCAPIETF,Nifty Midcap 150 ETF,etf,Nifty Midcap 150 ICICIPRAMC-ICICIM150
 MIDHANI,Mishra Dhatu Nigam Limited,stock,
+MIDQ50ADD,Nifty Midcap 150 Quality 50 ETF,etf,Nifty Midcap 150 Quality 50 Index DSPAMC-DSPQ50ETF
+MIDSELIETF,BSE Midcap Select ETF,etf,S&P BSE Midcap Select Index ICICIPruMidcapSelETF
+MIDSMALL,Nifty MidSmallcap400 Momentum Quality 100 ETF,etf,Mirae Asset Nifty MidSmallcap400 Momentum Quality 100 ETF MIRAEAMC-MIDSMALL
 MIDWESTLTD,Midwest Limited,stock,
 MIIL,Meghna Infracon Infrastructure Limited,stock,
 MILEGEARS,Milestone Gears Limited,stock,
@@ -1496,33 +1718,77 @@ MMFL,MM Forgings Limited,stock,
 MMP,MMP Industries Limited,stock,
 MMTC,MMTC Limited,stock,
 MMWL,Media Matrix Worldwide Limited,stock,
+MNC,Nifty MNC ETF,etf,Kotak Nifty MNC ETF KOTAKMAMC-KOTAKMNC
+MO10YGSEC,Gsecs/Gilt ETF,etf,Nifty 10 yr Benchmark G-Sec MOTILALAMC - MO10YGSEC
+MOALPHA50,Nifty Alpha 50 ETF,etf,Nifty Alpha 50 Total Return Index MOTILALAMC - MOALPHA50
+MOBANK10,BSE Top 10 Banks ETF,etf,BSE Top 10 Banks Total Return Index MOTILALAMC - MOBANK10
 MOBIKWIK,One Mobikwik Systems Limited,stock,
+MOCAPITAL,Nifty Capital Market ETF,etf,Nifty Capital Market Total Return Index MOTILALAMC - MOCAPITAL
+MODEFENCE,Nifty India Defence ETF,etf,Nifty India Defence Total Return Index MOTILALAMC - MODEFENCE
 MODINATUR,Modi Naturals Limited,stock,
 MODIRUBBER,Modi Rubber Limited,stock,
 MODIS,Modis Navnirman Limited,stock,
 MODISONLTD,MODISON LIMITED,stock,
 MODTHREAD,Modern Threads (India) Limited,stock,
+MOENERGY,Nifty Energy ETF,etf,Nifty Energy Index MOTILALAMC - MOENERGY
+MOGOLD,Gold ETF,etf,Domestic Price of Physical Gold MOTILALAMC - MOGOLD
+MOGROWTH,Nifty500 Growth 50 ETF,etf,Nifty500 Growth 50 MOTILALAMC - MOGROWTH
+MOGSEC,Gsecs/Gilt ETF,etf,Nifty 5 yr Benchmark G-Sec Index MOTILALAMC-G5
+MOHEALTH,BSE Healthcare ETF,etf,Motilal Oswal S&P BSE Healthcare ETF MOTILALAMC-MOHEALTH
 MOHITE,Mohite Industries Limited,stock,
 MOHITIND,Mohit Industries Limited,stock,
 MOIL,MOIL Limited,stock,
+MOINFRA,BSE India Infrastructure ETF,etf,BSE India Infrastructure Total Return Index MOTILALAMC - MOINFRA
+MOIPO,BSE Select IPO ETF,etf,BSE Select IPO Total Return Index MOTILALAMC - MOIPO
 MOKSH,Moksh Ornaments Limited,stock,
 MOL,Meghmani Organics Limited,stock,
 MOLBIO,Molbio Diagnostics Limited,stock,
 MOLDTECH,Mold-Tek Technologies Limited,stock,
 MOLDTKPAC,Mold-Tek Packaging Limited,stock,
+MOLOWVOL,Nifty Midcap 100 ETF,etf,Nifty Midcap 100 TRI MOTILALAMC-MOLOWVOL
+MOM30IETF,Nifty 200 Momentum 30 ETF,etf,ICICI Prudential Nifty 200 Momentum 30 ETF ICICIPRAMC-ICICIMOM30
+MOMENTUM,Nifty 200 Momentum 30 ETF,etf,Aditya Birla Sun Life Nifty 200 Momentum 30 ETF BIRLASLAMC-MOMENTUM
+MOMENTUM30,Nifty 200 Momentum 30 ETF,etf,Nifty 200 Momentum 30 Index KOTAKMAMC - MOMENTUM30
+MOMENTUM50,Nifty 500 Momentum 50 ETF,etf,Nifty 500 Momentum 50 Total Return Index MOTILALAMC - MOMENTUM50
+MOMETAL,Nifty Metal ETF,etf,Nifty Metal Index MOTILALAMC - MOMETAL
+MOMGF,Nifty India Manufacturing ETF,etf,Nifty India Manufacturing Total Return Index MOTILALAMC - MOMGF
+MOMID100,Nifty Midcap 100 ETF,etf,Nifty Midcap 100 MotilalOsMidcap100ETF
+MOMIDMTM,Nifty Midcap 150 Momentum 50 ETF,etf,Nifty Midcap 150 Momentum 50 Total Return Index MOTILALAMC - MOMIDMTM
+MOMMIDCAP,BSE Midcap 150 Momentum 30 ETF,etf,BSE Midcap 150 Momentum 30 TRI MIRAEAMC - MOMMIDCAP
+MOMNC,Nifty MNC ETF,etf,Nifty MNC ETF Total Return Index MOTILALAMC - MOMNC
+MOMOMENTUM,Nifty 200 Momentum 30 ETF,etf,Nifty 200 Momentum 30 Total Return Index MOTILALAMC-MOMOMENTUM
 MOMSBELIEF,Rays of Belief Limited,stock,
+MON100,Global Indices ETF,etf,Nasdaq100 MotilalOsNASDAQ100ETF
+MON50EQUAL,NIFTY 50 Equal Weight ETF,etf,Nifty 50 Equal Weight Total Return Index MOTILALAMC - MON50EQUAL
 MONARCH,Monarch Networth Capital Limited,stock,
+MONEXT50,Nifty Next 50 ETF,etf,Nifty Next 50 Total Return Index MOTILALAMC - MONEXT50
 MONEYBOXX,Moneyboxx Finance Limited,stock,
 MONEYVIEW,Moneyview Limited,stock,
+MONIFTY,Nifty 50 ETF,etf,Nifty 50 MotilalOswalM50ETF
+MONIFTY100,Nifty 100 ETF,etf,Nifty 100 Total Return Index MOTILALAMC - MONIFTY100
+MONIFTY500,Nifty 500 ETF,etf,Motilal Oswal Nifty 500 ETF MOTILALAMC-MONIFTY500
 MONOMARK,Monomark Engineering (India) Limited,stock,
+MONQ50,Global Indices ETF,etf,Nasdaq Q-50 Total Return Index MOTILALAMC-MONQ50
 MONTECARLO,Monte Carlo Fashions Limited,stock,
 MONTEIL,MONTEIL LIMITED,stock,
+MOOILGAS,Nifty Oil & Gas ETF,etf,Nifty Oil & Gas ETF Total Return Index MOTILALAMC - MOOILGAS
+MOPSE,Nifty PSE ETF,etf,Nifty PSE Total Return Index MOTILALAMC - MOPSE
+MOPSUBANK,Nifty Psu Bank ETF,etf,NIFTY PSU BANK MOTILALAMC - MOPSUBANK
+MOPVTBANK,Nifty Private Bank ETF,etf,NIFTY PRIVATE BANK MOTILALAMC - MOPVTBANK
+MOQUALITY,BSE Quality ETF,etf,Motilal Oswal S&P BSE Quality ETF MOTILALAMC-MOQUALITY
+MOREALTY,Nifty Realty ETF,etf,Motilal Oswal Nifty Realty ETF MOTILALAMC-MOREALTY
+MOREIT,Nifty REITs & Realty ETF,etf,Nifty REITs & Realty MOTILALAMC - MOREIT
 MOREPENLAB,Morepen Laboratories Limited,stock,
 MOSCHIP,Moschip Technologies Limited,stock,
+MOSERVICE,Nifty Services Sector ETF,etf,Nifty Services Sector Total Return Index MOTILALAMC - MOSERVICE
+MOSILVER,Silver ETF,etf,Domestic Price of Physical Silver MOTILALAMC - MOSILVER
+MOSMALL250,Nifty Smallcap 250 ETF,etf,Motilal Oswal Nifty Smallcap 250 ETF MOTILALAMC-MOSMALL250
 MOTHERSON,Samvardhana Motherson International Limited,stock,
 MOTILALOFS,Motilal Oswal Financial Services Limited,stock,
 MOTISONS,Motisons Jewellers Limited,stock,
 MOTOGENFIN,The Motor & General Finance Limited,stock,
+MOTOUR,Nifty India Tourism ETF,etf,Nifty India Tourism Total Return Index MOTILALAMC - MOTOUR
+MOVALUE,BSE Enhanced Value ETF,etf,Motilal Oswal S&P BSE Enhanced Value ETF MOTILALAMC-MOVALUE
 MPDL,MPDL Limited,stock,
 MPHASIS,MphasiS Limited,stock,
 MPIMANIPAL,Manipal Payment and Identity Solutions Limited,stock,
@@ -1530,6 +1796,9 @@ MPSLTD,MPS Limited,stock,
 MRF,MRF Limited,stock,
 MROTEK,MRO-TEK Networks Limited,stock,
 MRPL,Mangalore Refinery and Petrochemicals Limited,stock,
+MSCI360,MSCI India ETF,etf,MSCI India Index 360ONEAMC - MSCI360
+MSCIADD,MSCI India ETF,etf,MSCI India Index DSPAMC - MSCIADD
+MSCIINDIA,MSCI India ETF,etf,MSCI India Index KOTAKMAMC - MSCIINDIA
 MSL,Mangalam Seeds Limited,stock,
 MSPL,MSP Steel & Power Limited,stock,
 MSTCLTD,Mstc Limited,stock,
@@ -1543,6 +1812,7 @@ MUKANDLTD,Mukand Limited,stock,
 MUKESHB,Mukesh Babu Financial Services Limited,stock,
 MUKKA,Mukka Proteins Limited,stock,
 MUKTAARTS,Mukta Arts Limited,stock,
+MULTICAP,Nifty 500 Multicap 50:25:25 ETF,etf,Nifty500 Multicap 50:25:25 Index MIRAEAMC - MULTICAP
 MUNJALAU,Munjal Auto Industries Limited,stock,
 MUNJALSHOW,Munjal Showa Limited,stock,
 MURUDCERA,Murudeshwar Ceramics Limited,stock,
@@ -1592,11 +1862,18 @@ NEOGEN,Neogen Chemicals Limited,stock,
 NEPHROPLUS,Nephrocare Health Services Limited,stock,
 NESCO,Nesco Limited,stock,
 NESTLEIND,Nestle India Limited,stock,
+NETF,Nifty 50 ETF,etf,Tata Nifty 50 Exchange Traded Fund TATAAML-NETF
 NETWEB,Netweb Technologies India Limited,stock,
 NETWORK18,Network18 Media & Investments Limited,stock,
 NEUEON,Neueon Corporation Limited,stock,
 NEULANDLAB,Neuland Laboratories Limited,stock,
 NEWGEN,Newgen Software Technologies Limited,stock,
+NEXT30ADD,BSE SENSEX Next 30 ETF,etf,BSE SENSEX Next 30 Index DSPAMC - NEXT30ADD
+NEXT50,Nifty Next 50 ETF,etf,Nifty Next 50 MIRAEAMC-MANXT50
+NEXT50ADD,Nifty Next 50 ETF,etf,Nifty Next 50 TRI DSPAMC - NEXT50ADD
+NEXT50BETA,Nifty Next 50 ETF,etf,Nifty Next 50 UTIAMC -NEXT50BETA
+NEXT50ETF,Nifty Next 50 ETF,etf,Nifty Next 50 Index KOTAKMAMC - NEXT50ETF
+NEXT50IETF,Nifty Next 50 ETF,etf,Nifty Next 50 ICICIPRAMC-ICICINXT50
 NEXTMEDIA,Next Mediaworks Limited,stock,
 NFL,National Fertilizers Limited,stock,
 NGIL,Nakoda Group of Industries Limited,stock,
@@ -1607,6 +1884,21 @@ NIACL,The New India Assurance Company Limited,stock,
 NIBE,NIBE Limited,stock,
 NIBL,NRB Industrial Bearings Limited,stock,
 NICCOPAR,Nicco Parks & Resorts Limited,stock,
+NIF100BEES,Nifty 100 ETF,etf,Nifty 100 TRI NIPINDETFNIFTY100
+NIF100IETF,Nifty 100 ETF,etf,Nifty 100 ICICIPruNifty100ETF
+NIF500BETA,Nifty 500 ETF,etf,Nifty 500 UTIAMC - NIF500BETA
+NIFTY1,Nifty 50 ETF,etf,Nifty 50 KotakNiftyETF
+NIFTY100EW,Nifty 100 Equal Weight ETF,etf,Nifty 100 Equal Weight Index KOTAKMAMC - NIFTY100EW
+NIFTYADD,Nifty 50 ETF,etf,Nifty 50 Index DSPAMC - DSPNIFTY
+NIFTYAXIS,Nifty 50 ETF,etf,Nifty 50 AXISAMC-NIFTYAXIS
+NIFTYBEES,Nifty 50 ETF,etf,Nifty 50 NIPINDETFNIFTYBEES
+NIFTYBETA,Nifty 50 ETF,etf,Nifty 50 UTIAMC-NIFTYBETA
+NIFTYBETF,Nifty 50 ETF,etf,Bajaj Finserv Nifty 50 ETF BFAM-NIFTYBETF
+NIFTYCASE,Nifty 50 ETF,etf,Nifty Index 50 Index ZERODHAAMC - NIFTYCASE
+NIFTYETF,Nifty 50 ETF,etf,Nifty 50 MIRAEAMC-MAN50ETF
+NIFTYIETF,Nifty 50 ETF,etf,Nifty 50 ICICIPruNiftyETF
+NIFTYJBLK,Nifty 50 ETF,etf,INDEX JIOBLACKROCKAMC-NIFTYJBLK
+NIFTYQLITY,Nifty 200 Quality 30 ETF,etf,Aditya Birla Sun Life Nifty 200 Quality 30 ETF BIRLASLAMC-NIFTYQLITY
 NIITLTD,NIIT Limited,stock,
 NIITMTS,NIIT Learning Systems Limited,stock,
 NILAINFRA,Nila Infrastructures Limited,stock,
@@ -1633,6 +1925,7 @@ NOIDATOLL,Noida Toll Bridge Company Limited,stock,
 NORBTEAEXP,Norben Tea & Exports Limited,stock,
 NORTHARC,Northern Arc Capital Limited,stock,
 NOVAAGRI,Nova Agritech Limited,stock,
+NPBET,Nifty Private Bank ETF,etf,Nifty Private Bank Index TATAAML-NPBET
 NPST,Network People Services Technologies Limited,stock,
 NRAIL,N R Agarwal Industries Limited,stock,
 NRBBEARING,NRB Bearing Limited,stock,
@@ -1646,6 +1939,10 @@ NUCLEUS,Nucleus Software Exports Limited,stock,
 NURECA,Nureca Limited,stock,
 NUVAMA,Nuvama Wealth Management Limited,stock,
 NUVOCO,Nuvoco Vistas Corporation Limited,stock,
+NV20,Nifty 50 Value 20 ETF,etf,Nifty50 Value 20 KOTAKMAMC-KTKNV20ETF
+NV20BEES,Nifty 50 Value 20 ETF,etf,Nifty50 Value20 TRI NIPINDETFETFNV20
+NV20IETF,Nifty 50 Value 20 ETF,etf,Nifty50 Value 20 ICICIPruNV20ETF
+NXT100CASE,Nifty Next 100 ETF,etf,Nifty Next 100 ZERODHAAMC - NXT100CASE
 NYKAA,FSN E-Commerce Ventures Limited,stock,
 OAL,Oriental Aromatics Limited,stock,
 OBCL,OBCL Limited,stock,
@@ -1656,6 +1953,7 @@ ODYCORP,Odyssey Corporation Limited,stock,
 OFSS,Oracle Financial Services Software Limited,stock,
 OIL,Oil India Limited,stock,
 OILCOUNTUB,Oil Country Tubular Limited,stock,
+OILIETF,Nifty Oil & Gas ETF,etf,Nifty Oil & Gas Index ICICIPRAMC - OILIETF
 OLAELEC,Ola Electric Mobility Limited,stock,
 OLECTRA,Olectra Greentech Limited,stock,
 OLIL,Oneclick Logistics India Limited,stock,
@@ -1751,6 +2049,8 @@ PGEL,PG Electroplast Limited,stock,
 PGHH,Procter & Gamble Hygiene and Health Care Limited,stock,
 PGHL,Procter & Gamble Health Limited,stock,
 PGIL,Pearl Global Industries Limited,stock,
+PHARMABEES,Nifty Pharma ETF,etf,Nifty Pharma TRI NIPPONAMC-NETFPHARMA
+PHARMAIETF,Nifty Pharma ETF,etf,Nifty Pharma ICICIPRAMC - PHARMAIETF
 PHOENIXLTD,The Phoenix Mills Limited,stock,
 PHOENXINTL,Phoenix International Limited,stock,
 PICCADIL,Piccadily Agro Industries Limited,stock,
@@ -1790,6 +2090,7 @@ PONNIERODE,Ponni Sugars (Erode) Limited,stock,
 POONAWALLA,Poonawalla Fincorp Limited,stock,
 POWERGRID,Power Grid Corporation of India Limited,stock,
 POWERICA,Powerica Limited,stock,
+POWERIETF,BSE Power Index ETF,etf,BSE Power Index ICICIPRAMC - POWERIETF
 POWERINDIA,Hitachi Energy India Limited,stock,
 POWERMECH,Power Mech Projects Limited,stock,
 PPAP,PPAP Automotive Limited,stock,
@@ -1832,6 +2133,10 @@ PRUDENT,Prudent Corporate Advisory Services Limited,stock,
 PRUDMOULI,Prudential Sugar Corporation Limited,stock,
 PSB,Punjab & Sind Bank,stock,
 PSPPROJECT,PSP Projects Limited,stock,
+PSUBANK,Nifty PSU Bank ETF,etf,Nifty PSU Bank KotakMahindraMutualFun
+PSUBANKADD,Nifty PSU Bank ETF,etf,DSP Nifty PSU Bank ETF DSPAMC-DSPPSBKETF
+PSUBNKBEES,Nifty PSU Bank ETF,etf,Nifty PSU Bank NIPINDETFPSUBANKBEES
+PSUBNKIETF,Nifty PSU Bank ETF,etf,ICICI Prudential Nifty PSU Bank ETF ICICIPRAMC-PSUBANKICI
 PTC,PTC India Limited,stock,
 PTCIL,PTC Industries Limited,stock,
 PTL,PTL Enterprises Limited,stock,
@@ -1840,11 +2145,19 @@ PURVA,Puravankara Limited,stock,
 PVP,PVP Ventures Limited,stock,
 PVRINOX,PVR INOX Limited,stock,
 PVSL,Popular Vehicles and Services Limited,stock,
+PVTBANIETF,Nifty Private Bank ETF,etf,Nifty Private Bank Index ICICIPRAMC-ICICIBANKP
+PVTBANK,Nifty Private Bank ETF,etf,Nifty Private Bank KOTAKMAMC - PVTBANK
+PVTBANKADD,Nifty Private Bank ETF,etf,DSP Nifty Private Bank ETF DSPAMC-DSPPVBKETF
+PVTBKGROWW,Nifty Private Bank ETF,etf,Nifty Private Bank Index - TRI GROWWAMC - PVTBKGROWW
 PWL,Physicswallah Limited,stock,
 PYRAMID,Pyramid Technoplast Limited,stock,
+QGOLDHALF,Gold ETF,etf,Gold Quantum Gold ETF
 QMSMEDI,QMS Medical Allied Services Limited,stock,
+QNIFTY,Nifty 50 ETF,etf,Nifty 50 QuantumNiftyETF
 QPOWER,Quality Power Electrical Equipments Limited,stock,
 QUADFUTURE,Quadrant Future Tek Limited,stock,
+QUAL30IETF,Nifty 200 Quality 30 ETF,etf,ICICI Prudential Nifty 200 Quality 30 ETF ICICIPRAMC-ICICIQTY30
+QUALITY30,Nifty 200 Quality 30 ETF,etf,Nifty200 Quality 30 Index KOTAKMAMC - QUALITY30
 QUESS,Quess Corp Limited,stock,
 QUICKHEAL,Quick Heal Technologies Limited,stock,
 QUINT,Quint Digital Limited,stock,
@@ -2024,10 +2337,29 @@ SBC,SBC Exports Limited,stock,
 SBCL,Shivalik Bimetal Controls Limited,stock,
 SBFC,SBFC Finance Limited,stock,
 SBGLP,Suratwwala Business Group Limited,stock,
+SBI10YGILT,Gsecs/Gilt ETF,etf,Nifty 10 yr Benchmark G-Sec Index SBIAMC-SBI10YGILT
+SBIBANKNIF,Nifty Bank ETF,etf,Nifty Bank SBI Nifty Bank ETF
 SBICARD,SBI Cards and Payment Services Limited,stock,
+SBICONS,Nifty India Consumption ETF,etf,Nifty India Consumption Index SBIAMC-SBICONS
+SBIDEFETF,BSE India Defence ETF,etf,BSE India Defence SBIAMC - SBIDEFETF
+SBIEQLWT50,Nifty 50 Equal Weight ETF,etf,Nifty50 Equal Weight SBIAMC-SBIEQLWT50
 SBIFUNDS,SBI Funds Management Limited,stock,
+SBIGOLD,Gold ETF,etf,Gold SBI Gold ETF
+SBIIT,Nifty IT ETF,etf,Nifty IT Index SBIAMC-SBIIT
 SBILIFE,SBI Life Insurance Company Limited,stock,
+SBILIQETF,Overnight ETFs and Liquid ETF,etf,Nifty 1D Rate Index SBIAMC - SBILIQETF
+SBIMID150,Nifty Midcap 150 ETF,etf,Nifty Midcap 150 Index SBIAMC-SBIMID150
+SBIMIDMOM,Nifty Midcap 150 Momentum 50 ETF,etf,Nifty Midcap 150 Momentum 50 Index SBIAMC - SBIMIDMOM
+SBIMSCIETF,MSCI India Index ETF,etf,MSCI India Index SBIAMC - SBIMSCIETF
 SBIN,State Bank of India,stock,
+SBINEXT50,Nifty Next 50 ETF,etf,Nifty Next 50 SBI Nifty Next 50 ETF
+SBINIFTY50,Nifty 50 ETF,etf,Nifty 50 SBI Nifty 50 ETF
+SBIPSUBNK,BSE PSU Bank ETF,etf,BSE PSU Bank Index TRI SBIAMC-SBIPSUBNK
+SBIPVTBNK,Nifty Private Bank ETF,etf,Nifty Private Bank Index SBIAMC-SBIPVTBNK
+SBIQUALITY,Nifty 200 Quality 30 ETF,etf,Nifty 200 Quality 30 Index SBIAMC-SBIQUALITY
+SBISILVER,Silver ETF,etf,SBI SILVER ETF SBIAMC - SBISILVER
+SBISMLETF,Nifty Smallcap 250 ETF,etf,Nifty Smallcap 250 Index SBIAMC - SBISMLETF
+SBIVALETF,Nifty 200 Value 30 ETF,etf,Nifty200 Value 30 Index SBIAMC - SBIVALETF
 SCANSTL,Scan Steels Limited,stock,
 SCHAEFFLER,Schaeffler India Limited,stock,
 SCHAND,S Chand And Company Limited,stock,
@@ -2038,15 +2370,22 @@ SCODATUBES,Scoda Tubes Limited,stock,
 SCPL,Sheetal Cool Products Limited,stock,
 SDBL,Som Distilleries & Breweries Limited,stock,
 SEAMECLTD,Seamec Limited,stock,
+SECLEDBETA,BSE India Sector Leaders ETF,etf,BSE India Sector Leaders UTIAMC - SECLEDBETA
 SECMARK,SecMark Consultancy Limited,stock,
 SECURKLOUD,SECUREKLOUD TECHNOLOGIES LIMITED,stock,
 SEDEMAC,SEDEMAC Mechatronics Limited,stock,
 SEIL,Shanti Educational Initiatives Limited,stock,
 SEJALLTD,Sejal Glass Limited,stock,
 SEKURITIND,Saint Gobain Sekurit India Limited,stock,
+SELECTIPO,BSE Select IPO ETF,etf,BSE Select IPO Index MIRAEAMC - SELECTIPO
 SEMAC,Semac Construction Limited,stock,
 SENCO,Senco Gold Limited,stock,
 SENORES,Senores Pharmaceuticals Limited,stock,
+SENSEXADD,BSE Sensex ETF,etf,DSP S&P BSE Sensex ETF DSPAMC-DSPSENXETF
+SENSEXAXIS,BSE Sensex ETF,etf,AXIS S&P BSE SENSEX ETF AXISAMC-SENSEXAXIS
+SENSEXBETA,BSE Sensex ETF,etf,SENSEX UTIAMC-SENSEXBETA
+SENSEXETF,BSE Sensex ETF,etf,Mirae Asset S&P BSE Sensex ETF MIRAEAMC-SENSEXETF
+SENSEXIETF,BSE Sensex ETF,etf,SENSEX ICICIPruSensexETF
 SEPC,SEPC Limited,stock,
 SERVOTECH,Servotech Renewable Power System Limited,stock,
 SESHAPAPER,Seshasayee Paper and Boards Limited,stock,
@@ -2078,6 +2417,7 @@ SHARDACROP,Sharda Cropchem Limited,stock,
 SHARDAMOTR,Sharda Motor Industries Limited,stock,
 SHARDUL,Shardul Securities Limited,stock,
 SHAREINDIA,Share India Securities Limited,stock,
+SHARIABEES,Nifty 50 Shariah ETF,etf,Shariah NIPINDETFSHARIAHBEES
 SHBAJRG,Shri Bajrang Alliance Limited,stock,
 SHEKHAWATI,Shekhawati Industries Limited,stock,
 SHEMAROO,Shemaroo Entertainment Limited,stock,
@@ -2130,6 +2470,18 @@ SIL,Standard Industries Limited,stock,
 SILGO,Silgo Retail Limited,stock,
 SILINV,SIL Investments Limited,stock,
 SILLVERTON,Sillverton Industries Limited,stock,
+SILVER,Silver ETF,etf,Physical price of Silver BIRLASLAMC-SILVER
+SILVER001,Silver ETF,etf,Commodity - Silver Quant_AMC - SILVER001
+SILVER1,Silver ETF,etf,Kotak Silver ETF KOTAKMAMC-KOTAKSILVE
+SILVER360,Silver ETF,etf,Commodity-Silver 360ONEAMC - SILVER360
+SILVERADD,Silver ETF,etf,DSP Silver ETF DSPAMC-DSPSILVETF
+SILVERAG,Silver ETF,etf,Mirae Asset Silver ETF MIRAEAMC-MASILVER
+SILVERAXIS,Silver ETF,etf,Axis Silver ETF AXISAMC-SILVERAXIS
+SILVERBEES,Silver ETF,etf,Domestic price of Silver- based on LBMA Silver daily spot fixing price NIPPONAMC-SILVERBEES
+SILVERBETA,Silver ETF,etf,UTI Silver Exchange Traded Fund (UTI Silver ETF) UTIAMC-SILVERBETA
+SILVERBND,Silver ETF,etf,Commodity - Silver BANDHANAMC - SILVERBND
+SILVERCASE,Silver ETF,etf,Commodity-Silver ZERODHAAMC - SILVERCASE
+SILVERIETF,Silver ETF,etf,Domestic Price of Silver ICICIPRAMC-ICICISILVE
 SILVERTUC,Silver Touch Technologies Limited,stock,
 SIMPLEXINF,Simplex Infrastructures Limited,stock,
 SIMPLXREA,Simplex Realty Limited,stock,
@@ -2149,14 +2501,22 @@ SKIPPER,Skipper Limited,stock,
 SKMEGGPROD,SKM Egg Products Export (India) Limited,stock,
 SKYGOLD,SKY GOLD AND DIAMONDS LIMITED,stock,
 SKYWAYS,Skyways Air Services Limited,stock,
+SMALL250,Nifty Smallcap 250 ETF,etf,Nifty Smallcap 250 MIRAEAMC - SMALL250
+SMALLADD,Nifty Smallcap 250 ETF,etf,Nifty Smallcap 250 Index DSPAMC - SMALLADD
+SMALLCAP,Nifty Smallcap 250 Momentum Quality 100 ETF,etf,Mirae Asset Nifty Smallcap 250 Momentum Quality 100 ETF MIRAEAMC-SMALLCAP
+SMALLGROWW,Nifty Smallcap 250 Momentum Quality 100 ETF,etf,Nifty Smallcap 250 Momentum Quality 100 Index TRI GROWWAMC - SMALLGROWW
+SMALLIETF,Nifty Smallcap 250 ETF,etf,Nifty Smallcap 250 Index ICICIPRAMC - SMALLIETF
 SMARTLINK,Smartlink Holdings Limited,stock,
 SMARTWORKS,Smartworks Coworking Spaces Limited,stock,
 SMCGLOBAL,SMC Global Securities Limited,stock,
+SML100CASE,Nifty Smallcap100 ETF,etf,Nifty Smallcap 100 Index ZERODHAAMC - SML100CASE
 SMLMAH,SML Mahindra Limited,stock,
 SMLT,Sarthak Metals Limited,stock,
 SMSPHARMA,SMS Pharmaceuticals Limited,stock,
 SMT,Sahajanand Medical Technologies Limited,stock,
 SNOWMAN,Snowman Logistics Limited,stock,
+SNXT30BEES,BSE Sensex Next 30 ETF,etf,BSE Sensex Next 30 Index NIPPONAMC - SNXT30BEES
+SNXT50BETA,BSE SENSEX Next 50 ETF,etf,BSE Sensex Next 50 UTIAMC-SNXT50BETA
 SOBHA,Sobha Limited,stock,
 SOFTTECH,Softtech Engineers Limited,stock,
 SOLARA,Solara Active Pharma Sciences Limited,stock,
@@ -2313,10 +2673,12 @@ TATACHEM,Tata Chemicals Limited,stock,
 TATACOMM,Tata Communications Limited,stock,
 TATACONSUM,TATA CONSUMER PRODUCTS LIMITED,stock,
 TATAELXSI,Tata Elxsi Limited,stock,
+TATAGOLD,Gold ETF,etf,Tata Gold Exchange Traded Fund TATAAML-TATAGOLD
 TATAINVEST,Tata Investment Corporation Limited,stock,
 TATAPOWER,Tata Power Company Limited,stock,
 TATASTEEL,Tata Steel Limited,stock,
 TATATECH,Tata Technologies Limited,stock,
+TATSILV,Silver ETF,etf,Tata Silver Exchange Traded Fund TATAAML-TATSILV
 TATVA,Tatva Chintan Pharma Chem Limited,stock,
 TBOTEK,TBO Tek Limited,stock,
 TBZ,Tribhovandas Bhimji Zaveri Limited,stock,
@@ -2329,6 +2691,7 @@ TCS,Tata Consultancy Services Limited,stock,
 TDPOWERSYS,TD Power Systems Limited,stock,
 TEAMGTY,Team India Guaranty Limited,stock,
 TEAMLEASE,Teamlease Services Limited,stock,
+TECH,Nifty IT ETF,etf,Nifty IT TRI Index BIRLASLAMC-TECH
 TECHM,Tech Mahindra Limited,stock,
 TECHNOCRAF,Technocraft Ventures Limited,stock,
 TECHNOE,Techno Electric & Engineering Company Limited,stock,
@@ -2382,12 +2745,17 @@ TMB,Tamilnad Mercantile Bank Limited,stock,
 TMCINDIA,TMC Transformers (India) Limited,stock,
 TMCV,Tata Motors Limited,stock,
 TMPV,Tata Motors Passenger Vehicles Limited,stock,
+TNIDETF,Nifty Private Bank ETF,etf,Nifty India Digital Index TATAAML-TNIDETF
 TNPETRO,Tamilnadu PetroProducts Limited,stock,
 TNPL,Tamil Nadu Newsprint & Papers Limited,stock,
 TNTELE,Tamilnadu Telecommunication Limited,stock,
 TOKYOPLAST,Tokyo Plast International Limited,stock,
 TOLINS,Tolins Tyres Limited,stock,
 TONBO,Tonbo Imaging India Limited,stock,
+TOP100CASE,Nifty 100 ETF,etf,Zerodha Nifty 100 ETF ZERODHAAMC-TOP100CASE
+TOP10ADD,Nifty Top 10 Equal Weight ETF,etf,Nifty Top 10 Equal Weight Index DSPAMC - TOP10ADD
+TOP15IETF,Nifty Top 15 Equal Weight ETF,etf,Nifty Top 15 Equal Weight Index ICICIPRAMC - TOP15IETF
+TOP20,Nifty Top 20 Equal Weight ETF,etf,Nifty Top 20 Equal Weight MIRAEAMC - TOP20
 TORNTPHARM,Torrent Pharmaceuticals Limited,stock,
 TORNTPOWER,Torrent Power Limited,stock,
 TOTAL,Total Transport Systems Limited,stock,
@@ -2429,6 +2797,7 @@ TVSSCS,TVS Supply Chain Solutions Limited,stock,
 TVSSRICHAK,TVS Srichakra Limited,stock,
 TVTODAY,TV Today Network Limited,stock,
 TVVISION,TV Vision Limited,stock,
+TWCGOLDETF,Gold ETF,etf,Commodity WEALTH - TWCGOLDETF
 UBL,United Breweries Limited,stock,
 UCAL,UCAL LIMITED,stock,
 UCOBANK,UCO Bank,stock,
@@ -2453,6 +2822,7 @@ UNIENTER,Uniphos Enterprises Limited,stock,
 UNIINFO,Uniinfo Telecom Services Limited,stock,
 UNIMECH,Unimech Aerospace and Manufacturing Limited,stock,
 UNIONBANK,Union Bank of India,stock,
+UNIONGOLD,Gold ETF,etf,Commodity Gold UNIONAMC - UNIONGOLD
 UNIPARTS,Uniparts India Limited,stock,
 UNITDSPR,United Spirits Limited,stock,
 UNITECH,Unitech Limited,stock,
@@ -2481,8 +2851,11 @@ VADILENT,Vadilal Enterprises Limited,stock,
 VAIBHAVGBL,Vaibhav Global Limited,stock,
 VAISHALI,Vaishali Pharma Limited,stock,
 VAKRANGEE,Vakrangee Limited,stock,
+VAL30IETF,Nifty 200 Value 30 ETF,etf,Nifty200 Value 30 Index ICICIPRAMC - VAL30IETF
 VALIANTLAB,Valiant Laboratories Limited,stock,
 VALIANTORG,Valiant Organics Limited,stock,
+VALUE,Nifty 500 Value 50 ETF,etf,Nifty 500 Value 50 MIRAEAMC - VALUE
+VALUEAXIS,Nifty 500 Value 50 ETF,etf,Nifty500 Value 50 TRI AXISAMC-VALUEAXIS
 VAML,Vedanta Aluminium Metal Limited,stock,
 VARDHACRLC,Vardhman Acrylics Limited,stock,
 VARDMNPOLY,Vardhman Polytex Limited,stock,
