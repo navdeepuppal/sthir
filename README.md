@@ -5,18 +5,16 @@ A static GitHub Pages app for market ratings, a watchlist, trades, and Telegram 
 ## First-time setup
 
 1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
-2. Set up the private sync/notification service once:
-   - Create a Cloudflare account with Workers and KV enabled.
-   - From this repository, run `npx wrangler login`, then `npx wrangler kv namespace create STATE`.
-   - Copy the namespace ID from the command output into `wrangler.toml`, replacing `CREATE_A_KV_NAMESPACE_AND_PASTE_ITS_ID_HERE`.
-   - Deploy once with `npx wrangler deploy`. Copy the Worker URL from the output.
-   - Create a GitHub OAuth App. Set its callback URL to `https://YOUR-WORKER.workers.dev/auth/callback`. Put its client ID in `wrangler.toml` as `GITHUB_CLIENT_ID`.
-   - Run `npx wrangler secret put GITHUB_CLIENT_SECRET` and paste the OAuth App secret. Run `npx wrangler secret put SESSION_SECRET` and paste a new random value (for example, generate one with `openssl rand -base64 32`).
-   - In `index.html`, replace `https://watchlist-desk-api.YOUR_SUBDOMAIN.workers.dev` in `API_BASE` with the Worker URL. Commit the changes and wait for Pages to deploy.
-3. Open the app and sign in with the GitHub account `navdeepuppal`. Only that account can access the private synced data. Sign-in is remembered on each device for 30 days; no GitHub token is copied or entered.
-4. In Settings, connect your Telegram bot once. The bot token and chat ID are stored in the private Worker KV, not in this public repository or browser storage.
+2. Deploy this repository as a Vercel project. In Vercel project settings, add these environment variables:
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from your Upstash Redis database.
+   - `SYNC_PASSWORD`: a long passphrase that you will enter on each device. It is the only credential needed to sync.
+   - `APP_ORIGIN`: `https://navdeepuppal.github.io`.
+   - `CRON_SECRET`: a new random value used to protect the scheduled Telegram report.
+   - `TELEGRAM_MARKET_DATA_URL`: `https://navdeepuppal.github.io/watchlist_desk/data.json`.
+3. After the first Vercel deployment, replace the `API_BASE` placeholder in `index.html` with your Vercel deployment URL and push the change. GitHub Actions will publish the updated app.
+4. Open the app on each device, go to Settings, enter the same sync passphrase, and choose **Connect and sync**. Watchlist and trades are stored in Upstash. Telegram bot details, if configured, are stored there too; they are not saved in this public repository.
 
-The Worker uses GitHub OAuth to authenticate devices, Cloudflare KV for private synced state, and a weekly Sunday 9:00 AM IST schedule for the notification. The first state load imports the existing public `watchlist.json` symbol list if present. Trades saved on the current device are uploaded after sign-in; previously synced encrypted trades can be migrated from a device where they are still available locally.
+The app remains hosted on GitHub Pages. Vercel provides a small API, and Upstash Redis stores the shared data. No OAuth app or Cloudflare account is required. Vercel's cron runs the weekly Sunday 9:00 AM IST Telegram report. Trades already saved in a browser are merged into shared storage the first time that device connects.
 
 ## Using the app
 
