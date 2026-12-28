@@ -1,6 +1,9 @@
+import io
+import json
 import unittest
+from unittest.mock import patch
 
-from send_weekly_report import build_report, parse_watchlist, send_report
+from send_weekly_report import build_report, parse_watchlist, send_report, synced_watchlist
 
 
 def stock(symbol, status, status_w, score, score_w, liquid=True, kind="stock"):
@@ -24,6 +27,27 @@ class WeeklyReportTests(unittest.TestCase):
     def test_watchlist_secret_is_normalized_and_deduplicated(self):
         self.assertEqual(parse_watchlist("tcs, infy TCS"), ["TCS", "INFY"])
         self.assertEqual(parse_watchlist("  "), [])
+
+    def test_synced_watchlist_reads_symbols_from_the_matching_gist(self):
+        gist_list = [{
+            "id": "abc123",
+            "created_at": "2026-12-01T12:00:00Z",
+            "files": {"nse-watchlist.json": {"filename": "nse-watchlist.json"}},
+        }]
+        gist = {"files": {"nse-watchlist.json": {
+            "content": json.dumps({"symbols": ["tcs", "INFY", "TCS"], "trades": {"encrypted": True}})
+        }}}
+
+        def response(payload):
+            return io.BytesIO(json.dumps(payload).encode())
+
+        with patch("send_weekly_report.urlopen", side_effect=[response(gist_list), response(gist)]):
+            self.assertEqual(synced_watchlist("gist-token"), ["TCS", "INFY"])
+
+    def test_synced_watchlist_without_token_uses_no_remote_request(self):
+        with patch("send_weekly_report.urlopen") as urlopen:
+            self.assertIsNone(synced_watchlist(""))
+        urlopen.assert_not_called()
 
     def test_report_contains_personal_watchlist_changes_and_cheap_picks(self):
         data = {
