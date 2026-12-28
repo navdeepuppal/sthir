@@ -1,5 +1,5 @@
 """Check the Telegram setup and, with --send, send the weekly cheap-stock list through your own bot.
-Reads TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID and (optional) WATCHLIST from GitHub secrets.
+Reads TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID and (optional) GIST_TOKEN or WATCHLIST from GitHub secrets.
 Writes status.json so the app can show whether alerts are active."""
 import json, os, re, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -56,6 +56,33 @@ def mask(name):
     return name[:2] + "•••"
 
 
+def synced_watchlist():
+    """The list the app syncs to a secret Gist (needs GIST_TOKEN). None if unavailable."""
+    token = os.environ.get("GIST_TOKEN", "").strip()
+    if not token:
+        return None
+    headers = {"Authorization": f"Bearer {token}", "User-Agent": "watchlist"}
+
+    def get(path):
+        req = urllib.request.Request("https://api.github.com" + path, headers=headers)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+
+    try:
+        found = []
+        for page in range(1, 11):
+            batch = get(f"/gists?per_page=100&page={page}")
+            found += [g for g in batch if "nse-watchlist.json" in g["files"]]
+            if len(batch) < 100:
+                break
+        oldest = min(found, key=lambda g: g["created_at"])
+        content = get(f"/gists/{oldest['id']}")["files"]["nse-watchlist.json"]["content"]
+        return [s.upper() for s in json.loads(content)["symbols"]]
+    except Exception as e:
+        print("Synced list unavailable, using the WATCHLIST secret:", type(e).__name__)
+        return None
+
+
 def save_report(data, sent_at):
     """Snapshot of what the message was based on. Market data only, never your watchlist."""
     keep = ("s", "n", "k", "close", "status", "status_w", "score", "score_w", "rsi", "rsi_w")
@@ -85,7 +112,9 @@ def main():
             status["state"] = "active"
             status["to"] = mask(chat.get("first_name") or chat.get("title") or chat.get("username") or "you")
             if "--send" in sys.argv:
-                watchlist = [s for s in re.split(r"[\s,]+", os.environ.get("WATCHLIST", "").upper()) if s]
+                watchlist = synced_watchlist()
+                if watchlist is None:
+                    watchlist = [s for s in re.split(r"[\s,]+", os.environ.get("WATCHLIST", "").upper()) if s]
                 with open("data.json", encoding="utf-8") as f:
                     data = json.load(f)
                 text = message(data, watchlist)

@@ -9,85 +9,99 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>NSE Watchlist</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <style>
-html{color-scheme:dark;background:#000}
+:root{--bg:#000;--card:#111113;--card2:#1c1c1e;--line:#262629;--text:#f5f5f7;--dim:#98989f;--blue:#0a84ff;--green:#30d158;--amber:#ffd60a;--red:#ff453a}
+html{color-scheme:dark;background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#000;color:#f5f5f7;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:10px}
-h1{font-size:32px;letter-spacing:-.02em;margin:0;flex:1}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+main{max-width:600px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:8px}
+.top{position:sticky;top:0;z-index:5;margin:0 -16px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(0,0,0,.82);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
+h1{font-size:28px;letter-spacing:-.02em;margin:0;flex:1}
 h2{font-size:20px;margin:0;flex:1}
-button{cursor:pointer;touch-action:manipulation;color:inherit;font:inherit}
-button,.btn{transition:transform .15s,background-color .2s,opacity .2s}
-button:active,.btn:active{transform:scale(.96);opacity:.8}
-.icon{width:40px;height:40px;border:0;border-radius:50%;background:#1c1c1e;display:grid;place-items:center;flex:none}
+button{-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation;color:inherit;font:inherit}
+button,.btn{transition:transform .15s,background-color .2s,opacity .2s;user-select:none;-webkit-user-select:none}
+button:active,.btn:active{transform:scale(.97);opacity:.75}
+.icon{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--card2);display:grid;place-items:center;flex:none;position:relative}
 .icon.spin svg{animation:spin .8s linear infinite}
+.icon i{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
+.icon i.ok{background:var(--green)}.icon i.wait{background:var(--amber)}.icon i.bad{background:var(--red)}
 @keyframes spin{to{transform:rotate(360deg)}}
-.muted{color:#98989f;font-size:13px}
-.warn{background:#3a2a10;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
-input,textarea{width:100%;font:inherit;border:0;background:#1c1c1e;border-radius:12px;padding:12px 14px;outline:none}
-input:focus,textarea:focus{box-shadow:0 0 0 2px #0a84ff}
-#q{margin-top:14px}
-.chips{display:flex;gap:8px;margin:12px 0 4px;overflow-x:auto}
-.chip{border:0;border-radius:20px;background:#1c1c1e;padding:7px 13px;font-size:14px;font-weight:600;white-space:nowrap}
-.chip.on{background:#f5f5f7;color:#000}
-.hit,.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:14px 2px}
-.hit{border-bottom:1px solid #2c2c2e}
-.item{border-bottom:1px solid #2c2c2e}
-.enter .item{animation:in .3s ease both}
-@keyframes in{from{opacity:0;transform:translateY(8px)}}
-.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s ease,visibility .28s}
-.fold>div{overflow:hidden;min-height:0}
-.item.open .fold{grid-template-rows:1fr;visibility:visible}
+.muted{color:var(--dim);font-size:13px}
+.warn{background:#3a2a10;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+input,textarea{-webkit-appearance:none;appearance:none;width:100%;font:inherit;color:inherit;border:1px solid transparent;background:var(--card2);border-radius:12px;padding:12px 14px;outline:none}
+input:focus,textarea:focus{border-color:var(--blue)}
+#q{margin-top:10px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.chip{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px 4px;min-width:0}
+.chip b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.chip span{font-size:12px;color:var(--dim)}
+.chip.CHEAP b{color:var(--green)}.chip.FAIR b{color:var(--amber)}.chip.COSTLY b{color:var(--red)}
+.chip.on{background:var(--card2);border-color:#8e8e93}
+#rows,#hits:not(:empty){background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#hits:not(:empty){margin-top:8px}
+.hit,.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:left;border:0;background:none;padding:12px 14px}
+.hit+.hit,.item+.item{border-top:1px solid var(--line)}
+.enter .item{animation:in .25s ease backwards}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.fold{display:none}
+.item.open .fold{display:block;animation:in .2s ease}
 .grow{flex:1;min-width:0;display:block}
 .name{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grow .muted,.num .muted{display:block}
-.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.badge{width:52px;text-align:center;font-size:11px;font-weight:700;flex:none}
-.dot{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 3px}
-.CHEAP .dot{background:#34c759}.FAIR .dot{background:#ffcc00}.COSTLY .dot{background:#ff3b30}
-.up{color:#30d158}.down{color:#ff453a}
-.meter{display:block;position:relative;height:4px;border-radius:2px;margin-top:6px;max-width:150px;background:linear-gradient(90deg,#34c759,#ffcc00,#ff3b30)}
-.meter i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#000;border:2px solid #f5f5f7}
-.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-top:5px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;overflow-wrap:normal}
+.badge{display:block;width:4px;align-self:stretch;border-radius:2px;flex:none;font-size:0;background:var(--dim)}
+.badge.CHEAP{background:var(--green)}.badge.FAIR{background:var(--amber)}.badge.COSTLY{background:var(--red)}
+.up{color:var(--green)}.down{color:var(--red)}
+.num .up,.num .down{font-weight:600}
+.meter{display:block;position:relative;height:4px;border-radius:2px;margin-top:7px;max-width:160px;background:linear-gradient(90deg,var(--green),var(--amber),var(--red))}
+.meter i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--text);border:2px solid #000}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-top:7px}
 .tag.os{background:#0f3319;color:#5be37d}.tag.ob{background:#3d1311;color:#ff8a80}
-.detail{background:#141416;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
-.detail>div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
-.btn{display:block;width:100%;border:0;border-radius:12px;background:#0a84ff;color:#fff;font:inherit;font-weight:600;padding:12px 16px;text-align:center;text-decoration:none;margin-top:8px}
-.btn.soft{background:#1c1c1e;color:#0a84ff}
-.link{border:0;background:none;color:#0a84ff;font-size:14px;padding:8px 0}
-.red{color:#ff453a}
-a{color:#0a84ff}
-.empty{text-align:center;color:#98989f;padding:40px 10px}
-.shade{position:fixed;inset:0;background:#000a;opacity:0;visibility:hidden;transition:.3s}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;max-height:90dvh;margin:0 auto;overflow-y:auto;background:#111113;border-radius:20px 20px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:.35s cubic-bezier(.2,.8,.2,1)}
-body.sheet-open{overflow:hidden}
-.sheet-open .shade{opacity:1;visibility:visible}
-.sheet-open .sheet{transform:none;visibility:visible}
+.detail{background:#17171a;border-top:1px solid var(--line);padding:8px 14px 12px;font-size:14px}
+.detail>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+.detail .num{white-space:normal}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;padding:13px 16px;text-align:center;text-decoration:none;margin-top:8px}
+.btn.soft{background:var(--card2);color:var(--blue)}
+.link{border:0;background:none;color:var(--blue);font-size:14px;padding:10px 0;flex:none}
+.red{color:var(--red)}
+a{color:var(--blue)}
+.empty{text-align:center;color:var(--dim);padding:40px 14px}
+.shade{position:fixed;inset:0;z-index:10;background:#000a;opacity:0;visibility:hidden;transition:.3s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:600px;max-height:90vh;max-height:90dvh;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:20px 20px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:.35s cubic-bezier(.2,.8,.2,1)}
+body.sheet-open,body.sheet-open2{overflow:hidden}
+.sheet-open .shade,.sheet-open2 .shade{opacity:1;visibility:visible}
+.sheet-open #sheet,.sheet-open2 #syncSheet{transform:none;visibility:visible}
 .sheet label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 .sheet h3{font-size:15px;margin:20px 0 4px}
-.sheet p{margin:4px 0;font-size:14px}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#2c2c2e;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;transform:translateY(20px);opacity:0;visibility:hidden;transition:.25s}
+.sheet p{margin:6px 0;font-size:14px}
+.sheet p.muted{font-size:13px}
+.toast{position:fixed;left:16px;right:16px;z-index:20;bottom:calc(16px + env(safe-area-inset-bottom));max-width:568px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#2c2c2e;color:#fff;border-radius:14px;padding:6px 16px;min-height:48px;font-size:14px;transform:translateY(20px);opacity:0;visibility:hidden;transition:.25s}
 .toast.show{transform:none;opacity:1;visibility:visible}
-.toast button{border:0;background:none;color:#6cb4ff;font-weight:600}
+.toast button{border:0;background:none;color:#6cb4ff;font-weight:600;padding:10px 0}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.state{border-radius:14px;padding:12px 14px;margin:12px 0;background:#1c1c1e}
+.state{border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--card2);font-size:14px}
 .state b{display:block}.state.active{background:#0f3319}.state.pending{background:#3a2a10}.state.error{background:#3d1311}
 ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .btn:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
+<div class="top">
 <header>
   <h1>Watchlist</h1>
+  <button class="icon" id="sync" aria-label="Sync across devices"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 .6-10A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg><i id="dot"></i></button>
   <button class="icon" id="refresh" aria-label="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
   <button class="icon" id="bell" aria-label="Notification settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
-<input id="q" type="search" placeholder="Search stock, ETF or index" autocomplete="off" aria-label="Search stocks">
+<input id="q" type="search" placeholder="Search stock, ETF or index" autocomplete="off" aria-label="Search stocks" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+</div>
 <div id="hits"></div>
 <div class="chips" id="chips"></div>
 <div id="rows"></div>
@@ -128,6 +142,25 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
   <p class="muted">To change which stocks the message checks, update the WATCHLIST secret.</p>
   <button class="btn soft" data-copy="WATCHLIST" id="copyList" hidden>Copy my watchlist</button>
 </div>
+<div class="sheet" id="syncSheet" role="dialog" aria-modal="true" aria-label="Sync across devices">
+  <header><h2>Sync across devices</h2><button class="link" id="syncDone">Done</button></header>
+  <div class="state" id="syncState" role="status"></div>
+  <div id="syncSetup">
+    <ol>
+      <li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Watchlist%20sync" target="_blank" rel="noopener">Create a GitHub token</a> with only the <b>gist</b> box ticked.</li>
+      <li>Paste it below. Use the same token on every phone and computer.</li>
+    </ol>
+    <label for="gtoken">GitHub token</label>
+    <input id="gtoken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…">
+    <button class="btn" id="syncOn">Turn on sync</button>
+  </div>
+  <div id="syncActions">
+    <button class="btn" id="syncNow">Sync now</button>
+    <button class="btn soft" id="syncOff">Turn off on this device</button>
+  </div>
+  <p class="muted">Your list is saved in a secret Gist in your GitHub account. It is not listed publicly, but anyone who has its link can read it. The token stays in this browser.</p>
+  <p class="muted">For the weekly Telegram message to use this list, also save the token as a repository secret named <b>GIST_TOKEN</b>.</p>
+</div>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
 <script>
 const KEY = "nse-watchlist";
@@ -143,29 +176,119 @@ const byCheap = (a, b) => RANK[a.status] - RANK[b.status] || a.score - b.score;
 let data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, timer;
 let watch = [];
 try { const w = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(w)) watch = w; } catch {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(watch)); } catch { alert("Your browser is blocking storage, so the list will not be saved."); } }
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+let shadow = [...watch];                       // list as of the last save
+let ops = read(KEY + "-ops", []);              // changes not yet sent: [symbol, added?]
+let sync = read(KEY + "-sync", null);          // {token, id}
+let syncing = null, syncError = "", syncedAt = 0;
+const FILE = "nse-watchlist.json";
+function persist() { if (!write(KEY, watch)) alert("Your browser is blocking storage, so the list will not be saved."); shadow = [...watch]; }
+function save() {
+  if (sync) {
+    ops.push(...shadow.filter(s => !watch.includes(s)).map(s => [s, false]), ...watch.filter(s => !shadow.includes(s)).map(s => [s, true]));
+    write(KEY + "-ops", ops);
+  }
+  persist(); syncNow();
+}
+const apply = (list, changes) => changes.reduce((l, [s, on]) => on ? (l.includes(s) ? l : [...l, s]) : l.filter(x => x !== s), list);
+
+async function gh(path, body, method) {
+  const r = await fetch("https://api.github.com" + path, {cache:"no-store", method: method || "GET",
+    headers: {Authorization: "Bearer " + sync.token, Accept: "application/vnd.github+json"}, body: body && JSON.stringify(body)});
+  if (!r.ok) { const e = new Error(r.status === 401 ? "GitHub rejected the token. It may have expired." : r.status === 403 || r.status === 404 ? "GitHub refused access. Check that the token has the gist box ticked." : "GitHub error " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+
+async function runSync() {
+  const me = sync, files = list => ({[FILE]: {content: JSON.stringify({symbols: list})}});
+  if (!me.id) {
+    for (let page = 1; !me.id; page++) {
+      const found = await gh(`/gists?per_page=100&page=${page}`);
+      me.id = found.filter(g => g.files[FILE]).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id;
+      if (found.length < 100) break;
+    }
+    if (!me.id) me.id = (await gh("/gists", {description: "NSE watchlist", public: false, files: files(watch)}, "POST")).id;
+    if (sync !== me) return;
+    write(KEY + "-sync", me);
+  }
+  const g = await gh("/gists/" + me.id);
+  const remote = JSON.parse(g.files[FILE].content).symbols;
+  const sent = ops.length, merged = apply(remote, ops);
+  if (merged.join() !== remote.join()) await gh("/gists/" + me.id, {files: files(merged)}, "PATCH");
+  if (sync !== me) return;
+  ops = ops.slice(sent); write(KEY + "-ops", ops);   // keep edits made while we were waiting
+  const next = apply(merged, ops);
+  if (next.join() !== watch.join()) { watch = next; persist(); renderList(); search(); }
+}
+
+function syncNow() {
+  if (!sync || syncing) return syncing;
+  renderSync(true);
+  syncing = runSync().then(() => { syncError = ""; syncedAt = Date.now(); })
+    .catch(e => { if (e.status === 404 && sync) { sync.id = ""; } syncError = e instanceof TypeError ? "Offline. Changes will be sent later." : e.message; })
+    .finally(() => { syncing = null; renderSync(); if (!syncError && ops.length) syncNow(); });
+  return syncing;
+}
+
+function renderSync(busy) {
+  $("dot").className = !sync ? "" : syncError ? "bad" : busy || ops.length ? "wait" : "ok";
+  const t = syncedAt ? " Last synced " + new Date(syncedAt).toLocaleTimeString("en-IN", {hour:"numeric", minute:"2-digit"}) + "." : "";
+  $("syncState").className = "state " + (!sync ? "" : syncError ? "error" : busy ? "pending" : "active");
+  $("syncState").innerHTML = !sync ? "<b>Off</b>This list is only on this device." : syncError ? `<b>Not synced</b>${esc(syncError)}` : busy ? "<b>Syncing…</b>" : `<b>On</b>${watch.length} symbols.${t}`;
+  $("syncSetup").hidden = !!sync && !syncError;
+  $("syncActions").hidden = !sync;
+}
+
+function syncOn() {
+  const token = $("gtoken").value.trim();
+  if (!token) return toast("Paste your GitHub token first");
+  // First connection merges this device's list into the saved one.
+  ops = watch.map(s => [s, true]); write(KEY + "-ops", ops);
+  sync = {token, id: ""}; write(KEY + "-sync", sync); $("gtoken").value = ""; syncError = "";
+  syncNow();
+}
+function syncOff() { sync = null; ops = []; syncError = ""; write(KEY + "-sync", null); write(KEY + "-ops", ops); renderSync(); }
 
 async function getJson(url) {
   try { const r = await fetch(url, {cache:"no-store"}); return r.ok ? await r.json() : null; } catch { return null; }
 }
 
-async function load() {
-  $("refresh").classList.add("spin");
-  const d = await getJson("data.json");
-  setTimeout(() => $("refresh").classList.remove("spin"), 400);
-  if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); }
-  if (!data) {
-    $("stamp").textContent = "No market data available";
-    $("warn").textContent = "Data could not be loaded. Run the “Update stock data” workflow once, then reload.";
-    $("warn").hidden = false;
-  } else {
-    const t = new Date(data.fetched_at).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-    $("stamp").textContent = `${data.intraday ? "Intraday prices" : "Closing prices"} of ${day(data.market_date)} · fetched ${t} IST`;
-    const age = (Date.now() - new Date(data.market_date + "T15:30:00+05:30")) / 864e5;
-    $("warn").textContent = "This data is more than 5 days old. Check that the update workflow is still running.";
-    $("warn").hidden = age <= 5;
-  }
+let fetchedAt = 0, loading = false;
+const cache = () => window.caches ? caches.open("nse-data") : Promise.reject();
+
+function show(d) {
+  data = d; bySym = new Map(d.stocks.map(x => [x.s, x]));
+  const t = new Date(data.fetched_at).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
+  $("stamp").textContent = `${data.intraday ? "Intraday prices" : "Closing prices"} of ${day(data.market_date)} · fetched ${t} IST`;
+  const age = (Date.now() - new Date(data.market_date + "T15:30:00+05:30")) / 864e5;
+  $("warn").textContent = "This data is more than 5 days old. Check that the update workflow is still running.";
+  $("warn").hidden = age <= 5;
   renderList(); search();
+}
+
+async function load() {
+  if (loading) return;
+  loading = true; $("refresh").classList.add("spin");
+  if (!data) {   // show the last saved prices at once, then update
+    try { const r = await (await cache()).match("data.json"); if (r) show(await r.json()); } catch {}
+  }
+  try {
+    const r = await fetch("data.json", {cache:"no-cache"});
+    if (!r.ok) throw 0;
+    const copy = r.clone(), d = await r.json();
+    fetchedAt = Date.now();
+    if (!data || d.fetched_at !== data.fetched_at) show(d);
+    cache().then(c => c.put("data.json", copy)).catch(() => {});
+  } catch {
+    if (!data) {
+      $("stamp").textContent = "No market data available";
+      $("warn").textContent = "Data could not be loaded. Check your connection, or run the “Update stock data” workflow once.";
+      $("warn").hidden = false;
+      renderList();
+    } else toast("Showing saved prices. Could not refresh.");
+  }
+  loading = false; $("refresh").classList.remove("spin");
 }
 
 function tag(x) {
@@ -191,7 +314,7 @@ function row(x, i) {
   <button class="row" data-open="${esc(x.s)}" aria-expanded="${open === x.s}">
     ${badge(x.status)}
     <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span><span class="meter"><i style="left:${x.score}%"></i></span>${tag(x)}</span>
-    <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">RSI ${x.rsi}</span></span>
+    <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">${x.status[0] + x.status.slice(1).toLowerCase()} · RSI ${x.rsi}</span></span>
   </button>
   <div class="fold"><div><div class="detail">${details(x)}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
 }
@@ -202,8 +325,8 @@ function renderList(enter) {
   const missing = watch.filter(s => !bySym.has(s));
   const count = k => found.filter(x => x.status === k).length;
   $("chips").hidden = !found.length;
-  $("chips").innerHTML = [["ALL", `All ${found.length}`], ["CHEAP", `🟢 Cheap ${count("CHEAP")}`], ["FAIR", `🟡 Fair ${count("FAIR")}`], ["COSTLY", `🔴 Costly ${count("COSTLY")}`]]
-    .map(([k, t]) => `<button class="chip${filter === k ? " on" : ""}" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join("");
+  $("chips").innerHTML = [["ALL", "All", found.length], ["CHEAP", "Cheap", count("CHEAP")], ["FAIR", "Fair", count("FAIR")], ["COSTLY", "Costly", count("COSTLY")]]
+    .map(([k, t, n]) => `<button class="chip ${k}${filter === k ? " on" : ""}" data-filter="${k}" aria-pressed="${filter === k}"><b>${n}</b><span>${t}</span></button>`).join("");
   if (!watch.length) { $("rows").innerHTML = `<div class="empty">Your watchlist is empty.<br>Search above to add stocks.</div>`; return; }
   const shown = found.filter(x => filter === "ALL" || x.status === filter);
   $("rows").innerHTML = shown.map(row).join("") +
@@ -289,7 +412,7 @@ const user = location.hostname.endsWith(".github.io") ? location.hostname.split(
 const repo = location.pathname.split("/")[1];
 if (user && repo) $("secrets").href = `https://github.com/${user}/${repo}/settings/secrets/actions`;
 
-const sheet = on => { document.body.classList.toggle("sheet-open", on); if (!on) document.activeElement.blur(); };
+const sheet = (on, cls = "sheet-open") => { document.body.classList.remove("sheet-open", "sheet-open2"); if (on) document.body.classList.add(cls); else document.activeElement.blur(); };
 $("shade").addEventListener("click", () => sheet(false));
 document.addEventListener("keydown", e => { if (e.key === "Escape") sheet(false); });
 
@@ -324,7 +447,11 @@ document.addEventListener("click", e => {
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
   if (b.id === "refresh") load();
   if (b.id === "bell") { showSteps = false; renderState(); sheet(true); getJson("status.json").then(j => { server = j; renderState(); }); }
-  if (b.id === "done") sheet(false);
+  if (b.id === "done" || b.id === "syncDone") sheet(false);
+  if (b.id === "sync") { renderSync(); sheet(true, "sheet-open2"); }
+  if (b.id === "syncOn") syncOn();
+  if (b.id === "syncNow") syncNow();
+  if (b.id === "syncOff") syncOff();
   if (b.id === "again") { showSteps = !showSteps; renderState(); }
   if (b.id === "connect") connect();
   if (b.id === "backup") { $("backupBox").hidden = !$("backupBox").hidden; $("symbols").value = watch.join(", "); }
@@ -334,9 +461,12 @@ document.addEventListener("click", e => {
   }
 });
 $("q").addEventListener("input", search);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncNow(); if (Date.now() - fetchedAt > 6e5) load(); } });
+window.addEventListener("online", () => { syncNow(); load(); });
+window.addEventListener("storage", e => { if (e.key === KEY) { watch = read(KEY, []); shadow = [...watch]; ops = read(KEY + "-ops", []); renderList(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
-load();
+renderSync(); load(); syncNow();
 </script>
 </body>
 </html>

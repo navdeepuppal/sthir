@@ -1,11 +1,11 @@
 name: Update stock data
 on:
   schedule:
-    - cron: "30 3 * * *" # Daily 9:00 AM IST (03:30 UTC)
+    - cron: "30 3 * * *"      # Daily 9:00 AM IST; Telegram list goes out on Sunday
   workflow_dispatch:
     inputs:
-      weekly:
-        description: "Also save a new weekly report"
+      telegram:
+        description: "Send the Telegram list now"
         type: boolean
         default: false
   push:
@@ -32,20 +32,40 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --upgrade yfinance pandas
-      - run: python update.py ${{ (github.event.schedule == '30 3 * * 0' || inputs.weekly) && '--weekly' || '' }}
-      - name: Save weekly report and symbol list
+      - run: python update.py
+      - name: Telegram check and weekly list
+        id: notify
+        continue-on-error: true   # a Telegram problem must not stop the site updating
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WATCHLIST: ${{ secrets.WATCHLIST }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          SEND_NOW: ${{ inputs.telegram }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          send=""
+          if [ "$SEND_NOW" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(TZ=Asia/Kolkata date +%u)" = "7" ]; }; then send="--send"; fi
+          python notify.py $send
+      - name: Save symbol list and alert status
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in weekly.json symbols.csv; do [ -f "$f" ] && git add "$f"; done
-          git diff --cached --quiet || { git commit -m "Update report data" && git pull --rebase && git push; }
+          for f in symbols.csv status.json weekly.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet || { git commit -m "Update symbol list and status" && git pull --rebase && git push; }
       - name: Build site
         run: |
           mkdir site
-          cp index.html data.json site/
+          cp index.html icon.png data.json site/
+          if [ -f status.json ]; then cp status.json site/; fi
           if [ -f weekly.json ]; then cp weekly.json site/; fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: Report a Telegram problem
+        if: steps.notify.outcome == 'failure'
+        run: |
+          echo "The site was updated, but Telegram failed. See the Telegram step."
+          exit 1
