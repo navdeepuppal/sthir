@@ -367,7 +367,7 @@ function toast(text, undoFn) {
   timer = setTimeout(() => $("toast").classList.remove("show"), undo ? 5000 : 2500);
 }
 
-const API_BASE = "https://YOUR_VERCEL_DEPLOYMENT.vercel.app";
+const API_BASE = "https://watchlistdesk-o7osovil3-navdeepuppal1609-gmailcoms-projects.vercel.app/";
 const store = {
   get: k => { try { return localStorage.getItem("nse-" + k) || ""; } catch { return ""; } },
   set: (k, v) => { try { localStorage.setItem("nse-" + k, v); } catch {} }
