@@ -25,10 +25,6 @@ button{-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manip
 button,.btn{transition:transform .15s,background-color .2s,opacity .2s;user-select:none;-webkit-user-select:none}
 button:active,.btn:active{transform:scale(.97);opacity:.75}
 .icon{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--card2);display:grid;place-items:center;flex:none;position:relative}
-.icon.spin svg{animation:spin .8s linear infinite}
-.icon i{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
-.icon i.ok{background:var(--green)}.icon i.wait{background:var(--amber)}.icon i.bad{background:var(--red)}
-@keyframes spin{to{transform:rotate(360deg)}}
 .muted{color:var(--dim);font-size:13px}
 .warn{background:#3a2a10;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
 input,textarea{-webkit-appearance:none;appearance:none;width:100%;font:inherit;color:inherit;border:1px solid transparent;background:var(--card2);border-radius:12px;padding:12px 14px;outline:none}
@@ -94,8 +90,6 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 <div class="top">
 <header>
   <h1>Watchlist</h1>
-  <button class="icon" id="sync" aria-label="Sync across devices"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 .6-10A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg><i id="dot"></i></button>
-  <button class="icon" id="refresh" aria-label="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
   <button class="icon" id="bell" aria-label="Notification settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
@@ -106,6 +100,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 <div class="chips" id="chips"></div>
 <div id="rows"></div>
 <p class="muted">Sorted cheapest to most expensive technical setup. Tap a stock for details.</p>
+<button class="link" id="sync">Sync across devices</button><br>
 <button class="link" id="backup">Back up or restore my list</button>
 <div id="backupBox" hidden>
   <textarea id="symbols" rows="3" aria-label="Watchlist symbols" placeholder="RELIANCE, TCS, INFY"></textarea>
@@ -232,7 +227,7 @@ function syncNow() {
 }
 
 function renderSync(busy) {
-  $("dot").className = !sync ? "" : syncError ? "bad" : busy || ops.length ? "wait" : "ok";
+  $("sync").textContent = !sync ? "Sync across devices" : syncError ? "Sync problem: tap to fix" : "Sync is on";
   const t = syncedAt ? " Last synced " + new Date(syncedAt).toLocaleTimeString("en-IN", {hour:"numeric", minute:"2-digit"}) + "." : "";
   $("syncState").className = "state " + (!sync ? "" : syncError ? "error" : busy ? "pending" : "active");
   $("syncState").innerHTML = !sync ? "<b>Off</b>This list is only on this device." : syncError ? `<b>Not synced</b>${esc(syncError)}` : busy ? "<b>Syncing…</b>" : `<b>On</b>${watch.length} symbols.${t}`;
@@ -269,7 +264,7 @@ function show(d) {
 
 async function load() {
   if (loading) return;
-  loading = true; $("refresh").classList.add("spin");
+  loading = true;
   if (!data) {   // show the last saved prices at once, then update
     try { const r = await (await cache()).match("data.json"); if (r) show(await r.json()); } catch {}
   }
@@ -288,7 +283,7 @@ async function load() {
       renderList();
     } else toast("Showing saved prices. Could not refresh.");
   }
-  loading = false; $("refresh").classList.remove("spin");
+  loading = false;
 }
 
 function tag(x) {
@@ -445,7 +440,6 @@ document.addEventListener("click", e => {
   if (f) { filter = f; renderList(true); }
   if (c) copy(c);
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
-  if (b.id === "refresh") load();
   if (b.id === "bell") { showSteps = false; renderState(); sheet(true); getJson("status.json").then(j => { server = j; renderState(); }); }
   if (b.id === "done" || b.id === "syncDone") sheet(false);
   if (b.id === "sync") { renderSync(); sheet(true, "sheet-open2"); }

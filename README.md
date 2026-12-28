@@ -14,7 +14,7 @@ Updates: daily about 9 AM IST; the Telegram list goes out on Sunday.
 GitHub may start scheduled jobs late.
 
 ## Same list on all devices
-Tap the cloud icon, create a GitHub token with only the `gist` scope, and paste it on each device.
+Tap "Sync across devices" at the bottom of the page, create a GitHub token with only the `gist` scope, and paste it on each device.
 The list is kept in a secret Gist (unlisted: anyone with its link can read it).
 On iPhone, the Home Screen app and Safari store data separately, so turn sync on in each one you use.
 Add the same token as a repository secret `GIST_TOKEN` so the Telegram message uses this list.
