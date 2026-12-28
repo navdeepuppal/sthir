@@ -3,6 +3,7 @@ Writes data.json (and weekly.json with --weekly). Never invents values:
 a stock with missing data is left out, and a mostly failed download aborts."""
 import csv, io, json, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yfinance as yf
@@ -30,10 +31,54 @@ INDICES = {
 }
 
 
+# US ETFs and indices. These are Yahoo tickers; add your own lines if you like.
+US_ETFS = {
+    "QQQ": "Invesco QQQ (Nasdaq 100 ETF)", "QQQM": "Invesco Nasdaq 100 ETF", "SPY": "SPDR S&P 500 ETF",
+    "VOO": "Vanguard S&P 500 ETF", "VTI": "Vanguard Total US Market ETF", "DIA": "SPDR Dow Jones ETF",
+    "IWM": "iShares Russell 2000 ETF", "SCHD": "Schwab US Dividend ETF", "VGT": "Vanguard Tech ETF",
+    "XLK": "US Technology Sector ETF", "SMH": "VanEck Semiconductor ETF", "SOXX": "iShares Semiconductor ETF",
+    "GLD": "SPDR Gold ETF (US)", "SLV": "iShares Silver ETF (US)",
+}
+US_INDICES = {
+    "NASDAQ": ("Nasdaq Composite", "^IXIC"), "NASDAQ100": ("Nasdaq 100", "^NDX"),
+    "SP500": ("S&P 500", "^GSPC"), "DOWJONES": ("Dow Jones Industrial", "^DJI"),
+    "RUSSELL2000": ("Russell 2000", "^RUT"),
+}
+INDICES.update(US_INDICES)
+
+# Popular Indian ETFs, used even if NSE's ETF list cannot be fetched.
+KNOWN_ETFS = {
+    "NIFTYBEES": "Nifty 50 ETF", "JUNIORBEES": "Nifty Next 50 ETF", "BANKBEES": "Nifty Bank ETF",
+    "GOLDBEES": "Gold ETF", "SILVERBEES": "Silver ETF", "ITBEES": "Nifty IT ETF",
+    "PHARMABEES": "Nifty Pharma ETF", "PSUBNKBEES": "Nifty PSU Bank ETF", "LIQUIDBEES": "Liquid ETF",
+    "CPSEETF": "CPSE ETF", "MON100": "Nasdaq 100 ETF (India)", "MAFANG": "NYSE FANG+ ETF (India)",
+    "SBINIFTY50": "SBI Nifty 50 ETF", "SBIGOLD": "SBI Gold ETF", "SBIBANKNIF": "SBI Nifty Bank ETF",
+    "SBINEXT50": "SBI Nifty Next 50 ETF", "SBIIT": "SBI Nifty IT ETF", "SBISILVER": "SBI Silver ETF",
+}
+# New symbol -> old symbol, so price history carries over a rename.
+RENAMED = {"SBINIFTY50": "SETFNIF50", "SBIGOLD": "SETFGOLD"}
+
+
 def nse_csv(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    text = urllib.request.urlopen(req, timeout=30).read().decode("utf-8-sig", errors="replace")
+    for address in (url, url.replace("nsearchives.", "archives.")):   # two NSE mirrors
+        try:
+            req = urllib.request.Request(address, headers={"User-Agent": "Mozilla/5.0"})
+            text = urllib.request.urlopen(req, timeout=30).read().decode("utf-8-sig", errors="replace")
+            break
+        except OSError as e:
+            error = e
+    else:
+        raise error
     return [{k.strip(): (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(io.StringIO(text))]
+
+
+def read_etf(r):
+    """NSE's ETF names are cryptic, so build a readable one from what the fund tracks."""
+    asset = r.get("Underlying Asset") or r.get("Underlying") or ""
+    topic = r.get("Underlying Key") or asset
+    topic = topic.title() if topic.isupper() else topic
+    name = topic if "ETF" in topic else f"{topic} ETF".strip()
+    return r["Symbol"], name, f"{asset} {r.get('SecurityName', '')}"
 
 
 def get_symbols():
@@ -48,7 +93,7 @@ def get_symbols():
     sources = [
         ("stock", NSE_LIST, 1000, lambda r: (r["SYMBOL"], r["NAME OF COMPANY"], "")
             if r["SERIES"] in ("EQ", "BE") else None),
-        ("etf", ETF_LIST, 100, lambda r: (r["Symbol"], r["SecurityName"], r["Underlying"])),
+        ("etf", ETF_LIST, 100, read_etf),
     ]
     for kind, url, minimum, read in sources:
         try:
@@ -63,12 +108,32 @@ def get_symbols():
         sys.exit("No symbol list available. Run the workflow again later.")
     with open("symbols.csv", "w", newline="", encoding="utf-8") as f:
         csv.writer(f).writerows((s, *v) for s, v in sorted(out.items()))
-    out.update({s: (name, "index", "") for s, (name, _) in INDICES.items()})
+    for s, name in KNOWN_ETFS.items():
+        out.setdefault(s, (name, "etf", ""))
+    for new, old in RENAMED.items():
+        out.pop(old, None)
+        name, kind, extra = out[new]
+        out[new] = (name, kind, f"{extra} {old}")          # searchable by the old symbol too
+    out.update({s: (name, "us", "US USA") for s, name in US_ETFS.items()})
+    out.update({s: (name, "index", "US USA" if s in US_INDICES else "") for s, (name, _) in INDICES.items()})
     return out
 
 
 def ticker(symbol):
-    return INDICES[symbol][1] if symbol in INDICES else symbol + ".NS"
+    if symbol in INDICES:
+        return INDICES[symbol][1]
+    return symbol if symbol in US_ETFS else symbol + ".NS"
+
+
+def join_renamed(frames):
+    for new, old in RENAMED.items():
+        before, after = frames.pop(old, None), frames.get(new)
+        if before is None or after is None:
+            continue
+        before = before[before.index < after.index[0]]
+        # join only if the prices line up, so a split or bad data is never stitched in
+        if len(before) and abs(after["Close"].iloc[0] / before["Close"].iloc[-1] - 1) < 0.25:
+            frames[new] = pd.concat([before, after])
 
 
 def download(symbols):
@@ -136,7 +201,8 @@ def analyse(symbol, info, df):
     score, status = rate(now)
     score_w, status_w = rate(week)
     turnover = (close * df["Volume"]).tail(20).mean()
-    out = {"s": symbol, "n": name, "d": close.index[-1].strftime("%Y-%m-%d"),
+    swing_up = ind.index[ind.rsi >= 60]   # last day of a swing up, for the app's "new swing down" rule
+    out = {"up": swing_up[-1].strftime("%Y-%m-%d") if len(swing_up) else "", "s": symbol, "n": name, "d": close.index[-1].strftime("%Y-%m-%d"),
            "chg": round(float((now.close / prev.close - 1) * 100), 2),
            "score": score, "status": status, "score_w": score_w, "status_w": status_w,
            "rsi_w": round(float(week.rsi), 1),
@@ -150,19 +216,29 @@ def analyse(symbol, info, df):
 
 def main():
     names = get_symbols()
-    frames = download(list(names))
+    frames = download(list(names) + list(RENAMED.values()))
+    join_renamed(frames)
     if len(frames) < 0.6 * len(names):
         sys.exit(f"Only {len(frames)} of {len(names)} downloaded; keeping the previous data.")
     now = datetime.now(IST)
     stocks = [a for s, df in frames.items() if (a := analyse(s, names[s], df))]
     if not stocks:
         sys.exit("No usable data.")
-    market_date = max(x["d"] for x in stocks)
+    new_york = datetime.now(ZoneInfo("America/New_York"))
+    for x in stocks:
+        if x["k"] == "us" or x["s"] in US_INDICES:
+            x["us"] = True
+            x["live"] = x["d"] == new_york.strftime("%Y-%m-%d") and new_york.hour < 16
+    market_date = max(x["d"] for x in stocks if not x.get("us"))
     cutoff = (datetime.fromisoformat(market_date) - timedelta(days=10)).strftime("%Y-%m-%d")
     stocks = [x for x in stocks if x["d"] >= cutoff]   # drop suspended stocks
     data = {"fetched_at": now.isoformat(timespec="minutes"), "market_date": market_date,
             "intraday": market_date == now.strftime("%Y-%m-%d") and (now.hour, now.minute) < (15, 45),
             "stocks": sorted(stocks, key=lambda x: x["s"])}
+    shown = {x["s"] for x in stocks}
+    data["skipped"] = [[s, v[0], v[2]] for s, v in sorted(names.items()) if s not in shown]
+    data["counts"] = {k: sum(x["k"] == k for x in stocks) for k in ("stock", "etf", "index", "us")}
+    print("Loaded:", data["counts"])
     files = ["data.json"] + (["weekly.json"] if "--weekly" in sys.argv else [])
     for path in files:
         with open(path, "w", encoding="utf-8") as f:
