@@ -13,6 +13,41 @@ def parse_watchlist(value):
     return list(dict.fromkeys(re.split(r"[\s,]+", value.upper().strip()))) if value.strip() else []
 
 
+def synced_watchlist(token):
+    """Read symbols from the oldest matching unlisted Gist, if configured."""
+    if not token:
+        return None
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "watchlist-desk",
+    }
+
+    def get(path):
+        request = Request(f"https://api.github.com{path}", headers=headers)
+        with urlopen(request, timeout=30) as response:
+            return json.load(response)
+
+    try:
+        matches = []
+        for page in range(1, 11):
+            batch = get(f"/gists?per_page=100&page={page}")
+            matches.extend(gist for gist in batch if "nse-watchlist.json" in gist.get("files", {}))
+            if len(batch) < 100:
+                break
+        if not matches:
+            return None
+        oldest = min(matches, key=lambda gist: gist["created_at"])
+        content = get(f"/gists/{oldest['id']}")["files"]["nse-watchlist.json"]["content"]
+        symbols = json.loads(content).get("symbols", [])
+        if not isinstance(symbols, list) or not all(isinstance(symbol, str) for symbol in symbols):
+            raise ValueError("Gist watchlist is not a symbol list")
+        return list(dict.fromkeys(symbol.upper() for symbol in symbols if symbol.strip()))
+    except Exception as error:
+        print(f"Synced Gist unavailable; using WATCHLIST secret: {type(error).__name__}")
+        return None
+
+
 def stock_line(stock):
     if stock.get("k") == "index":
         value = f'{stock["close"]:,.2f}'
@@ -84,8 +119,11 @@ def send_report(text, token, chat_id):
 def main():
     with open("data.json", encoding="utf-8") as file:
         data = json.load(file)
+    watchlist = synced_watchlist(os.environ.get("GIST_TOKEN"))
+    if watchlist is None:
+        watchlist = parse_watchlist(os.environ.get("WATCHLIST", ""))
     send_report(
-        build_report(data, parse_watchlist(os.environ.get("WATCHLIST", ""))),
+        build_report(data, watchlist),
         os.environ.get("TELEGRAM_BOT_TOKEN"),
         os.environ.get("TELEGRAM_CHAT_ID"),
     )
