@@ -1,29 +1,18 @@
 # NSE Watchlist
 
-A static GitHub Pages app for market ratings, a watchlist, trades, and Telegram alerts. Prices come from Yahoo Finance via the GitHub Actions workflow and may be delayed or wrong.
+A simple GitHub Pages app for market ratings, a watchlist, trades, and optional Telegram alerts. Cloudflare Worker KV stores synced watchlist data. GitHub Actions refreshes and publishes the market data.
 
-## First-time setup
+## Setup
 
 1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
-2. Create a Supabase project and link this repository with the Supabase CLI:
-   ```sh
-   supabase login
-   supabase link --project-ref YOUR_PROJECT_REF
-   supabase db push
-   supabase functions deploy watchlist-api
-   ```
-3. Set the Edge Function secrets (choose your own long sync passphrase and cron secret):
-   ```sh
-   supabase secrets set SYNC_PASSWORD="your-long-sync-passphrase" \
-     APP_ORIGIN="https://navdeepuppal.github.io" \
-     CRON_SECRET="your-random-cron-secret" \
-     TELEGRAM_MARKET_DATA_URL="https://navdeepuppal.github.io/watchlist_desk/data.json"
-   ```
-4. In `index.html`, replace `YOUR_PROJECT_REF` in `SUPABASE_URL` and `YOUR_SUPABASE_ANON_KEY` with your project's URL and anon/publishable key. Commit and push; GitHub Actions will publish the app.
-5. Add these GitHub Actions repository secrets for the weekly Telegram report: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `CRON_SECRET` (the same value set for the Edge Function).
-6. Open the app on each device, go to Settings, enter the same sync passphrase, and choose **Connect and sync**. Existing browser-saved trades merge into Supabase on the first sync.
-
-The app stays on GitHub Pages. Supabase stores the shared watchlist, trades, and Telegram settings in a single database row that is accessible only to the Edge Function; the function protects sync with your passphrase and keeps the Telegram bot token off the public site. GitHub Actions triggers the weekly Sunday 9:00 AM IST Telegram report.
+2. In Cloudflare, create a Worker KV namespace and bind it to the Worker as `WATCHLIST_KV`.
+3. Set these Worker variables/secrets:
+   - `SYNC_PASSWORD`: shared sync passphrase
+   - `CRON_SECRET`: random secret for scheduled reports
+   - `APP_ORIGIN`: `https://navdeepuppal.github.io`
+   - `TELEGRAM_MARKET_DATA_URL`: `https://navdeepuppal.github.io/watchlist_desk/data.json`
+4. Deploy this repository's Worker files with `npx wrangler deploy`, then set `WORKER_URL` in `index.html` to the Worker URL.
+5. Add GitHub Actions secrets `WORKER_URL` and `CRON_SECRET` for the weekly report.
 
 ## Using the app
 

@@ -8,14 +8,12 @@ jobs:
   send:
     runs-on: ubuntu-latest
     steps:
-      - name: Send Telegram report through Supabase
+      - name: Send Telegram report through Cloudflare Worker
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          WORKER_URL: ${{ secrets.WORKER_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          test -n "$SUPABASE_URL" && test -n "$SUPABASE_ANON_KEY" && test -n "$CRON_SECRET"
+          test -n "$WORKER_URL" && test -n "$CRON_SECRET"
           curl --fail-with-body --silent --show-error \
-            "$SUPABASE_URL/functions/v1/watchlist-api/cron/weekly" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
+            "$WORKER_URL/cron/weekly" \
             -H "Authorization: Bearer $CRON_SECRET"
