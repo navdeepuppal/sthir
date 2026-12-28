@@ -1,0 +1,17 @@
+name = "watchlist-desk-api"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://navdeepuppal.github.io/watchlist_desk"
+OWNER_LOGIN = "navdeepuppal"
+GITHUB_CLIENT_ID = "SET_AFTER_CREATING_THE_GITHUB_OAUTH_APP"
+LEGACY_STATE_URL = "https://raw.githubusercontent.com/navdeepuppal/watchlist_desk/main/watchlist.json"
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "CREATE_A_KV_NAMESPACE_AND_PASTE_ITS_ID_HERE"
+
+[triggers]
+crons = ["30 3 * * 0"]

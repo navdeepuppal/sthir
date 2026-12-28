@@ -108,10 +108,9 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
-<button class="link" id="syncNote" hidden></button>
 <div class="tabs" id="tabs" role="tablist">
-  <button class="tab on" role="tab" aria-selected="true" data-tab="mine">My stocks</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="report"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Weekly Report<span class="count" id="count" hidden></span></button>
+  <button class="tab on" role="tab" aria-selected="true" data-tab="mine">Buy Cheap</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="sell">Sell Opportunity</button>
 </div>
 <section id="mine">
 <input id="q" type="search" placeholder="Search stock, ETF or index" autocomplete="off" aria-label="Search stocks">
@@ -125,6 +124,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
   <button class="link" id="restore">Replace my list with these symbols</button>
 </div>
 </section>
+<section id="sell" hidden></section>
 <section id="report" hidden></section>
 <section id="trades" hidden></section>
 <p class="muted" id="counts"></p>
@@ -136,29 +136,14 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
   <header><h2>Settings</h2><button class="link" id="done">Done</button></header>
   <h3>Sync across devices</h3>
   <div class="state" id="syncState" role="status"></div>
-  <div id="syncSetup">
-    <p>To add or remove stocks and have it saved everywhere, create a GitHub token once per device.</p>
-    <ol>
-      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">new fine-grained token</a>.</li>
-      <li>Under Repository access choose <b>Only select repositories</b> and pick this app's repository.</li>
-      <li>Under Permissions add <b>Contents: Read and write</b>. Generate and copy it.</li>
-    </ol>
-    <label for="ghtoken">GitHub token</label>
-    <input id="ghtoken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-    <button class="btn" id="syncOn">Turn on sync</button>
-    <p class="muted">Your repository is public, so anyone who finds it can see your synced list.</p>
-  </div>
-  <label for="pass">Trade passcode (needed to sync trades)</label>
-  <input id="pass" type="password" autocomplete="off" autocapitalize="off" placeholder="At least 8 characters">
-  <button class="btn soft" id="passSave">Save passcode</button>
-  <p class="muted">Use the same passcode on every device. Trades are encrypted with it before saving. If you forget it, synced trades cannot be recovered.</p>
-  <button class="link red" id="syncOff" hidden>Turn off sync on this device</button>
-  <button class="link" id="useSynced" hidden>Discard changes here and use the synced list</button>
+  <p id="syncHelp">Sign in with the app owner's GitHub account to sync your watchlist and trades privately across devices. No GitHub token is needed.</p>
+  <button class="btn" id="signIn">Sign in with GitHub</button>
+  <button class="link red" id="signOut" hidden>Sign out on this device</button>
   <h3>Telegram alerts</h3>
   <div class="state" id="state" role="status"></div>
   <button class="link" id="again" hidden>Show setup steps</button>
   <div id="setup">
-    <h3>1. Create your free bot</h3>
+    <h3>Connect your Telegram bot once</h3>
     <ol>
       <li>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> in Telegram and send <b>/newbot</b>.</li>
       <li>Pick any name, then a username ending in “bot”.</li>
@@ -166,19 +151,12 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
     </ol>
     <label for="token">Bot token</label>
     <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
-    <h3>2. Connect your account</h3>
+    <h3>Connect your account</h3>
     <p>Open your new bot in Telegram, tap <b>Start</b>, send “hi”, then come back.</p>
-    <button class="btn" id="connect">Connect and send a test</button>
-    <h3>3. Switch on the weekly message</h3>
-    <p>The Sunday job runs on GitHub and needs these saved once as repository secrets, with exactly these names.</p>
-    <button class="btn soft" data-copy="TELEGRAM_BOT_TOKEN">Copy bot token</button>
-    <button class="btn soft" data-copy="TELEGRAM_CHAT_ID">Copy chat ID</button>
-    <button class="btn soft" data-copy="WATCHLIST">Copy my watchlist</button>
-    <a class="btn" id="secrets" href="https://github.com" target="_blank" rel="noopener">Open GitHub secrets</a>
-    <p class="muted">Then run “Update stock data” once in the Actions tab. This panel turns green when GitHub has checked your secrets.</p>
+    <button class="btn" id="connect">Connect and save for all devices</button>
   </div>
-  <p class="muted">With sync on, the Sunday message uses your synced list. Without it, it uses the WATCHLIST secret.</p>
-  <button class="btn soft" data-copy="WATCHLIST" id="copyList" hidden>Copy my watchlist</button>
+  <p class="muted">Your bot token is kept in private server storage and is never published in this site or repository.</p>
+  <button class="btn soft" id="sendWeekly">Send weekly report now</button>
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
@@ -187,10 +165,18 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
   <label for="tDate">Buy date</label><input id="tDate" type="date">
   <button class="btn" id="tradeSave">Save trade</button>
 </div>
+<div class="sheet" id="sellSheet" role="dialog" aria-modal="true" aria-label="Book profits">
+  <header><h2 id="sellTitle">Book profits</h2><button class="link" id="sellCancel">Cancel</button></header>
+  <label for="sPrice">Selling price</label><input id="sPrice" type="number" inputmode="decimal" step="any" min="0">
+  <label for="sQty">Quantity to sell</label><input id="sQty" type="number" inputmode="decimal" step="any" min="0">
+  <p class="muted" id="sellAvailable"></p>
+  <button class="btn" id="sellSave">Book profits</button>
+</div>
 <nav class="drawer" id="drawer" aria-label="Menu">
-  <button data-page="mine" class="on">Watchlist</button>
+  <button data-page="mine" class="on">Buy Cheap</button>
+  <button data-page="sell">Sell Opportunity</button>
   <button data-page="trades">Trades</button>
-  <button data-page="report">Weekly Report</button>
+  <button data-page="report">Weekly Report · Send notification</button>
   <button data-page="settings">Settings</button>
 </nav>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
@@ -205,7 +191,7 @@ const day = d => new Date(d + "T00:00:00+05:30").toLocaleDateString("en-IN", {da
 const RANK = {CHEAP:0, FAIR:1, COSTLY:2};
 const byCheap = (a, b) => RANK[a.status] - RANK[b.status] || a.score - b.score;
 
-let weekly = null, soFar = false, data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, timer;
+let data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, timer;
 let watch = [];
 try { const w = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(w)) watch = w; } catch {}
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(watch)); } catch {} }
@@ -217,8 +203,7 @@ async function getJson(url) {
 
 async function load() {
   $("refresh").classList.add("spin");
-  const [d, w] = await Promise.all([getJson("data.json"), getJson("weekly.json")]);
-  if (w?.sent_at) weekly = w;
+  const d = await getJson("data.json");
   setTimeout(() => $("refresh").classList.remove("spin"), 400);
   if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); }
   if (!data) {
@@ -234,7 +219,7 @@ async function load() {
   }
   const c = data?.counts;
   $("counts").textContent = c ? `Loaded: ${c.stock} shares, ${c.etf} Indian ETFs, ${c.us} US ETFs, ${c.index} indices.` : "";
-  renderList(); search(); renderReport();
+  renderList(); search(); renderTrades(); renderSell(); renderReport();
 }
 
 function tag(x) {
@@ -256,7 +241,8 @@ function details(x) {
 }
 
 const DIP = 3;   // % below your average price that brings a bought stock back to the top
-const liveTrades = () => trades.filter(t => !t.del);
+const liveTrades = () => trades.filter(t => !t.del && t.type !== "sell" && t.qty > 0);
+const sales = () => trades.filter(t => !t.del && t.type === "sell");
 function position(s) {
   const list = liveTrades().filter(t => t.s === s);
   if (!list.length) return null;
@@ -306,7 +292,6 @@ function renderList(enter) {
 
 function renderTrades() {
   const bySymbol = [...new Set(liveTrades().map(t => t.s))].sort();
-  if (!bySymbol.length) { $("trades").innerHTML = `<div class="empty">No trades yet.<br>Tap a stock in your watchlist, then “Add trade”.</div>`; return; }
   const totals = {};
   const cards = bySymbol.map(s => {
     const p = position(s), x = bySym.get(s), kind = x || {k: "stock"};
@@ -318,36 +303,45 @@ function renderTrades() {
         <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}</div>`).join("")}
       ${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}</div>`;
   });
-  $("trades").innerHTML = Object.entries(totals).map(([c, t]) => `<div class="card"><div class="muted">${c === "us" ? "US" : "India"} total</div>
+  const realized = {};
+  sales().forEach(t => {
+    const kind = bySym.get(t.s) || {k:"stock"}, currency = kind.k === "us" ? "us" : "in";
+    realized[currency] ||= {kind, value:0};
+    realized[currency].value += t.qty * t.price - t.cost;
+  });
+  if (!Object.keys(realized).length) realized.in = {kind:{k:"stock"}, value:0};
+  $("trades").innerHTML = Object.entries(realized).map(([, item]) => `<div class="card"><div class="muted">Booked profit${item.kind.k === "us" ? " · US" : ""}</div>
+    <div class="line"><b class="${item.value >= 0 ? "up" : "down"}">${signed(item.kind, item.value)}</b></div></div>`).join("") +
+    Object.entries(totals).map(([c, t]) => `<div class="card"><div class="muted">${c === "us" ? "US" : "India"} total</div>
     <div class="line"><b>${price(t.kind.k === "us" ? t.kind : {k: "stock"}, t.value)}</b><b>${gain(t.kind.k === "us" ? t.kind : {k: "stock"}, t.value, t.cost)}</b></div>
-    <div class="muted">Invested ${price(t.kind.k === "us" ? t.kind : {k: "stock"}, t.cost)}</div></div>`).join("") + cards.join("") +
+    <div class="muted">Invested ${price(t.kind.k === "us" ? t.kind : {k: "stock"}, t.cost)}</div></div>`).join("") +
+    (cards.join("") || `<div class="empty">No open trades.<br>Tap a stock in your watchlist, then “Add trade”.</div>`) +
+    sales().sort((a, b) => b.date.localeCompare(a.date)).map(t => {
+      const kind = bySym.get(t.s) || {k:"stock"};
+      return `<div class="card"><div class="line"><b>${esc(t.s)} · Profit booked</b><b class="${t.price * t.qty >= t.cost ? "up" : "down"}">${signed(kind, t.price * t.qty - t.cost)}</b></div>
+        <div class="muted">${day(t.date)} · Sold ${t.qty} × ${price(kind, t.price)} · Cost ${price(kind, t.cost)}</div></div>`;
+    }).join("") +
     `<p class="muted">LTP is the latest fetched price, not a live quote. P&L excludes charges and taxes.</p>`;
 }
 
+function renderSell() {
+  const profitable = [...new Set(liveTrades().map(t => t.s))].map(s => {
+    const p = position(s), x = bySym.get(s);
+    return p && x && x.close > p.avg ? {s, p, x} : null;
+  }).filter(Boolean).sort((a, b) => (b.x.close / b.p.avg - 1) - (a.x.close / a.p.avg - 1));
+  $("sell").innerHTML = profitable.length ? profitable.map(({s, p, x}) => `<div class="card">
+    <div class="line"><b>${esc(x.n)} (${esc(s)})</b><b>${gain(x, x.close * p.qty, p.cost)}</b></div>
+    <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg cost ${price(x, p.avg)} · Current ${price(x, x.close)}</div>
+    <button class="btn" data-sell="${esc(s)}">Book profits</button></div>`).join("") :
+    `<div class="empty">No held stocks are currently above their average cost.</div>`;
+}
+
 function renderReport() {
-  renderTrades();
-  const when = t => new Date(t).toLocaleString("en-IN", {weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-  const src = weekly && !soFar ? weekly : data;
-  const mine = src ? src.stocks.filter(x => watch.includes(x.s)) : [];
-  const moved = mine.filter(x => x.status !== x.status_w)
-    .sort((a, b) => Math.abs(RANK[b.status] - RANK[b.status_w]) - Math.abs(RANK[a.status] - RANK[a.status_w]) || a.s.localeCompare(b.s));
-  $("count").textContent = moved.length;
-  $("count").hidden = !moved.length;
-  let html = `<div class="sent">${weekly ? `<b>🔔 Notification sent</b>${when(weekly.sent_at)} IST` : `<b>🔕 No notification sent yet</b>Set up Telegram with the bell button at the top.`}</div>`;
-  if (weekly) html += `<div class="chips"><button class="chip${soFar ? "" : " on"}" data-view="sent">Sent report</button><button class="chip${soFar ? " on" : ""}" data-view="now">Latest prices</button></div>`;
-  if (!src) html += `<div class="empty">No market data available.</div>`;
-  else {
-    html += `<p class="muted">Prices of ${day(src.market_date)} compared with 5 trading days earlier, for the stocks in your list now.</p>`;
-    if (!watch.length) html += `<div class="empty">Add stocks to your watchlist first.</div>`;
-    else if (!moved.length) html += `<div class="empty">No status changes.</div>`;
-    html += moved.map(x => `<div class="move"><span class="name">${esc(x.n)}</span><div class="muted">${esc(x.s)}${label(x)} · ${price(x, x.close)}</div>
-      <div class="pills" aria-label="${esc(x.s)} moved from ${x.status_w} to ${x.status}"><span class="pill ${x.status_w}">${x.status_w}</span>→<span class="pill ${x.status}">${x.status}</span></div>
-      <div class="muted">${RANK[x.status] > RANK[x.status_w] ? "Became more expensive" : "Became cheaper"} · RSI ${x.rsi_w} → ${x.rsi}</div></div>`).join("");
-    const same = mine.length - moved.length, gone = watch.length - mine.length;
-    if (same && moved.length) html += `<p class="muted">${same} other stock${same > 1 ? "s" : ""} unchanged.</p>`;
-    if (gone) html += `<p class="muted">${gone} stock${gone > 1 ? "s have" : " has"} no data in this report.</p>`;
-  }
-  $("report").innerHTML = html;
+  const lastSent = server?.telegram?.last_sent;
+  const when = lastSent ? new Date(lastSent).toLocaleString("en-IN", {weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"}) + " IST" : "No report sent yet.";
+  $("report").innerHTML = `<div class="sent"><b>Weekly Buy Cheap notification</b>${esc(when)}</div>
+    <p class="muted">Sends only the stocks marked CHEAP in Buy Cheap, sorted cheapest first.</p>
+    <button class="btn" data-send-weekly>Send weekly report now</button>`;
 }
 
 function search() {
@@ -371,193 +365,160 @@ function toast(text, undoFn) {
   timer = setTimeout(() => $("toast").classList.remove("show"), undo ? 5000 : 2500);
 }
 
-// The token and chat ID stay in this browser.
+const API_BASE = "https://watchlist-desk-api.YOUR_SUBDOMAIN.workers.dev";
 const store = {
   get: k => { try { return localStorage.getItem("nse-" + k) || ""; } catch { return ""; } },
   set: (k, v) => { try { localStorage.setItem("nse-" + k, v); } catch {} }
 };
-// ---- Trades: kept on this device; synced only in encrypted form ----
 let trades = [];
 try { const t = JSON.parse(localStorage.getItem("nse-trades")); if (Array.isArray(t)) trades = t; } catch {}
 function keepTrades() {
   try { localStorage.setItem("nse-trades", JSON.stringify(trades)); }
   catch { toast("Your browser is blocking storage, so trades will not be saved here."); }
 }
-function merge(a, b) {   // newest version of each trade wins; deletions are kept as markers
+function merge(a, b) {
   const all = new Map();
   [...a, ...b].forEach(t => { if (!all.has(t.id) || all.get(t.id).u < t.u) all.set(t.id, t); });
   return [...all.values()].sort((x, y) => x.id.localeCompare(y.id));
 }
 const same = (a, b) => JSON.stringify(merge(a, [])) === JSON.stringify(merge(b, []));
-const b64 = bytes => { let s = ""; new Uint8Array(bytes).forEach(c => s += String.fromCharCode(c)); return btoa(s); };
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function key(pass, salt) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
-}
-async function seal(list, pass) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await key(pass, salt), new TextEncoder().encode(JSON.stringify(list)));
-  return {salt: b64(salt), iv: b64(iv), data: b64(data)};
-}
-async function unseal(box, pass) {
-  try {
-    const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(box.iv)}, await key(pass, unb64(box.salt)), unb64(box.data));
-    return JSON.parse(new TextDecoder().decode(plain));
-  } catch { throw new Error("Wrong trade passcode"); }
-}
-
-// ---- Sync: the list lives in watchlist.json in the app's GitHub repository ----
-const user = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "";
-const repo = location.pathname.split("/")[1];
-const FILE = user && repo ? `https://api.github.com/repos/${user}/${repo}/contents/watchlist.json` : "";
-let edits = 0, saving = Promise.resolve(), syncError = "", hasRemote = false, pushTimer;
-const auth = () => store.get("gh") ? {Authorization: "Bearer " + store.get("gh")} : {};
-
-async function readRemote() {   // returns {symbols, sha}, {} if there is no file yet, or null if unreachable
-  if (!FILE) return null;
-  try {
-    const r = await fetch(FILE, {cache: "no-store", headers: auth()});
-    if (r.status === 404) return {};
-    if (r.ok) { const j = await r.json(); const f = JSON.parse(atob(j.content.replace(/\s/g, ""))); return {symbols: f.symbols, box: f.trades, sha: j.sha}; }
-  } catch {}
-  const raw = await getJson(`https://raw.githubusercontent.com/${user}/${repo}/HEAD/watchlist.json?t=${Date.now()}`);
-  return raw ? {symbols: raw.symbols, box: raw.trades} : null;
-}
-
-async function writeRemote() {
-  const version = edits;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const now = await readRemote();
-    if (!now) throw new Error("GitHub could not be reached");
-    let box = now.box;   // a device without the passcode leaves synced trades untouched
-    if (store.get("pass")) {
-      if (box) trades = merge(await unseal(box, store.get("pass")), trades);
-      keepTrades();
-      if (trades.length) box = await seal(trades, store.get("pass"));
-    }
-    const r = await fetch(FILE, {method: "PUT", headers: auth(), body: JSON.stringify({
-      message: "Update watchlist [skip ci]", content: btoa(JSON.stringify({symbols: watch, trades: box})), sha: now.sha})});
-    if (r.ok) { hasRemote = true; if (version === edits) store.set("dirty", ""); return; }
-    if (r.status === 401) throw new Error("GitHub rejected the token. It may have expired.");
-    if (r.status === 403 || r.status === 404) throw new Error("The token cannot write to this repository.");
-  }
-  throw new Error("GitHub did not save the list");
-}
-
-function push() {   // one save at a time
-  saving = saving.then(writeRemote).then(() => { syncError = ""; }, e => { syncError = e.message; toast("Not synced: " + e.message); }).then(renderSync);
-  return saving;
+let server = null, showSteps = false, saving = Promise.resolve(), syncError = "", pushTimer;
+const signedIn = () => !!store.get("session");
+async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (signedIn()) headers.set("Authorization", `Bearer ${store.get("session")}`);
+  if (options.body) headers.set("Content-Type", "application/json");
+  const response = await fetch(`${API_BASE}${path}`, {...options, headers});
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+  return body;
 }
 
 function changed() {
-  edits++; store.set("dirty", "1");
-  if (FILE && store.get("gh")) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 600); }
+  store.set("dirty", "1");
+  clearTimeout(pushTimer);
+  if (signedIn()) pushTimer = setTimeout(push, 500);
   renderSync();
 }
 
+function push() {
+  saving = saving.then(async () => {
+    if (!signedIn()) return;
+    const updated = await api("/api/state", {method: "PUT", body: JSON.stringify({symbols: watch, trades})});
+    trades = merge(updated.trades, trades);
+    server = updated;
+    keepTrades();
+    store.set("dirty", "");
+    syncError = "";
+  }).catch(error => {
+    syncError = error.message;
+    toast("Not synced: " + syncError);
+  }).then(() => { renderSync(); renderList(); renderTrades(); renderSell(); renderReport(); });
+  return saving;
+}
+
 async function pull() {
-  const version = edits;
-  if (store.get("dirty") && store.get("gh")) return push();   // finish an unsaved change first
-  const remote = await readRemote();
-  if (!remote) return;
-  hasRemote = Array.isArray(remote.symbols);
-  if (hasRemote && version === edits && !store.get("dirty")) { watch = remote.symbols.map(String); keep(); renderList(); renderReport(); }
-  if (store.get("pass") && remote.box) {
-    try {
-      const theirs = await unseal(remote.box, store.get("pass"));
-      trades = merge(theirs, trades); keepTrades(); syncError = ""; renderList(); renderReport();
-      if (store.get("gh") && !same(theirs, trades)) push();
-    } catch (e) { syncError = e.message; }
-  } else if (store.get("pass") && store.get("gh") && trades.length) push();
+  if (!signedIn()) { renderSync(); return; }
+  try {
+    const remote = await api("/api/state");
+    const localWatch = watch;
+    const localTrades = trades;
+    watch = store.get("dirty") || (!remote.symbols.length && localWatch.length)
+      ? [...new Set([...remote.symbols, ...localWatch])] : remote.symbols;
+    trades = merge(remote.trades, localTrades);
+    server = remote;
+    keep(); keepTrades();
+    const needsUpload = store.get("dirty") || watch.join(",") !== remote.symbols.join(",") || !same(trades, remote.trades);
+    syncError = "";
+    renderList(); renderTrades(); renderSell(); renderReport(); renderState();
+    if (needsUpload) await push();
+  } catch (error) {
+    syncError = error.message;
+    if (error.message === "Sign in with GitHub first") {
+      store.set("session", "");
+      server = null;
+      renderState();
+    }
+  }
   renderSync();
 }
 
 function renderSync() {
-  const on = !!store.get("gh"), local = !on && !!store.get("dirty");
-  let kind = "", title = "Sync is off", text = "Changes are saved on this device only.";
-  if (!FILE) text = "Sync works only on your github.io address.";
-  else if (syncError) { kind = "error"; title = "Sync problem"; text = syncError; }
-  else if (on && liveTrades().length && !store.get("pass")) { kind = "pending"; title = "Trades not synced"; text = "Your stock list is synced. Set a trade passcode to sync trades too."; }
-  else if (on) { kind = store.get("dirty") ? "pending" : "active"; title = store.get("dirty") ? "Saving…" : "✅ Sync is on"; text = "Changes here are saved for all your devices."; }
-  else if (hasRemote && !local) text = "Showing your synced list. To change it for all devices, turn on sync.";
+  const on = signedIn();
+  const kind = syncError ? "error" : on ? (store.get("dirty") ? "pending" : "active") : "";
+  const title = syncError ? "Sync problem" : on ? (store.get("dirty") ? "Saving…" : "✅ Signed in and synced") : "Sign-in required";
+  const text = syncError || (on ? "Your watchlist and trades sync privately across devices." : "Sign in with the app owner's GitHub account to sync.");
   $("syncState").className = "state " + kind;
-  $("syncState").innerHTML = `<b>${title}</b>${esc(text)}`;
-  $("syncSetup").hidden = on && !syncError;
-  $("syncOff").hidden = !on;
-  $("useSynced").hidden = !(local && hasRemote);
-  $("syncNote").hidden = !(FILE && (local || syncError));
-  $("syncNote").textContent = syncError ? "⚠️ Sync problem. Tap to fix." : "⚠️ Changes are on this device only. Tap to sync.";
+  $("syncState").innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+  $("signIn").hidden = on;
+  $("signOut").hidden = !on;
 }
-
-async function syncOn() {
-  const token = $("ghtoken").value.trim();
-  if (!FILE) return toast("Sync works only on your github.io address");
-  if (!token) return toast("Paste your GitHub token first");
-  $("syncOn").disabled = true;
-  store.set("gh", token);
-  const remote = await readRemote();
-  if (remote?.symbols) watch = [...new Set([...remote.symbols, ...watch])];   // keep stocks from both
-  keep(); renderList(); renderReport();
-  syncError = ""; edits++; store.set("dirty", "1");
-  await push();
-  if (syncError) store.set("gh", ""); else { $("ghtoken").value = ""; toast("Sync is on"); }
-  $("syncOn").disabled = false;
-  renderSync();
-}
-
-let server = null, showSteps = false;
-$("token").value = store.get("token");
-$("token").addEventListener("input", () => { store.set("token", $("token").value.trim()); store.set("chat", ""); store.set("who", ""); renderState(); });
 
 function renderState() {
-  const who = store.get("who"), active = server?.state === "active";
+  const telegram = server?.telegram;
+  const active = !!telegram?.configured;
   const when = t => new Date(t).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-  // Use the full name saved on this phone only if it matches the hint GitHub published.
-  const to = who && server?.to && who.startsWith(server.to.replace("•••", "")) ? who : server?.to;
-  let kind = "", title = "Not set up yet", text = "Follow the three steps below.";
-  if (active) {
+  let kind = "", title = "Not set up yet", text = "Connect a Telegram bot once to save it for all your devices.";
+  if (!signedIn()) text = "Sign in above to manage Telegram notifications.";
+  else if (active) {
     kind = "active"; title = "✅ Active";
-    text = `Sending notifications to Telegram account ${to}, Sundays about 9 AM IST. ` +
-      (server.last_sent ? `Last sent ${when(server.last_sent)}.` : "Nothing sent yet.") + ` Checked ${when(server.checked_at)}.`;
-  } else if (server?.state === "error") {
-    kind = "error"; title = "Not working"; text = `Telegram refused the last attempt (${when(server.checked_at)}). Check the two secrets, then run the workflow again.`;
-  } else if (store.get("chat")) {
-    kind = "pending"; title = "Almost done"; text = `This phone is connected to ${who}. Weekly alerts start after step 3.`;
+    text = `Sending notifications to ${telegram.recipient || "your Telegram account"}. ` +
+      (telegram.last_sent ? `Last sent ${when(telegram.last_sent)}.` : "No report sent yet.");
   }
   $("state").className = "state " + kind;
-  $("state").innerHTML = `<b>${title}</b>${esc(text)}`;
-  $("setup").hidden = active && !showSteps;
-  $("again").hidden = !active;
-  $("again").textContent = showSteps ? "Hide setup steps" : "Show setup steps";
-  $("copyList").hidden = !(active && !showSteps);
-}
-
-async function tg(method, params) {
-  const r = await fetch(`https://api.telegram.org/bot${$("token").value.trim()}/${method}`, {method: "POST", body: new URLSearchParams(params)});
-  const j = await r.json();
-  if (!j.ok) throw new Error(r.status === 401 || r.status === 404 ? "That bot token is not valid" : j.description);
-  return j.result;
+  $("state").innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+  $("setup").hidden = !signedIn() || (active && !showSteps);
+  $("again").hidden = !active || !signedIn();
+  $("again").textContent = showSteps ? "Hide setup steps" : "Replace Telegram bot";
+  $("token").hidden = active && !showSteps;
+  $("connect").hidden = active && !showSteps;
+  $("sendWeekly").disabled = !signedIn() || !active;
 }
 
 async function connect() {
-  if (!$("token").value.trim()) return toast("Paste your bot token first");
+  if (!signedIn()) return toast("Sign in with GitHub first");
+  const token = $("token").value.trim();
+  if (!token) return toast("Paste your bot token first");
   $("connect").disabled = true;
   try {
-    const updates = await tg("getUpdates", {});
-    const msg = updates.map(u => u.message).filter(m => m?.chat.type === "private").pop();
-    if (!msg) return toast("No message found. Send “hi” to your bot, then try again.");
-    const who = [msg.chat.first_name, msg.chat.last_name].filter(Boolean).join(" ") + (msg.chat.username ? ` (@${msg.chat.username})` : "");
-    await tg("sendMessage", {chat_id: msg.chat.id, text: "✅ Connected to your NSE watchlist."});
-    store.set("chat", msg.chat.id); store.set("who", who);
-    toast("Test message sent to Telegram");
-    renderState();
-  } catch (e) {
-    toast(e instanceof TypeError ? "Could not reach Telegram. Check your connection." : e.message);
+    server = await api("/api/telegram/connect", {method: "POST", body: JSON.stringify({token})});
+    $("token").value = "";
+    showSteps = false;
+    toast("Telegram connected and saved for all devices");
+    renderState(); renderReport();
+  } catch (error) {
+    toast(error.message);
   } finally { $("connect").disabled = false; }
 }
 
-if (user && repo) $("secrets").href = `https://github.com/${user}/${repo}/settings/secrets/actions`;
+async function sendWeekly() {
+  if (!signedIn()) return toast("Sign in with GitHub first");
+  const buttons = document.querySelectorAll("#sendWeekly, [data-send-weekly]");
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const result = await api("/api/telegram/send-weekly", {method: "POST"});
+    if (!result.sent) throw new Error(result.reason);
+    server.telegram.last_sent = result.last_sent;
+    toast("Weekly report sent to Telegram");
+    renderState(); renderReport();
+  } catch (error) {
+    toast(error.message);
+  } finally { buttons.forEach(button => { button.disabled = false; }); }
+}
+
+try {
+  localStorage.removeItem("nse-gh");
+  localStorage.removeItem("nse-token");
+  localStorage.removeItem("nse-chat");
+  localStorage.removeItem("nse-pass");
+  localStorage.removeItem("nse-who");
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  if (fragment.has("session")) {
+    store.set("session", fragment.get("session"));
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  if (fragment.has("login_error")) toast(fragment.get("login_error"));
+} catch {}
 
 const sheet = (on, id = "sheet") => {
   document.body.classList.toggle("sheet-open", on);
@@ -570,16 +531,16 @@ $("shade").addEventListener("click", closeAll);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 
 function showPage(page) {
-  for (const id of ["mine", "report", "trades"]) $(id).hidden = id !== page;
+  for (const id of ["mine", "sell", "report", "trades"]) $(id).hidden = id !== page;
   document.querySelectorAll("[data-tab]").forEach(t => { t.classList.toggle("on", t.dataset.tab === page); t.setAttribute("aria-selected", t.dataset.tab === page); });
   document.querySelectorAll("[data-page]").forEach(t => t.classList.toggle("on", t.dataset.page === page));
-  $("tabs").hidden = page === "trades";
-  $("title").textContent = page === "trades" ? "Trades" : "Watchlist";
+  $("tabs").hidden = page === "trades" || page === "report";
+  $("title").textContent = ({mine:"Buy Cheap", sell:"Sell Opportunity", trades:"Trades", report:"Weekly Report"})[page];
   scrollTo(0, 0);
 }
-function openSettings() { showSteps = false; renderSync(); renderState(); sheet(true); getJson("status.json").then(j => { server = j; renderState(); }); }
+function openSettings() { showSteps = false; renderSync(); renderState(); sheet(true); pull(); }
 
-let tradeSymbol = "";
+let tradeSymbol = "", sellSymbol = "";
 const today = () => new Date().toLocaleDateString("en-CA");
 function openTrade(s) {
   tradeSymbol = s;
@@ -594,37 +555,59 @@ function saveTrade() {
   trades = merge(trades, [{id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now()}]);
   keepTrades();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
-  sheet(false); open = null; renderList(); toast("Trade saved");
-  if (store.get("gh") && store.get("pass")) push();
+  sheet(false); open = null; renderList(); renderTrades(); renderSell(); toast("Trade saved");
+  push();
 }
 
-async function copy(name) {
-  const value = {TELEGRAM_BOT_TOKEN: $("token").value.trim(), TELEGRAM_CHAT_ID: store.get("chat"), WATCHLIST: watch.join(",")}[name];
-  if (!value) return toast(name === "WATCHLIST" ? "Your watchlist is empty" : name === "TELEGRAM_CHAT_ID" ? "Connect your account first (step 2)" : "Paste your bot token first");
-  try { await navigator.clipboard.writeText(value); toast(`Copied. Secret name: ${name}`); }
-  catch { prompt("Copy this value", value); }
+function openSell(s) {
+  const p = position(s), x = bySym.get(s);
+  if (!p || !x || x.close <= p.avg) return toast("This position is no longer in profit");
+  sellSymbol = s;
+  $("sellTitle").textContent = "Book profits · " + s;
+  $("sPrice").value = x.close;
+  $("sQty").value = "";
+  $("sQty").max = p.qty;
+  $("sellAvailable").textContent = `Available ${+p.qty.toFixed(4)} shares · Average cost ${price(x, p.avg)}`;
+  sheet(true, "sellSheet");
+}
+
+function saveSale() {
+  const salePrice = Number($("sPrice").value), qty = Number($("sQty").value), p = position(sellSymbol);
+  if (!(salePrice > 0) || !(qty > 0)) return toast("Enter a selling price and quantity above zero");
+  if (!p || qty > p.qty) return toast("Quantity exceeds your available trade quantity");
+  if (salePrice <= p.avg) return toast("Selling price must be above your average cost to book a profit");
+  let remaining = qty, cost = 0;
+  for (const lot of [...p.list].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
+    const taken = Math.min(remaining, lot.qty);
+    lot.qty = Math.max(0, lot.qty - taken);
+    lot.u = Date.now();
+    cost += taken * lot.price;
+    remaining -= taken;
+    if (remaining <= 1e-8) break;
+  }
+  trades = merge(trades, [{id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()}]);
+  keepTrades(); push(); sheet(false); renderTrades(); renderSell(); renderList();
+  toast(`Booked ${signed(bySym.get(sellSymbol) || {k:"stock"}, qty * salePrice - cost)} profit`);
 }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  const {add, remove, open: op, filter: f, copy: c, tab, view} = b.dataset;
+  const {add, remove, open: op, filter: f, tab} = b.dataset;
   if (tab) showPage(tab);
   if (b.dataset.page) { drawer(false); if (b.dataset.page === "settings") openSettings(); else showPage(b.dataset.page); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
+  if (b.dataset.sell) openSell(b.dataset.sell);
+  if (b.hasAttribute("data-send-weekly")) sendWeekly();
   if (b.id === "tradeCancel") sheet(false);
+  if (b.id === "sellCancel") sheet(false);
   if (b.id === "tradeSave") saveTrade();
+  if (b.id === "sellSave") saveSale();
   if (b.dataset.del && confirm("Delete this trade?")) {
     trades = trades.map(t => t.id === b.dataset.del ? {id: t.id, del: true, u: Date.now()} : t);
-    keepTrades(); renderList();
-    if (store.get("gh") && store.get("pass")) push();
+    keepTrades(); renderList(); renderTrades(); renderSell(); push();
   }
-  if (b.id === "passSave") {
-    const v = $("pass").value;
-    if (v.length < 8) toast("Use at least 8 characters");
-    else { store.set("pass", v); $("pass").value = ""; syncError = ""; toast("Passcode saved on this device"); pull(); }
-  }
-  if (view) soFar = view === "now";
   if (op) {   // toggle in place so the panel can animate
     open = open === op ? null : op;
     document.querySelectorAll("[data-open]").forEach(r => {
@@ -642,17 +625,18 @@ document.addEventListener("click", e => {
     toast(`${remove} removed`, () => { watch = before; save(); renderList(); renderReport(); });
   }
   if (f) { filter = f; renderList(true); }
-  if (c) copy(c);
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
   if (b.id === "refresh") { load(); pull(); }
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
-  if (b.id === "syncNote") { renderState(); renderSync(); sheet(true); }
-  if (b.id === "syncOn") syncOn();
-  if (b.id === "syncOff") { store.set("gh", ""); syncError = ""; renderSync(); }
-  if (b.id === "useSynced") { store.set("dirty", ""); pull(); }
+  if (b.id === "signIn") {
+    if (API_BASE.includes("YOUR_SUBDOMAIN")) toast("Set the Cloudflare Worker URL in index.html first");
+    else location.href = `${API_BASE}/login`;
+  }
+  if (b.id === "signOut") { store.set("session", ""); server = null; renderSync(); renderState(); }
   if (b.id === "again") { showSteps = !showSteps; renderState(); }
   if (b.id === "connect") connect();
+  if (b.id === "sendWeekly") sendWeekly();
   if (b.id === "backup") { $("backupBox").hidden = !$("backupBox").hidden; $("symbols").value = watch.join(", "); }
   if (b.id === "restore") {
     const list = [...new Set($("symbols").value.toUpperCase().split(/[\s,]+/).filter(Boolean))];
