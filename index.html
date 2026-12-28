@@ -367,10 +367,8 @@ function toast(text, undoFn) {
   timer = setTimeout(() => $("toast").classList.remove("show"), undo ? 5000 : 2500);
 }
 
-const SUPABASE_URL = "https://eclnccxbdofvkdrqmakf.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_lg-FKnIurC3UmNvwRIww_Q_8r7sJqkf";
-const supabaseConfigured = () => !SUPABASE_URL.includes("YOUR_PROJECT_REF") &&
-  !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+const WORKER_URL = "https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev";
+const workerConfigured = () => !WORKER_URL.includes("YOUR-WORKER");
 const store = {
   get: k => { try { return localStorage.getItem("nse-" + k) || ""; } catch { return ""; } },
   set: (k, v) => { try { localStorage.setItem("nse-" + k, v); } catch {} }
@@ -390,12 +388,11 @@ const same = (a, b) => JSON.stringify(merge(a, [])) === JSON.stringify(merge(b, 
 let server = null, showSteps = false, saving = Promise.resolve(), syncError = "", pushTimer;
 const signedIn = () => !!store.get("password");
 async function api(path, options = {}) {
-  if (!supabaseConfigured()) throw new Error("Set the Supabase URL and anon key in index.html first");
+  if (!workerConfigured()) throw new Error("Set the Cloudflare Worker URL in index.html first");
   const headers = new Headers(options.headers || {});
-  headers.set("apikey", SUPABASE_ANON_KEY);
   if (signedIn()) headers.set("Authorization", `Bearer ${store.get("password")}`);
   if (options.body) headers.set("Content-Type", "application/json");
-  const response = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/watchlist-api${path}`, {...options, headers});
+  const response = await fetch(`${WORKER_URL.replace(/\/$/, "")}${path}`, {...options, headers});
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
   return body;
@@ -468,7 +465,7 @@ function renderSync() {
 async function connectSync() {
   const password = $("syncPassword").value;
   if (!password) return toast("Enter your sync passphrase");
-  if (!supabaseConfigured()) return toast("Set the Supabase URL and anon key in index.html first");
+  if (!workerConfigured()) return toast("Set the Cloudflare Worker URL in index.html first");
   store.set("password", password);
   $("syncPassword").value = "";
   await pull();
