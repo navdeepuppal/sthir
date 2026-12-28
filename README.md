@@ -1,43 +1,32 @@
-# NSE Watchlist: free setup (about 10 minutes, a browser is enough)
+# NSE Watchlist
 
-1. Sign up at github.com (free).
-2. Create a new **public** repository, e.g. `watchlist`, with "Add a README" ticked.
-3. In the repository: **Add file > Upload files**. Upload `index.html` and `update.py`. Commit.
-4. **Settings > Pages > Source: GitHub Actions**.
-5. **Add file > Create new file**. Type the name `.github/workflows/update.yml` exactly,
-   paste the contents of `update.yml`, commit. This starts a first run automatically.
-6. **Actions** tab > **Update stock data** > **Run workflow**. It can take several minutes.
-7. Open `https://YOUR-USERNAME.github.io/watchlist/`, then Share > **Add to Home Screen**.
+A static GitHub Pages app for market ratings, a watchlist, trades, and Telegram alerts. Prices come from Yahoo Finance via the GitHub Actions workflow and may be delayed or wrong.
 
-Updates: weekdays about 4:45 PM IST, Telegram list Sunday about 9 AM IST.
-GitHub may start scheduled jobs late.
+## First-time setup
 
-Watchlist sync: in the app, open Settings (bell) > Sync across devices. The synced list is saved as `watchlist.json`
-in your public repository. Devices without a token (and incognito) can see it but changes stay on that device.
+1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
+2. Set up the private sync/notification service once:
+   - Create a Cloudflare account with Workers and KV enabled.
+   - From this repository, run `npx wrangler login`, then `npx wrangler kv namespace create STATE`.
+   - Copy the namespace ID from the command output into `wrangler.toml`, replacing `CREATE_A_KV_NAMESPACE_AND_PASTE_ITS_ID_HERE`.
+   - Deploy once with `npx wrangler deploy`. Copy the Worker URL from the output.
+   - Create a GitHub OAuth App. Set its callback URL to `https://YOUR-WORKER.workers.dev/auth/callback`. Put its client ID in `wrangler.toml` as `GITHUB_CLIENT_ID`.
+   - Run `npx wrangler secret put GITHUB_CLIENT_SECRET` and paste the OAuth App secret. Run `npx wrangler secret put SESSION_SECRET` and paste a new random value (for example, generate one with `openssl rand -base64 32`).
+   - In `index.html`, replace `https://watchlist-desk-api.YOUR_SUBDOMAIN.workers.dev` in `API_BASE` with the Worker URL. Commit the changes and wait for Pages to deploy.
+3. Open the app and sign in with the GitHub account `navdeepuppal`. Only that account can access the private synced data. Sign-in is remembered on each device for 30 days; no GitHub token is copied or entered.
+4. In Settings, connect your Telegram bot once. The bot token and chat ID are stored in the private Worker KV, not in this public repository or browser storage.
 
-## Trades
-Tap a stock > Add trade. Open Menu > Trades for profit and loss. A bought stock moves to "Trades already taken"
-and returns to the top when it is 3% or more below your average, or when it is CHEAP again after RSI reached 60
-since your last buy (a new swing down). Synced trades are encrypted with your passcode.
-Prices refresh hourly during Indian market hours and after the close. They are not live quotes.
+The Worker uses GitHub OAuth to authenticate devices, Cloudflare KV for private synced state, and a weekly Sunday 9:00 AM IST schedule for the notification. The first state load imports the existing public `watchlist.json` symbol list if present. Trades saved on the current device are uploaded after sign-in; previously synced encrypted trades can be migrated from a device where they are still available locally.
 
-## How the rating works
-Score = 45% RSI + 25% position within Bollinger Bands + 20% share of EMA 9/20/50 the price is above
-+ 10% MACD above signal. 30 or less is CHEAP, 70 or more is COSTLY, otherwise FAIR.
-Overrides: RSI above 70 is always COSTLY; RSI below 30 with price under EMA 9 and 20 is always CHEAP.
+## Using the app
 
-## Telegram list
-Add `notify.py` next to `update.py`, then tap the bell in the app and follow the steps.
-Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, and optionally WATCHLIST.
-To send one immediately: Actions > Update stock data > Run workflow > tick "Send the Telegram list now".
-The list has your CHEAP stocks (if you set WATCHLIST) and up to 10 liquid NSE shares/ETFs becoming cheap
-(score fell over 5 trading days and is now 45 or less).
+- **Buy Cheap** shows watchlist symbols with CHEAP ratings first. Tap a stock for details or to record a purchase.
+- **Sell Opportunity** shows held positions whose latest fetched price is above their average cost. Use **Book profits**, enter the actual selling price and quantity, and the sold quantity is deducted from the open trades. Realized profit is recorded in Trades.
+- **Weekly Report** is in the drawer. It sends a Telegram message containing only CHEAP symbols in Buy Cheap, ordered by score. The same **Send weekly report now** button is in notification Settings.
+- Market data refreshes during Indian market hours and after the close. It is not a live quote or investment advice.
 
-The Weekly Report tab shows watchlist status changes (for example CHEAP → COSTLY) and when the message was sent.
+## Updating market data
 
-## If something goes wrong
-- A red run in Actions: open it to see why. The site keeps the last good data. Run it again later.
-- "No symbol list available": NSE refused GitHub's server. Run again later.
-- If GitHub emails that the schedule was disabled, open Actions and enable it.
+The GitHub Actions workflow updates prices hourly on weekdays and publishes the Pages site. GitHub may start scheduled jobs late. If a run fails, open the repository's Actions tab and inspect the failed step.
 
-Yahoo Finance access via `yfinance` is unofficial and for personal use. It can change or stop.
+Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.
