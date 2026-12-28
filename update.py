@@ -261,5 +261,5 @@ def main():
     print(f"Wrote {len(stocks)} stocks, market date {market_date}")
 
 
-if __name__ == "__main":
+if __name__ == "__main__":
     main()
