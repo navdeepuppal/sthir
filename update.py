@@ -169,12 +169,17 @@ def indicators(close):
     signal = ema(macd, 9)
     mid = close.rolling(20).mean()
     sd = close.rolling(20).std(ddof=0)
-    return pd.DataFrame({"close": close, "rsi": rsi, "e9": ema(close, 9), "e20": ema(close, 20),
-                         "e50": ema(close, 50), "macd": macd, "sig": signal,
+    return pd.DataFrame({"close": close, "rsi": rsi, "e9": ema(close, 9), "e11": ema(close, 11),
+                         "e20": ema(close, 20), "e50": ema(close, 50), "macd": macd, "sig": signal,
                          "bbl": mid - 2 * sd, "bbu": mid + 2 * sd})
 
 
-def rate(r):
+def is_cheap_week(r):
+    """A stock is CHEAP only when all weekly confirmation conditions are met."""
+    return bool(r.rsi < 40 and r.close < r.e9 and r.close < r.e11)
+
+
+def rate(r, cheap=False):
     """Score 0 (cheapest) to 100 (most expensive), plus CHEAP / FAIR / COSTLY."""
     width = r.bbu - r.bbl
     pct_b = min(max((r.close - r.bbl) / width * 100, 0), 100) if width > 0 else 50
@@ -182,32 +187,42 @@ def rate(r):
     score = 0.45 * r.rsi + 0.25 * pct_b + 0.20 * above / 3 * 100 + 0.10 * (100 if r.macd > r.sig else 0)
     if r.rsi > 70:
         status = "COSTLY"
-    elif r.rsi < 30 and r.close < r.e9 and r.close < r.e20:
+    elif cheap:
         status = "CHEAP"
     else:
-        status = "CHEAP" if score <= 30 else "COSTLY" if score >= 70 else "FAIR"
+        status = "COSTLY" if score >= 70 else "FAIR"
     return round(float(score), 1), status
 
 
 def analyse(symbol, info, df):
     name, kind, underlying = info
     close = df["Close"].astype(float)
-    if len(close) < 60:          # too little history for a reliable EMA 50
+    if len(close) < 60:
         return None
     ind = indicators(close)
-    now, prev, week = ind.iloc[-1], ind.iloc[-2], ind.iloc[-6]
-    if now[["rsi", "bbl"]].isna().any() or week[["rsi", "bbl"]].isna().any():
-        return None              # e.g. price has not moved at all
-    score, status = rate(now)
-    score_w, status_w = rate(week)
+    now, prev = ind.iloc[-1], ind.iloc[-2]
+
+    weekly_close = close.resample("W-FRI").last().dropna()
+    if len(weekly_close) < 12:
+        return None
+    weekly = indicators(weekly_close)
+    week_now, week_prev = weekly.iloc[-1], weekly.iloc[-2]
+
+    if now[["rsi", "bbl"]].isna().any() or weekly[["rsi", "bbl", "e9", "e11"]].iloc[-1:].isna().any().any():
+        return None
+
+    cheap_now = is_cheap_week(week_now)
+    cheap_prev = is_cheap_week(week_prev)
+    score, status = rate(now, cheap_now)
+    score_w, status_w = rate(week_prev, cheap_prev)
     turnover = (close * df["Volume"]).tail(20).mean()
-    swing_up = ind.index[ind.rsi >= 60]   # last day of a swing up, for the app's "new swing down" rule
+    swing_up = ind.index[ind.rsi >= 60]
     out = {"up": swing_up[-1].strftime("%Y-%m-%d") if len(swing_up) else "", "s": symbol, "n": name, "d": close.index[-1].strftime("%Y-%m-%d"),
            "chg": round(float((now.close / prev.close - 1) * 100), 2),
            "score": score, "status": status, "score_w": score_w, "status_w": status_w,
-           "rsi_w": round(float(week.rsi), 1),
+           "rsi_w": round(float(week_now.rsi), 1), "e9_w": round(float(week_now.e9), 2),
+           "e11_w": round(float(week_now.e11), 2),
            "k": kind, "u": underlying,
-           # average traded value at least Rs 5 crore (indices have no volume)
            "liq": kind == "index" or bool(turnover >= 5e7)}
     for k in now.index:
         out[k] = round(float(now[k]), 1 if k == "rsi" else 2)
@@ -231,7 +246,7 @@ def main():
             x["live"] = x["d"] == new_york.strftime("%Y-%m-%d") and new_york.hour < 16
     market_date = max(x["d"] for x in stocks if not x.get("us"))
     cutoff = (datetime.fromisoformat(market_date) - timedelta(days=10)).strftime("%Y-%m-%d")
-    stocks = [x for x in stocks if x["d"] >= cutoff]   # drop suspended stocks
+    stocks = [x for x in stocks if x["d"] >= cutoff]
     data = {"fetched_at": now.isoformat(timespec="minutes"), "market_date": market_date,
             "intraday": market_date == now.strftime("%Y-%m-%d") and (now.hour, now.minute) < (15, 45),
             "stocks": sorted(stocks, key=lambda x: x["s"])}
@@ -246,5 +261,5 @@ def main():
     print(f"Wrote {len(stocks)} stocks, market date {market_date}")
 
 
-if __name__ == "__main__":
+if __name__ == "__main":
     main()
