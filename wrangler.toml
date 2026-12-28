@@ -1,7 +1,0 @@
-name = "watchlist-desk"
-main = "worker.js"
-compatibility_date = "2026-12-28"
-
-[[kv_namespaces]]
-binding = "WATCHLIST_KV"
-id = "WATCHLIST_KV"

@@ -118,10 +118,13 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 <div class="chips" id="chips"></div>
 <div id="rows"></div>
 <p class="muted">Tap a stock for details or to add a trade.</p>
-<button class="link" id="backup">Back up or restore my list</button>
+<button class="link" id="backup">Back up or restore my data</button>
 <div id="backupBox" hidden>
-  <textarea id="symbols" rows="3" aria-label="Watchlist symbols" placeholder="RELIANCE, TCS, INFY"></textarea>
-  <button class="link" id="restore">Replace my list with these symbols</button>
+  <p class="muted">The backup contains your watchlist and trades. Keep the downloaded file somewhere private.</p>
+  <button class="link" id="downloadBackup">Download backup</button>
+  <label for="backupFile">Choose a backup file to restore</label>
+  <input id="backupFile" type="file" accept="application/json,.json">
+  <button class="link" id="restore">Replace this browser's data from backup</button>
 </div>
 </section>
 <section id="sell" hidden></section>
@@ -134,31 +137,10 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 <div class="shade" id="shade"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings">
   <header><h2>Settings</h2><button class="link" id="done">Done</button></header>
-  <h3>Sync across devices</h3>
-  <div class="state" id="syncState" role="status"></div>
-  <p id="syncHelp">Enter the same sync passphrase on each device to share your watchlist and trades.</p>
-  <label for="syncPassword">Sync passphrase</label>
-  <input id="syncPassword" type="password" autocomplete="current-password" placeholder="Enter your shared passphrase">
-  <button class="btn" id="signIn">Connect and sync</button>
-  <button class="link red" id="signOut" hidden>Disconnect this device</button>
-  <h3>Telegram alerts</h3>
-  <div class="state" id="state" role="status"></div>
-  <button class="link" id="again" hidden>Show setup steps</button>
-  <div id="setup">
-    <h3>Connect your Telegram bot once</h3>
-    <ol>
-      <li>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> in Telegram and send <b>/newbot</b>.</li>
-      <li>Pick any name, then a username ending in “bot”.</li>
-      <li>Copy the token it gives you and paste it below.</li>
-    </ol>
-    <label for="token">Bot token</label>
-    <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
-    <h3>Connect your account</h3>
-    <p>Open your new bot in Telegram, tap <b>Start</b>, send “hi”, then come back.</p>
-    <button class="btn" id="connect">Connect and save for all devices</button>
-  </div>
-  <p class="muted">Your bot token is kept in private server storage and is never published in this site or repository.</p>
-  <button class="btn soft" id="sendWeekly">Send weekly report now</button>
+  <h3>Private browser data</h3>
+  <p>Your watchlist and trades are stored in this browser only. They are not synced to a server or shared across devices. Back up your watchlist before clearing browser data.</p>
+  <h3>Telegram reports</h3>
+  <p>Weekly reports are sent by GitHub Actions. Configure <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> as repository Actions secrets. An optional <code>WATCHLIST</code> secret (comma- or space-separated symbols) adds personal watchlist changes and cheap picks.</p>
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
@@ -178,7 +160,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
   <button data-page="mine" class="on">Buy Cheap</button>
   <button data-page="sell">Sell Opportunity</button>
   <button data-page="trades">Trades</button>
-  <button data-page="report">Weekly Report · Send notification</button>
+  <button data-page="report">Weekly Report</button>
   <button data-page="settings">Settings</button>
 </nav>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
@@ -197,7 +179,7 @@ let data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, ti
 let watch = [];
 try { const w = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(w)) watch = w; } catch {}
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(watch)); } catch {} }
-function save() { keep(); changed(); }
+function save() { keep(); }
 
 async function getJson(url) {
   try { const r = await fetch(url, {cache:"no-store"}); return r.ok ? await r.json() : null; } catch { return null; }
@@ -339,11 +321,9 @@ function renderSell() {
 }
 
 function renderReport() {
-  const lastSent = server?.telegram?.last_sent;
-  const when = lastSent ? new Date(lastSent).toLocaleString("en-IN", {weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"}) + " IST" : "No report sent yet.";
-  $("report").innerHTML = `<div class="sent"><b>Weekly Buy Cheap notification</b>${esc(when)}</div>
-    <p class="muted">Sends only the stocks marked CHEAP in Buy Cheap, sorted cheapest first.</p>
-    <button class="btn" data-send-weekly>Send weekly report now</button>`;
+  $("report").innerHTML = `<div class="sent"><b>Automated Telegram report</b>Scheduled every Sunday by GitHub Actions.</div>
+    <p class="muted">Add an optional WATCHLIST Actions secret for personal watchlist changes and cheap picks. The report also includes market-wide stocks becoming cheap.</p>
+    <a class="btn" href="https://github.com/navdeepuppal/watchlist_desk/actions/workflows/weekly-report.yml" target="_blank" rel="noopener">Open GitHub Actions to run now</a>`;
 }
 
 function search() {
@@ -367,164 +347,53 @@ function toast(text, undoFn) {
   timer = setTimeout(() => $("toast").classList.remove("show"), undo ? 5000 : 2500);
 }
 
-const WORKER_URL = "https://watchlist-desk.navdeepuppal1609.workers.dev";
-const workerConfigured = () => !WORKER_URL.includes("YOUR-WORKER");
-const store = {
-  get: k => { try { return localStorage.getItem("nse-" + k) || ""; } catch { return ""; } },
-  set: (k, v) => { try { localStorage.setItem("nse-" + k, v); } catch {} }
-};
 let trades = [];
-try { const t = JSON.parse(localStorage.getItem("nse-trades")); if (Array.isArray(t)) trades = t; } catch {}
+try { const t = JSON.parse(localStorage.getItem("nse-trades")); if (Array.isArray(t)) trades = t.filter(trade => !trade.del); } catch {}
 function keepTrades() {
   try { localStorage.setItem("nse-trades", JSON.stringify(trades)); }
   catch { toast("Your browser is blocking storage, so trades will not be saved here."); }
 }
-function merge(a, b) {
-  const all = new Map();
-  [...a, ...b].forEach(t => { if (!all.has(t.id) || all.get(t.id).u < t.u) all.set(t.id, t); });
-  return [...all.values()].sort((x, y) => x.id.localeCompare(y.id));
+function validBackup(backup) {
+  return backup?.version === 1 && Array.isArray(backup.symbols) && backup.symbols.every(s => typeof s === "string" && s.trim()) &&
+    Array.isArray(backup.trades) && backup.trades.every(t =>
+      t && typeof t.id === "string" && typeof t.s === "string" && t.s.trim() &&
+      Number.isFinite(t.price) && t.price > 0 && Number.isFinite(t.qty) && t.qty > 0 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(t.date) &&
+      (t.type === undefined || t.type === "sell") &&
+      (t.type !== "sell" || (Number.isFinite(t.cost) && t.cost > 0))
+    );
 }
-const same = (a, b) => JSON.stringify(merge(a, [])) === JSON.stringify(merge(b, []));
-let server = null, showSteps = false, saving = Promise.resolve(), syncError = "", pushTimer;
-const signedIn = () => !!store.get("password");
-async function api(path, options = {}) {
-  if (!workerConfigured()) throw new Error("Set the Cloudflare Worker URL in index.html first");
-  const headers = new Headers(options.headers || {});
-  if (signedIn()) headers.set("Authorization", `Bearer ${store.get("password")}`);
-  if (options.body) headers.set("Content-Type", "application/json");
-  const response = await fetch(`${WORKER_URL.replace(/\/$/, "")}${path}`, {...options, headers});
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
-  return body;
+function downloadBackup() {
+  const contents = JSON.stringify({version: 1, symbols: watch, trades}, null, 2);
+  const url = URL.createObjectURL(new Blob([contents], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `watchlist-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
-
-function changed() {
-  store.set("dirty", "1");
-  clearTimeout(pushTimer);
-  if (signedIn()) pushTimer = setTimeout(push, 500);
-  renderSync();
+async function restoreBackup() {
+  const file = $("backupFile").files[0];
+  if (!file) return toast("Choose a backup file first");
+  let backup;
+  try { backup = JSON.parse(await file.text()); }
+  catch { return toast("That backup file is not valid JSON"); }
+  if (!validBackup(backup)) return toast("That backup file is invalid or unsupported");
+  const symbols = [...new Set(backup.symbols.map(s => s.trim().toUpperCase()))];
+  const restoredTrades = backup.trades;
+  if (!confirm(`Replace this browser's watchlist and trades with ${symbols.length} symbols and ${restoredTrades.length} trades?`)) return;
+  watch = symbols;
+  trades = restoredTrades;
+  keep(); keepTrades();
+  $("backupFile").value = "";
+  $("backupBox").hidden = true;
+  renderList(); renderTrades(); renderSell();
+  toast("Watchlist and trades restored");
 }
-
-function push() {
-  saving = saving.then(async () => {
-    if (!signedIn()) return;
-    const updated = await api("/api/state", {method: "PUT", body: JSON.stringify({symbols: watch, trades})});
-    trades = merge(updated.trades, trades);
-    server = updated;
-    keepTrades();
-    store.set("dirty", "");
-    store.set("synced", "1");
-    syncError = "";
-  }).catch(error => {
-    syncError = error.message;
-    toast("Not synced: " + syncError);
-  }).then(() => { renderSync(); renderList(); renderTrades(); renderSell(); renderReport(); });
-  return saving;
-}
-
-async function pull() {
-  if (!signedIn()) { renderSync(); return; }
-  try {
-    const remote = await api("/api/state");
-    const localWatch = watch;
-    const localTrades = trades;
-    const firstSync = !store.get("synced");
-    watch = store.get("dirty") || firstSync
-      ? [...new Set([...remote.symbols, ...localWatch])] : remote.symbols;
-    trades = merge(remote.trades, localTrades);
-    server = remote;
-    keep(); keepTrades();
-    const needsUpload = store.get("dirty") || watch.join(",") !== remote.symbols.join(",") || !same(trades, remote.trades);
-    syncError = "";
-    if (!needsUpload) store.set("synced", "1");
-    renderList(); renderTrades(); renderSell(); renderReport(); renderState();
-    if (needsUpload) await push();
-  } catch (error) {
-    syncError = error.message;
-    if (error.message === "Invalid sync passphrase") {
-      store.set("password", "");
-      server = null;
-      renderState();
-    }
-  }
-  renderSync();
-}
-
-function renderSync() {
-  const on = signedIn();
-  const kind = syncError ? "error" : on ? (store.get("dirty") ? "pending" : "active") : "";
-  const title = syncError ? "Sync problem" : on ? (store.get("dirty") ? "Saving…" : "✅ Connected and synced") : "Passphrase required";
-  const text = syncError || (on ? "Your watchlist and trades sync privately across devices." : "Use the same passphrase on each device.");
-  $("syncState").className = "state " + kind;
-  $("syncState").innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
-  $("signIn").hidden = on;
-  $("syncPassword").hidden = on;
-  $("signOut").hidden = !on;
-}
-
-async function connectSync() {
-  const password = $("syncPassword").value;
-  if (!password) return toast("Enter your sync passphrase");
-  if (!workerConfigured()) return toast("Set the Cloudflare Worker URL in index.html first");
-  store.set("password", password);
-  $("syncPassword").value = "";
-  await pull();
-}
-
-function renderState() {
-  const telegram = server?.telegram;
-  const active = !!telegram?.configured;
-  const when = t => new Date(t).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-  let kind = "", title = "Not set up yet", text = "Connect a Telegram bot once to save it for all your devices.";
-  if (!signedIn()) text = "Sign in above to manage Telegram notifications.";
-  else if (active) {
-    kind = "active"; title = "✅ Active";
-    text = `Sending notifications to ${telegram.recipient || "your Telegram account"}. ` +
-      (telegram.last_sent ? `Last sent ${when(telegram.last_sent)}.` : "No report sent yet.");
-  }
-  $("state").className = "state " + kind;
-  $("state").innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
-  $("setup").hidden = !signedIn() || (active && !showSteps);
-  $("again").hidden = !active || !signedIn();
-  $("again").textContent = showSteps ? "Hide setup steps" : "Replace Telegram bot";
-  $("token").hidden = active && !showSteps;
-  $("connect").hidden = active && !showSteps;
-  $("sendWeekly").disabled = !signedIn() || !active;
-}
-
-async function connect() {
-  if (!signedIn()) return toast("Connect sync first");
-  const token = $("token").value.trim();
-  if (!token) return toast("Paste your bot token first");
-  $("connect").disabled = true;
-  try {
-    server = await api("/api/telegram/connect", {method: "POST", body: JSON.stringify({token})});
-    $("token").value = "";
-    showSteps = false;
-    toast("Telegram connected and saved for all devices");
-    renderState(); renderReport();
-  } catch (error) {
-    toast(error.message);
-  } finally { $("connect").disabled = false; }
-}
-
-async function sendWeekly() {
-  if (!signedIn()) return toast("Connect sync first");
-  const buttons = document.querySelectorAll("#sendWeekly, [data-send-weekly]");
-  buttons.forEach(button => { button.disabled = true; });
-  try {
-    const result = await api("/api/telegram/send-weekly", {method: "POST"});
-    if (!result.sent) throw new Error(result.reason);
-    server.telegram.last_sent = result.last_sent;
-    toast("Weekly report sent to Telegram");
-    renderState(); renderReport();
-  } catch (error) {
-    toast(error.message);
-  } finally { buttons.forEach(button => { button.disabled = false; }); }
-}
-
 try {
-  localStorage.removeItem("nse-gh");
+  localStorage.removeItem("nse-password");
+  localStorage.removeItem("nse-dirty");
+  localStorage.removeItem("nse-synced");
   localStorage.removeItem("nse-token");
   localStorage.removeItem("nse-chat");
   localStorage.removeItem("nse-pass");
@@ -549,7 +418,7 @@ function showPage(page) {
   $("title").textContent = ({mine:"Buy Cheap", sell:"Sell Opportunity", trades:"Trades", report:"Weekly Report"})[page];
   scrollTo(0, 0);
 }
-function openSettings() { showSteps = false; renderSync(); renderState(); sheet(true); pull(); }
+function openSettings() { sheet(true); }
 
 let tradeSymbol = "", sellSymbol = "";
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -563,11 +432,10 @@ function saveTrade() {
   const p = Number($("tPrice").value), q = Number($("tQty").value), date = $("tDate").value;
   if (!(p > 0) || !(q > 0)) return toast("Enter a price and quantity above zero");
   if (!date || date > today()) return toast("Choose a buy date up to today");
-  trades = merge(trades, [{id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now()}]);
+  trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now()});
   keepTrades();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
   sheet(false); open = null; renderList(); renderTrades(); renderSell(); toast("Trade saved");
-  push();
 }
 
 function openSell(s) {
@@ -596,9 +464,9 @@ function saveSale() {
     remaining -= taken;
     if (remaining <= 1e-8) break;
   }
-  trades = merge(trades, [{id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-    type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()}]);
-  keepTrades(); push(); sheet(false); renderTrades(); renderSell(); renderList();
+  trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()});
+  keepTrades(); sheet(false); renderTrades(); renderSell(); renderList();
   toast(`Booked ${signed(bySym.get(sellSymbol) || {k:"stock"}, qty * salePrice - cost)} profit`);
 }
 
@@ -610,14 +478,13 @@ document.addEventListener("click", e => {
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
   if (b.dataset.sell) openSell(b.dataset.sell);
-  if (b.hasAttribute("data-send-weekly")) sendWeekly();
   if (b.id === "tradeCancel") sheet(false);
   if (b.id === "sellCancel") sheet(false);
   if (b.id === "tradeSave") saveTrade();
   if (b.id === "sellSave") saveSale();
   if (b.dataset.del && confirm("Delete this trade?")) {
-    trades = trades.map(t => t.id === b.dataset.del ? {id: t.id, del: true, u: Date.now()} : t);
-    keepTrades(); renderList(); renderTrades(); renderSell(); push();
+    trades = trades.filter(t => t.id !== b.dataset.del);
+    keepTrades(); renderList(); renderTrades(); renderSell();
   }
   if (op) {   // toggle in place so the panel can animate
     open = open === op ? null : op;
@@ -637,25 +504,18 @@ document.addEventListener("click", e => {
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
-  if (b.id === "refresh") { load(); pull(); }
+  if (b.id === "refresh") load();
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
-  if (b.id === "signIn") connectSync();
-  if (b.id === "signOut") { store.set("password", ""); store.set("dirty", ""); server = null; renderSync(); renderState(); }
-  if (b.id === "again") { showSteps = !showSteps; renderState(); }
-  if (b.id === "connect") connect();
-  if (b.id === "sendWeekly") sendWeekly();
-  if (b.id === "backup") { $("backupBox").hidden = !$("backupBox").hidden; $("symbols").value = watch.join(", "); }
-  if (b.id === "restore") {
-    const list = [...new Set($("symbols").value.toUpperCase().split(/[\s,]+/).filter(Boolean))];
-    if (list.length && confirm(`Replace your list with ${list.length} stocks?`)) { watch = list; save(); $("backupBox").hidden = true; renderList(); }
-  }
+  if (b.id === "backup") $("backupBox").hidden = !$("backupBox").hidden;
+  if (b.id === "downloadBackup") downloadBackup();
+  if (b.id === "restore") restoreBackup();
   renderReport();
 });
 $("q").addEventListener("input", search);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); pull(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
-load().then(pull);
+load();
 </script>
 </body>
 </html>

@@ -1,28 +1,27 @@
 # NSE Watchlist
 
-A simple GitHub Pages app for market ratings, a watchlist, trades, and optional Telegram alerts. Cloudflare Worker KV stores synced watchlist data. GitHub Actions refreshes and publishes the market data.
+A simple GitHub Pages app for market ratings, a watchlist, trades, and Telegram reports. GitHub Actions refreshes and publishes market data and sends the weekly report. Watchlist and trade data stay in each browser's local storage.
 
 ## Setup
 
 1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
-2. In Cloudflare, create a Worker KV namespace and bind it to the Worker as `WATCHLIST_KV`.
-3. Set these Worker variables/secrets:
-   - `SYNC_PASSWORD`: shared sync passphrase
-   - `CRON_SECRET`: random secret for scheduled reports
-   - `APP_ORIGIN`: `https://navdeepuppal.github.io`
-   - `TELEGRAM_MARKET_DATA_URL`: `https://navdeepuppal.github.io/watchlist_desk/data.json`
-4. Deploy this repository's Worker files with `npx wrangler deploy`, then set `WORKER_URL` in `index.html` to the Worker URL.
-5. Add GitHub Actions secrets `WORKER_URL` and `CRON_SECRET` for the weekly report.
+2. To enable Telegram reports, create a bot with Telegram's [BotFather](https://t.me/BotFather), start a chat with it, then add these repository **Actions secrets** under **Settings → Secrets and variables → Actions**:
+   - `TELEGRAM_BOT_TOKEN`: the bot token from BotFather
+   - `TELEGRAM_CHAT_ID`: the chat or channel ID to receive reports
+   - `WATCHLIST` (optional): comma- or space-separated symbols to include personalized status changes and cheap picks
+3. Keep these values in GitHub Secrets; never put the bot token in `index.html` or another public file.
 
 ## Using the app
 
 - **Buy Cheap** shows watchlist symbols with CHEAP ratings first. Tap a stock for details or to record a purchase.
 - **Sell Opportunity** shows held positions whose latest fetched price is above their average cost. Use **Book profits**, enter the actual selling price and quantity, and the sold quantity is deducted from the open trades. Realized profit is recorded in Trades.
-- **Weekly Report** is in the drawer. It sends a Telegram message containing only CHEAP symbols in Buy Cheap, ordered by score. The same **Send weekly report now** button is in notification Settings.
+- Watchlist and trade data are stored only in the current browser. They do not sync automatically across devices; use **Back up or restore my data** to download a JSON backup containing both, then restore that file on another device.
+- **Weekly Report** is sent to Telegram every Sunday by GitHub Actions. If the optional `WATCHLIST` secret is set, the report includes its status changes and CHEAP picks, plus market-wide stocks becoming cheap. It does not read the browser's local watchlist. To send it manually, open the repository's **Actions → Send weekly watchlist report → Run workflow**.
 - Market data refreshes during Indian market hours and after the close. It is not a live quote or investment advice.
 
 ## Updating market data
 
 The GitHub Actions workflow updates prices hourly on weekdays and publishes the Pages site. GitHub may start scheduled jobs late. If a run fails, open the repository's Actions tab and inspect the failed step.
+The weekly report uses the latest published `data.json`, so the market-data workflow must have published the site at least once.
 
 Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.
