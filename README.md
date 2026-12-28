@@ -5,16 +5,25 @@ A static GitHub Pages app for market ratings, a watchlist, trades, and Telegram 
 ## First-time setup
 
 1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
-2. Deploy this repository as a Vercel project. In Vercel project settings, add these environment variables:
-   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from your Upstash Redis database.
-   - `SYNC_PASSWORD`: a long passphrase that you will enter on each device. It is the only credential needed to sync.
-   - `APP_ORIGIN`: `https://navdeepuppal.github.io`.
-   - `CRON_SECRET`: a new random value used to protect the scheduled Telegram report.
-   - `TELEGRAM_MARKET_DATA_URL`: `https://navdeepuppal.github.io/watchlist_desk/data.json`.
-3. After the first Vercel deployment, replace the `API_BASE` placeholder in `index.html` with your Vercel deployment URL and push the change. GitHub Actions will publish the updated app.
-4. Open the app on each device, go to Settings, enter the same sync passphrase, and choose **Connect and sync**. Watchlist and trades are stored in Upstash. Telegram bot details, if configured, are stored there too; they are not saved in this public repository.
+2. Create a Supabase project and link this repository with the Supabase CLI:
+   ```sh
+   supabase login
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase db push
+   supabase functions deploy watchlist-api
+   ```
+3. Set the Edge Function secrets (choose your own long sync passphrase and cron secret):
+   ```sh
+   supabase secrets set SYNC_PASSWORD="your-long-sync-passphrase" \
+     APP_ORIGIN="https://navdeepuppal.github.io" \
+     CRON_SECRET="your-random-cron-secret" \
+     TELEGRAM_MARKET_DATA_URL="https://navdeepuppal.github.io/watchlist_desk/data.json"
+   ```
+4. In `index.html`, replace `YOUR_PROJECT_REF` in `SUPABASE_URL` and `YOUR_SUPABASE_ANON_KEY` with your project's URL and anon/publishable key. Commit and push; GitHub Actions will publish the app.
+5. Add these GitHub Actions repository secrets for the weekly Telegram report: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `CRON_SECRET` (the same value set for the Edge Function).
+6. Open the app on each device, go to Settings, enter the same sync passphrase, and choose **Connect and sync**. Existing browser-saved trades merge into Supabase on the first sync.
 
-The app remains hosted on GitHub Pages. Vercel provides a small API, and Upstash Redis stores the shared data. No OAuth app or Cloudflare account is required. Vercel's cron runs the weekly Sunday 9:00 AM IST Telegram report. Trades already saved in a browser are merged into shared storage the first time that device connects.
+The app stays on GitHub Pages. Supabase stores the shared watchlist, trades, and Telegram settings in a single database row that is accessible only to the Edge Function; the function protects sync with your passphrase and keeps the Telegram bot token off the public site. GitHub Actions triggers the weekly Sunday 9:00 AM IST Telegram report.
 
 ## Using the app
 
