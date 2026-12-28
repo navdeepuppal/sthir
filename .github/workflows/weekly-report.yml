@@ -1,0 +1,21 @@
+name: Send weekly watchlist report
+on:
+  schedule:
+    - cron: "30 3 * * 0"
+  workflow_dispatch: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram report through Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_ANON_KEY" && test -n "$CRON_SECRET"
+          curl --fail-with-body --silent --show-error \
+            "$SUPABASE_URL/functions/v1/watchlist-api/cron/weekly" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $CRON_SECRET"
