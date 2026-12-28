@@ -47,7 +47,7 @@ input,textarea{width:100%;font:inherit;border:0;background:#f2f2f7;border-radius
 </div>
 
 <section id="list">
-  <input id="q" type="search" placeholder="Search NSE name or symbol" autocomplete="off" aria-label="Search stocks">
+  <input id="q" type="search" placeholder="Search stock, ETF or index" autocomplete="off" aria-label="Search stocks">
   <div id="hits"></div>
   <div id="rows"></div>
   <p class="muted">Sorted cheapest to most expensive technical setup. Tap a stock for details.</p>
@@ -76,6 +76,8 @@ const KEY = "nse-watchlist";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inr = v => "₹" + v.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
+const price = (x, v) => x.k === "index" ? v.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}) : inr(v);
+const label = x => x.k === "index" ? " · Index" : x.k === "etf" ? " · ETF" : "";
 const day = d => new Date(d + "T00:00:00+05:30").toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Kolkata"});
 const RANK = {CHEAP:0, FAIR:1, COSTLY:2};
 const byCheap = (a, b) => RANK[a.status] - RANK[b.status] || a.score - b.score;
@@ -113,23 +115,23 @@ function tag(x) {
   return "";
 }
 const badge = s => `<span class="badge ${s}"><span class="dot"></span>${s}</span>`;
-const side = (p, e) => `${inr(e)} <span class="muted">price ${p > e ? "above" : "below"}</span>`;
+const side = (x, e) => `${price(x, e)} <span class="muted">price ${x.close > e ? "above" : "below"}</span>`;
 
 function details(x) {
   const bb = x.close <= x.bbl ? "At or below lower band" : x.close >= x.bbu ? "At or above upper band" : "Inside bands";
   const line = (k, v) => `<div><span>${k}</span><span class="num">${v}</span></div>`;
   return line("RSI (14)", `${x.rsi} <span class="muted">week ago ${x.rsi_w}</span>`) +
-    line("EMA 9", side(x.close, x.e9)) + line("EMA 20", side(x.close, x.e20)) + line("EMA 50", side(x.close, x.e50)) +
+    line("EMA 9", side(x, x.e9)) + line("EMA 20", side(x, x.e20)) + line("EMA 50", side(x, x.e50)) +
     line("MACD / signal", `${x.macd} / ${x.sig}<br><span class="muted">${x.macd > x.sig ? "momentum turning up" : "momentum pointing down"}</span>`) +
-    line("Bollinger (20, 2)", `${inr(x.bbl)} – ${inr(x.bbu)}<br><span class="muted">${bb}</span>`) +
+    line("Bollinger (20, 2)", `${price(x, x.bbl)} – ${price(x, x.bbu)}<br><span class="muted">${bb}</span>`) +
     line("Score (0 cheap, 100 costly)", x.score);
 }
 
 function row(x) {
   return `<button class="row" data-open="${esc(x.s)}" aria-expanded="${open === x.s}">
     ${badge(x.status)}
-    <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</div>${tag(x)}</span>
-    <span class="num"><div class="name">${inr(x.close)}</div><div class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</div><div class="muted">RSI ${x.rsi}</div></span>
+    <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</div>${tag(x)}</span>
+    <span class="num"><div class="name">${price(x, x.close)}</div><div class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</div><div class="muted">RSI ${x.rsi}</div></span>
   </button>`;
 }
 
@@ -146,9 +148,9 @@ function search() {
   const q = $("q").value.trim().toLowerCase();
   if (!q || !data) { $("hits").innerHTML = ""; return; }
   const rank = x => x.s.toLowerCase() === q ? 0 : x.s.toLowerCase().startsWith(q) ? 1 : x.n.toLowerCase().startsWith(q) ? 2 : 3;
-  const hits = data.stocks.filter(x => (x.s + " " + x.n).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  const hits = data.stocks.filter(x => (x.s + " " + x.n + " " + (x.u || "")).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, 8);
   $("hits").innerHTML = hits.map(x => `<button class="hit" data-add="${esc(x.s)}">
-    <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}</div></span>
+    <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${label(x)}</div></span>
     <span class="link">${watch.includes(x.s) ? "Added" : "Add"}</span></button>`).join("") || `<div class="empty">No match found.</div>`;
 }
 
@@ -157,12 +159,12 @@ function renderReport() {
   $("sunday").hidden = !(useLive && weekly);
   if (!src) { $("repRows").innerHTML = ""; $("repInfo").textContent = "No data available."; return; }
   $("repInfo").textContent = (src === weekly ? "Sunday report" : "Report from latest data") + ` · prices of ${day(src.market_date)}` +
-    (scope === "all" ? " · only stocks trading ₹5 crore+ a day" : "");
+    (scope === "all" ? " · indices, and shares/ETFs trading ₹5 crore+ a day" : "");
   const pool = src.stocks.filter(x => scope === "mine" ? watch.includes(x.s) : x.liq);
   const top = pool.filter(x => x.score < x.score_w && x.score <= 45).sort(byCheap).slice(0, 10);
   $("repRows").innerHTML = top.map((x, i) => `<div class="row">${badge(x.status)}<span class="grow">
       <div class="name">${i + 1}. ${esc(x.n)}</div>
-      <div class="muted">${esc(x.s)} · ${inr(x.close)}</div>
+      <div class="muted">${esc(x.s)}${label(x)} · ${price(x, x.close)}</div>
       <div class="muted">RSI ${x.rsi_w} → ${x.rsi} · Score ${x.score_w} → ${x.score}</div>
       <div class="muted">${[["EMA9", x.e9], ["EMA20", x.e20], ["EMA50", x.e50]].map(([k, e]) => `${x.close > e ? "Above" : "Below"} ${k}`).join(" · ")}</div>
       ${tag(x)}</span></div>`).join("") ||
