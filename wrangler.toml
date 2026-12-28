@@ -1,6 +1,12 @@
-name = "watchlist-desk"
-main = "worker.js"
-compatibility_date = "2026-12-28"
+{
+  "name": "my-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS"
+  }
+}
 
 [[kv_namespaces]]
 binding = "WATCHLIST_KV"
