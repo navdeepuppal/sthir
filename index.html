@@ -98,6 +98,8 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .pill.CHEAP{background:#0f3319;color:#5be37d}.pill.FAIR{background:#3a2a10;color:#ffd60a}.pill.COSTLY{background:#3d1311;color:#ff8a80}
 select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-radius:12px;padding:10px 12px;margin:6px 0}
 .card .row{padding:0}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.actions .chart{margin-left:auto;text-decoration:none;padding:8px 0}
 .etf{padding:12px 0;border-bottom:1px solid #2c2c2e}
 .etf .top{display:flex;align-items:center;gap:12px}
 .etf dl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
@@ -349,7 +351,7 @@ function renderTrades() {
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
         <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}</div>`).join("")}
       ${x && x.close > p.avg ? `<button class="btn" data-sell="${esc(s)}">Book profits</button>` : ""}
-      ${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""} ${chartLink(s, "link")}</div>`;
+      <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div></div>`;
   });
   const realized = {};
   sales().forEach(t => {
