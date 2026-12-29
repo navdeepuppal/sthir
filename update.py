@@ -1,7 +1,7 @@
 """Fetch NSE daily prices from free sources and compute indicators.
 Writes data.json (and weekly.json with --weekly). Never invents values:
 a stock with missing data is left out, and a mostly failed download aborts."""
-import csv, io, json, sys, time, urllib.request
+import csv, io, json, math, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -262,6 +262,9 @@ def analyse(symbol, info, df):
                    vol=int(volume) if volume == volume else 0)
     for k in now.index:
         out[k] = round(float(now[k]), 1 if k == "rsi" else 2)
+    # a symbol with any blank or infinite figure is left out, so it cannot break the data file
+    if any(isinstance(v, float) and not math.isfinite(v) for v in out.values()):
+        return None
     return out
 
 
