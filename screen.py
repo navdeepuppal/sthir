@@ -1,6 +1,7 @@
 """Screen NSE shares for financial strength with yfinance. Runs inside update.py (GitHub Actions).
 A share with a missing figure fails the screen: nothing is estimated."""
-import logging, math, time, warnings
+import logging, math, threading, time, warnings
+from concurrent.futures import ThreadPoolExecutor
 
 import yfinance as yf
 
@@ -92,29 +93,37 @@ def check(symbol):
             "sales": round(r["sales"], 1), "profit": round(r["profit"], 1), "de": round(r["de"], 2)}
 
 
-def screen(stocks, pause=0.1):
-    """Price filters first (already downloaded), then fundamentals only for the survivors."""
+def screen(stocks, pause=0.1, workers=5):
+    """Price filters first (already downloaded), then fundamentals only for the survivors.
+    Each share is a few separate Yahoo requests, so a few shares are read at a time."""
     candidates = [x["s"] for x in stocks if x["k"] == "stock" and x.get("dma50") and x.get("dma200")
                   and x["close"] > x["dma50"] and x["close"] > x["dma200"]]
-    passed, failed = [], []
-    for symbol in candidates:
+    unavailable = threading.Event()   # Yahoo refused: stop asking
+
+    def read(symbol):
         for attempt in range(3):
-            try:
-                if found := check(symbol):
-                    passed.append(found)
+            if unavailable.is_set():
                 break
+            try:
+                found = check(symbol)
+                time.sleep(pause)
+                return symbol, found, None
             except YahooUnavailableError:
-                print("screen skipped: Yahoo fundamentals unavailable (401/Invalid Crumb)")
-                print(f"screen: {len(passed)} passed of {len(candidates)} above both averages, 0 not read")
-                return {"passed": sorted(passed, key=lambda p: -p["mcap"]), "candidates": len(candidates),
-                        "failed": 0, "conditions": CONDITIONS}
+                unavailable.set()
             except Exception as e:
                 if attempt == 2:
-                    failed.append(symbol)
-                    print("screen failed:", symbol, e)
-                else:
-                    time.sleep(2 * (attempt + 1))
-        time.sleep(pause)
+                    return symbol, None, e
+                time.sleep(2 * (attempt + 1))
+        return symbol, None, None
+
+    with ThreadPoolExecutor(workers) as pool:
+        results = list(pool.map(read, candidates))
+    passed = [found for _, found, _ in results if found]
+    failed = [(symbol, e) for symbol, _, e in results if e is not None]
+    for symbol, e in failed:
+        print("screen failed:", symbol, e)
+    if unavailable.is_set():
+        print("screen stopped early: Yahoo fundamentals unavailable (401/Invalid Crumb)")
     print(f"screen: {len(passed)} passed of {len(candidates)} above both averages, {len(failed)} not read")
     return {"passed": sorted(passed, key=lambda p: -p["mcap"]), "candidates": len(candidates),
             "failed": len(failed), "conditions": CONDITIONS}

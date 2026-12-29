@@ -159,7 +159,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="tab" role="tab" aria-selected="false" data-tab="sell">Sell Opportunity<span class="count" id="count" hidden></span></button>
 </div>
 <section id="mine">
-<input id="q" type="search" placeholder="Search ETF" autocomplete="off" aria-label="Search ETFs" hidden>
+<input id="q" type="search" placeholder="Search ETF or REIT" autocomplete="off" aria-label="Search ETFs" hidden>
 <div id="hits"></div>
 <div class="chips" id="chips"></div>
 <div class="muted" id="listInfo"></div>
@@ -255,7 +255,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inr = v => "₹" + v.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
 const price = (x, v) => x.k === "us" ? "$" + v.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2}) : x.k === "index" ? v.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}) : inr(v);
-const label = x => (x.k === "index" ? " · Index" : x.k === "etf" ? " · ETF" : x.k === "us" ? " · US ETF" : "") + (x.live ? " · intraday" : "");
+const label = x => (/ REIT$/.test(x.n) ? " · REIT" : x.k === "index" ? " · Index" : x.k === "etf" ? " · ETF" : x.k === "us" ? " · US ETF" : "") + (x.live ? " · intraday" : "");
 const day = d => new Date(d + "T00:00:00+05:30").toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Kolkata"});
 const RANK = {CHEAP:0, FAIR:1, COSTLY:2};
 const byCheap = (a, b) => RANK[a.status] - RANK[b.status] || a.score - b.score;
@@ -613,7 +613,7 @@ function search() {
   $("hits").innerHTML = hits.map(x => `<button class="hit" data-add="${esc(x.s)}">
     <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${label(x)}</div></span>
     <span class="link">${watch.includes(x.s) ? "Added" : "Add"}</span></button>`).join("") +
-    (data.skipped || []).filter(([s, n, u]) => /ETF|BEES/i.test(`${s} ${n}`) && `${s} ${n} ${u}`.toLowerCase().includes(q)).slice(0, hits.length ? 2 : 6)
+    (data.skipped || []).filter(([s, n, u]) => /ETF|BEES|REIT/i.test(`${s} ${n}`) && `${s} ${n} ${u}`.toLowerCase().includes(q)).slice(0, hits.length ? 2 : 6)
       .map(([s, n]) => `<div class="hit"><span class="grow"><span class="name">${esc(n)}</span><span class="muted">${esc(s)} · no rating: not enough price history from Yahoo</span></span></div>`).join("") ||
     `<div class="empty">No match found.</div>`;
 }
