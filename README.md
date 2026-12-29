@@ -5,19 +5,14 @@ A simple GitHub Pages app for market ratings, a watchlist, trades, and Telegram 
 ## Setup
 
 1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
-2. To enable Telegram reports, create a bot with Telegram's [BotFather](https://t.me/BotFather), start a chat with it, then add these repository **Actions secrets** under **Settings → Secrets and variables → Actions**:
-   - `TELEGRAM_BOT_TOKEN`: the bot token from BotFather
-   - `TELEGRAM_CHAT_ID`: the chat or channel ID to receive reports
-   - `GIST_TOKEN` (optional): a GitHub token with only the `gist` scope; lets the weekly report read your synced symbols
-   - `WATCHLIST` (optional fallback): comma- or space-separated symbols to include personalized status changes and cheap picks when `GIST_TOKEN` is not configured
-3. Keep these values in GitHub Secrets; never put the bot token in `index.html` or another public file.
+2. Telegram reports are set up inside the app: log in, tap the bell and follow **Telegram reports**. The Google script stores the settings for your phone number and sends the report on Sundays.
 
 ## Using the app
 
 - **Buy Cheap** shows watchlist symbols with CHEAP ratings first. Tap a stock for details or to record a purchase.
 - **Sell Opportunity** shows held positions whose latest fetched price is above their average cost. Use **Book profits**, enter the actual selling price and quantity, and the sold quantity is deducted from the open trades. Realized profit is recorded in Trades.
 - In **Settings → Sync across devices**, connect with a GitHub token that has only the `gist` scope and set a trade passphrase. Use the same token and passphrase on each device. Symbols sync to an unlisted Gist; anyone with its link can read them. Trade records are encrypted in the browser with your passphrase before they are uploaded. The token and passphrase stay in that browser. Keep the passphrase safe: synced trades cannot be recovered without it. **Back up or restore my data** remains available as an additional manual backup.
-- **Weekly Report** is sent to Telegram every Sunday by GitHub Actions. If `GIST_TOKEN` is set, the report reads the synced symbols from the Gist; otherwise the optional `WATCHLIST` secret supplies the symbols. It includes their status changes and CHEAP picks, plus market-wide stocks becoming cheap. To send it manually, open the repository's **Actions → Send weekly watchlist report → Run workflow**.
+- **Weekly Report** shows whether Telegram is connected and when the last report was sent.
 - Market data refreshes during Indian market hours and after the close. It is not a live quote or investment advice.
 
 **Menu > ETF List** reads a 100-ETF Google Sheet live and adds this app's rating. Gaps are filled from app data (*). If the sheet cannot be read, the app shows its own figures.
@@ -31,7 +26,7 @@ One-time setup:
 4. Log in first on the device that already has your list, so it is uploaded. Set your PIN.
 
 Five wrong PINs lock a number, for longer each time. Data is stored in your Google Drive.
-For the weekly Telegram report, add the Actions secrets `SYNC_URL`, `SYNC_PHONE` (with +91) and `SYNC_PIN`.
+After updating `sync-server.gs`: run `setup` once, then **Deploy → Manage deployments → edit → New version**.
 
 ## Updating market data
 
