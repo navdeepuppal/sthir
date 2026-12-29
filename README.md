@@ -15,6 +15,8 @@ refreshes prices and sends the report.
 ## Using the app
 
 - **Home** is your watchlist. Tap a stock for details, a TradingView chart, or to add a trade.
+- **Sell Opportunity** (on Home) lists held symbols that are costly and in profit; tap one to see each
+  trade's gain and days held, and book profit.
 - **Trades** shows profit and loss; **Book profits** appears on positions in profit.
 - The weekly report (Sunday about 9 AM IST) lists the "Cheap now" stocks. To send it at once:
   **Actions > Send weekly watchlist report > Run workflow**.

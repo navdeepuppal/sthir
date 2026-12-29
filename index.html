@@ -97,6 +97,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .pill{font-size:13px;font-weight:700;border-radius:8px;padding:4px 10px}
 .pill.CHEAP{background:#0f3319;color:#5be37d}.pill.FAIR{background:#3a2a10;color:#ffd60a}.pill.COSTLY{background:#3d1311;color:#ff8a80}
 select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-radius:12px;padding:10px 12px;margin:6px 0}
+.card .row{padding:0}
 .etf{padding:12px 0;border-bottom:1px solid #2c2c2e}
 .etf .top{display:flex;align-items:center;gap:12px}
 .etf dl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
@@ -113,21 +114,18 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
+<div class="tabs" id="tabs" role="tablist">
+  <button class="tab on" role="tab" aria-selected="true" data-tab="mine">Watchlist</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="sell">Sell Opportunity<span class="count" id="count" hidden></span></button>
+</div>
 <section id="mine">
 <input id="q" type="search" placeholder="Search stock, ETF or index" autocomplete="off" aria-label="Search stocks">
 <div id="hits"></div>
 <div class="chips" id="chips"></div>
 <div id="rows"></div>
 <p class="muted">Tap a stock for details or to add a trade.</p>
-<button class="link" id="backup">Back up or restore my data</button>
-<div id="backupBox" hidden>
-  <p class="muted">The backup contains your watchlist and trades. Keep the downloaded file somewhere private.</p>
-  <button class="link" id="downloadBackup">Download backup</button>
-  <label for="backupFile">Choose a backup file to restore</label>
-  <input id="backupFile" type="file" accept="application/json,.json">
-  <button class="link" id="restore">Replace this browser's data from backup</button>
-</div>
 </section>
+<section id="sell" hidden></section>
 <section id="trades" hidden></section>
 <section id="etfs" hidden>
   <input id="etfq" type="search" placeholder="Filter ETFs" autocomplete="off" aria-label="Filter ETFs">
@@ -140,8 +138,6 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
   <div class="muted" id="etfInfo"></div>
   <div id="etfRows"></div>
 </section>
-<p class="muted" id="counts"></p>
-<p class="muted">Data: Yahoo Finance daily prices (unofficial, may be delayed or wrong). "Cheap" and "costly" describe price momentum only, not company value. Not investment advice.</p>
 </main>
 
 <div class="shade" id="shade"></div>
@@ -176,8 +172,13 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 </div>
 <div class="sheet" id="sellSheet" role="dialog" aria-modal="true" aria-label="Book profits">
   <header><h2 id="sellTitle">Book profits</h2><button class="link" id="sellCancel">Cancel</button></header>
+  <div class="tabs">
+    <button class="tab on" data-smode="qty" aria-pressed="true">Quantity &amp; price</button>
+    <button class="tab" data-smode="amt" aria-pressed="false">Amount received</button>
+  </div>
   <label for="sPrice">Selling price</label><input id="sPrice" type="number" inputmode="decimal" step="any" min="0">
-  <label for="sQty">Quantity to sell</label><input id="sQty" type="number" inputmode="decimal" step="any" min="0">
+  <div id="sByQty"><label for="sQty">Quantity to sell</label><input id="sQty" type="number" inputmode="decimal" step="any" min="0"></div>
+  <div id="sByAmt" hidden><label for="sAmt">Amount received</label><input id="sAmt" type="number" inputmode="decimal" step="any" min="0"></div>
   <p class="muted" id="sellAvailable"></p>
   <button class="btn" id="sellSave">Book profits</button>
 </div>
@@ -232,8 +233,6 @@ async function load() {
     $("warn").textContent = "This data is more than 5 days old. Check that the update workflow is still running.";
     $("warn").hidden = age <= 5;
   }
-  const c = data?.counts;
-  $("counts").textContent = c ? `Loaded: ${c.stock} shares, ${c.etf} Indian ETFs, ${c.us} US ETFs, ${c.index} indices.` : "";
   renderList(); search(); renderTrades(); renderEtfs();
 }
 
@@ -317,7 +316,28 @@ function renderList(enter) {
     (data ? `<div class="empty">No stocks in this group.</div>` : "");
 }
 
+let sellOpen = null;
+const daysHeld = date => Math.max(0, Math.round((new Date(today()) - new Date(date)) / 864e5));
+function renderSell() {   // held, costly now, and worth more than paid
+  const list = [...new Set(liveTrades().map(t => t.s))].map(s => ({s, x: bySym.get(s), p: position(s)}))
+    .filter(o => o.x && o.x.status === "COSTLY" && o.x.close > o.p.avg)
+    .sort((a, b) => b.x.close / b.p.avg - a.x.close / a.p.avg);
+  $("count").textContent = list.length; $("count").hidden = !list.length;
+  $("sell").innerHTML = list.map(({s, x, p}) => `<div class="card">
+    <button class="row" data-sellsym="${esc(s)}" aria-expanded="${sellOpen === s}">
+      <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(s)} · ${p.list.length} trade${p.list.length > 1 ? "s" : ""} · RSI ${x.rsi}</span></span>
+      <span class="num">${gain(x, x.close * p.qty, p.cost)}</span></button>
+    ${sellOpen !== s ? "" : [...p.list].sort((a, b) => a.date.localeCompare(b.date)).map(t => {
+      const pct = (x.close / t.price - 1) * 100, days = daysHeld(t.date);
+      return `<div class="trade"><div class="line"><b class="${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% in ${days} day${days === 1 ? "" : "s"}</b><b class="${pct >= 0 ? "up" : "down"}">${signed(x, (x.close - t.price) * t.qty)}</b></div>
+        <div class="muted">${day(t.date)} · ${+t.qty.toFixed(4)} × ${price(x, t.price)} · now ${price(x, x.close)}</div>
+        ${pct > 0 ? `<button class="btn" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Book profit</button>` : ""}</div>`;
+    }).join("") + chartLink(s, "link")}</div>`).join("") ||
+    `<div class="empty">Nothing to sell right now.<br>A stock shows here when you hold it, it is costly and you are in profit.</div>`;
+}
+
 function renderTrades() {
+  renderSell();
   const bySymbol = [...new Set(liveTrades().map(t => t.s))].sort();
   const totals = {};
   const cards = bySymbol.map(s => {
@@ -420,8 +440,13 @@ function renderEtfs() {
 function search() {
   const q = $("q").value.trim().toLowerCase();
   if (!q || !data) { $("hits").innerHTML = ""; return; }
-  const rank = x => x.s.toLowerCase() === q ? 0 : x.s.toLowerCase().startsWith(q) ? 1 : x.n.toLowerCase().startsWith(q) ? 2 : 3;
-  const hits = data.stocks.filter(x => (x.s + " " + x.n + " " + (x.u || "")).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  // ignore spaces so "nifty50", "nifty 50" and "bank nifty" all work; indices and US ETFs come first
+  const flat = v => v.toLowerCase().replace(/\s+/g, ""), key = flat(q), words = q.split(/\s+/);
+  const main = x => x.k === "index" || x.k === "us";
+  const rank = x => flat(x.s) === key || flat(x.n) === key ? 0 : main(x) && (flat(x.s).startsWith(key) || flat(x.n).startsWith(key)) ? 1 : main(x) ? 2 :
+    flat(x.s).startsWith(key) ? 3 : flat(x.n).startsWith(key) ? 4 : 5;
+  const hits = data.stocks.filter(x => { const t = `${x.s} ${x.n} ${x.u || ""}`.toLowerCase(); return flat(t).includes(key) || words.every(w => t.includes(w)); })
+    .sort((a, b) => rank(a) - rank(b)).slice(0, 15);
   $("hits").innerHTML = hits.map(x => `<button class="hit" data-add="${esc(x.s)}">
     <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${label(x)}</div></span>
     <span class="link">${watch.includes(x.s) ? "Added" : "Add"}</span></button>`).join("") +
@@ -513,44 +538,6 @@ async function saveTelegram() {
   } catch (e) { toast(e instanceof TypeError ? "Check your connection and try again." : e.message); }
   $("tgSave").disabled = false;
 }
-function validBackup(backup) {
-  return backup?.version === 1 && Array.isArray(backup.symbols) && backup.symbols.every(s => typeof s === "string" && s.trim()) &&
-    Array.isArray(backup.trades) && backup.trades.every(t =>
-      t && typeof t.id === "string" && typeof t.s === "string" && t.s.trim() &&
-      Number.isFinite(t.price) && t.price > 0 && Number.isFinite(t.qty) && t.qty > 0 &&
-      /^\d{4}-\d{2}-\d{2}$/.test(t.date) &&
-      (t.type === undefined || t.type === "sell") &&
-      (t.type !== "sell" || (Number.isFinite(t.cost) && t.cost > 0))
-    );
-}
-function downloadBackup() {
-  const contents = JSON.stringify({version: 1, symbols: watch, trades}, null, 2);
-  const url = URL.createObjectURL(new Blob([contents], {type: "application/json"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `watchlist-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-async function restoreBackup() {
-  const file = $("backupFile").files[0];
-  if (!file) return toast("Choose a backup file first");
-  let backup;
-  try { backup = JSON.parse(await file.text()); }
-  catch { return toast("That backup file is not valid JSON"); }
-  if (!validBackup(backup)) return toast("That backup file is invalid or unsupported");
-  const symbols = [...new Set(backup.symbols.map(s => s.trim().toUpperCase()))];
-  const restoredTrades = backup.trades;
-  if (!confirm(`Replace this browser's watchlist and trades with ${symbols.length} symbols and ${restoredTrades.length} trades?`)) return;
-  const now = Date.now(), ids = new Set(restoredTrades.map(t => t.id));
-  watch = symbols;
-  trades = [...trades.filter(t => !ids.has(t.id)).map(t => ({...t, del: true, u: now})), ...restoredTrades.map(t => ({...t, u: now}))];
-  keepTrades(); save();
-  $("backupFile").value = "";
-  $("backupBox").hidden = true;
-  renderList(); renderTrades();
-  toast("Watchlist and trades restored");
-}
 try { ["password","dirty","synced","token","chat","pass","who","sync","sync-ops","sync-dirty","trade-pass"].forEach(k => localStorage.removeItem("nse-" + k)); } catch {}
 
 const sheet = (on, id = "sheet") => {
@@ -564,10 +551,13 @@ $("shade").addEventListener("click", closeAll);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 
 function showPage(page) {
-  for (const id of ["mine", "trades", "etfs"]) $(id).hidden = id !== page;
-  document.querySelectorAll("[data-page]").forEach(t => t.classList.toggle("on", t.dataset.page === page));
+  for (const id of ["mine", "sell", "trades", "etfs"]) $(id).hidden = id !== page;
+  const home = page === "mine" || page === "sell";
+  $("tabs").hidden = !home;
+  document.querySelectorAll("[data-tab]").forEach(t => { t.classList.toggle("on", t.dataset.tab === page); t.setAttribute("aria-selected", t.dataset.tab === page); });
+  document.querySelectorAll("[data-page]").forEach(t => t.classList.toggle("on", t.dataset.page === (home ? "mine" : page)));
   if (page === "etfs") loadSheet();
-  $("title").textContent = ({mine:"Watchlist", trades:"Trades", etfs:"ETF List"})[page];
+  $("title").textContent = ({mine:"Watchlist", sell:"Watchlist", trades:"Trades", etfs:"ETF List"})[page];
   scrollTo(0, 0);
 }
 function openSettings() { sheet(true); showTelegram(); }
@@ -609,32 +599,37 @@ function saveTrade() {
   sheet(false); open = null; renderList(); renderTrades(); toast("Trade saved");
 }
 
-function openSell(s) {
-  const p = position(s), x = bySym.get(s);
-  if (!p || !x || x.close <= p.avg) return toast("This position is no longer in profit");
-  sellSymbol = s;
+let sellLot = null, sellMode = "qty";
+function setSellMode(mode) {
+  sellMode = mode;
+  document.querySelectorAll("[data-smode]").forEach(t => { t.classList.toggle("on", t.dataset.smode === mode); t.setAttribute("aria-pressed", t.dataset.smode === mode); });
+  $("sByQty").hidden = mode !== "qty"; $("sByAmt").hidden = mode !== "amt";
+}
+// lotId: sell from that one buy only; without it, the oldest buys are sold first.
+function openSell(s, lotId) {
+  const p = position(s), x = bySym.get(s), lot = p?.list.find(t => t.id === lotId);
+  if (!p || !x || x.close <= (lot ? lot.price : p.avg)) return toast("This is no longer in profit");
+  sellSymbol = s; sellLot = lot ? lot.id : null;
+  const available = lot ? lot.qty : p.qty;
   $("sellTitle").textContent = "Book profits · " + s;
-  $("sPrice").value = x.close;
-  $("sQty").value = "";
-  $("sQty").max = p.qty;
-  $("sellAvailable").textContent = `Available ${+p.qty.toFixed(4)} shares · Average cost ${price(x, p.avg)}`;
+  $("sPrice").value = x.close; $("sQty").value = +available.toFixed(6); $("sAmt").value = "";
+  $("sellAvailable").textContent = `Available ${+available.toFixed(4)} · ${lot ? "bought at " + price(x, lot.price) : "average cost " + price(x, p.avg)}`;
+  setSellMode("qty");
   sheet(true, "sellSheet");
 }
 
 function saveSale() {
-  const salePrice = Number($("sPrice").value), qty = Number($("sQty").value), p = position(sellSymbol);
-  if (!(salePrice > 0) || !(qty > 0)) return toast("Enter a selling price and quantity above zero");
-  if (!p || qty > p.qty) return toast("Quantity exceeds your available trade quantity");
-  if (salePrice <= p.avg) return toast("Selling price must be above your average cost to book a profit");
+  const salePrice = Number($("sPrice").value), p = position(sellSymbol);
+  let qty = sellMode === "amt" ? Number($("sAmt").value) / salePrice : Number($("sQty").value);
+  if (!(salePrice > 0) || !(qty > 0)) return toast("Enter a selling price and a value above zero");
+  const lots = p ? [...p.list].filter(t => !sellLot || t.id === sellLot).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) : [];
+  const available = lots.reduce((a, t) => a + t.qty, 0);
+  if (qty > available * 1.0001) return toast("That is more than you hold");
+  qty = Math.min(qty, available);
   let remaining = qty, cost = 0;
-  for (const lot of [...p.list].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
-    const taken = Math.min(remaining, lot.qty);
-    lot.qty = Math.max(0, lot.qty - taken);
-    lot.u = Date.now();
-    cost += taken * lot.price;
-    remaining -= taken;
-    if (remaining <= 1e-8) break;
-  }
+  const plan = lots.map(lot => { const taken = Math.min(remaining, lot.qty); remaining -= taken; cost += taken * lot.price; return [lot, taken]; });
+  if (salePrice * qty <= cost) return toast("Selling price must be above your cost to book a profit");
+  plan.forEach(([lot, taken]) => { if (taken > 0) { lot.qty = lot.qty - taken < 1e-6 ? 0 : lot.qty - taken; lot.u = Date.now(); } });
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()});
   keepTrades(); changed(); sheet(false); renderTrades(); renderList();
@@ -649,7 +644,10 @@ document.addEventListener("click", e => {
   if (b.dataset.page) { drawer(false); showPage(b.dataset.page); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
-  if (b.dataset.sell) openSell(b.dataset.sell);
+  if (b.dataset.sell) openSell(b.dataset.sell, b.dataset.lot);
+  if (b.dataset.smode) setSellMode(b.dataset.smode);
+  if (b.dataset.sellsym) { sellOpen = sellOpen === b.dataset.sellsym ? null : b.dataset.sellsym; renderSell(); }
+  if (b.dataset.tab) showPage(b.dataset.tab);
   if (b.id === "tradeCancel") sheet(false);
   if (b.id === "sellCancel") sheet(false);
   if (b.id === "tradeSave") saveTrade();
@@ -679,9 +677,6 @@ document.addEventListener("click", e => {
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
   if (b.id === "tgSave") saveTelegram();
-  if (b.id === "backup") $("backupBox").hidden = !$("backupBox").hidden;
-  if (b.id === "downloadBackup") downloadBackup();
-  if (b.id === "restore") restoreBackup();
   renderEtfs();
 });
 $("q").addEventListener("input", search);
