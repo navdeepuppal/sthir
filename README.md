@@ -20,6 +20,8 @@ A simple GitHub Pages app for market ratings, a watchlist, trades, and Telegram 
 - **Weekly Report** is sent to Telegram every Sunday by GitHub Actions. If `GIST_TOKEN` is set, the report reads the synced symbols from the Gist; otherwise the optional `WATCHLIST` secret supplies the symbols. It includes their status changes and CHEAP picks, plus market-wide stocks becoming cheap. To send it manually, open the repository's **Actions → Send weekly watchlist report → Run workflow**.
 - Market data refreshes during Indian market hours and after the close. It is not a live quote or investment advice.
 
+**Menu > ETF List** reads a 100-ETF Google Sheet live and adds this app's rating. Gaps are filled from app data (*). If the sheet cannot be read, the app shows its own figures.
+
 ## Updating market data
 
 The GitHub Actions workflow updates prices hourly on weekdays and publishes the Pages site. GitHub may start scheduled jobs late. If a run fails, open the repository's Actions tab and inspect the failed step.

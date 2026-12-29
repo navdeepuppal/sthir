@@ -56,7 +56,36 @@ KNOWN_ETFS = {
     "SBINEXT50": "SBI Nifty Next 50 ETF", "SBIIT": "SBI Nifty IT ETF", "SBISILVER": "SBI Silver ETF",
 }
 # New symbol -> old symbol, so price history carries over a rename.
-RENAMED = {"SBINIFTY50": "SETFNIF50", "SBIGOLD": "SETFGOLD"}
+RENAMED = {"SBINIFTY50": "SETFNIF50", "SBIGOLD": "SETFGOLD", "SBINEXT50": "SETFNN50",
+           "SBIBANKNIF": "SETFNIFBK", "SBIIT": "SBIETFIT", "SBIQUALITY": "SBIETFQLTY"}
+
+# The ETF List page: the symbols of the user's Google Sheet, in its order.
+# A letter after ":" is the category: B Banking, I IT, P Pharma, M Broad Market.
+SHEET = """SENSEXIETF INFRAIETF TNIDETF MOLOWVOL HDFCSILVER ABSLBANETF
+SILVERBEES SILVERIETF SBIETFQLTY CONSUMIETF BANKIETF:B HEALTHIETF
+NIFTYQLITY:I MOHEALTH AXISHCETF HDFCLOWVOL CONSUMBEES GOLDBEES
+AXISILVER AUTOIETF HDFCMOMENT SETFGOLD:M ALPHAETF QGOLDHALF
+HDFCNIF100 SILVER UTINIFTETF NIF100BEES HDFCNEXT50 INFRABEES
+NEXT50IETF MOM30IETF GOLDIETF JUNIORBEES HDFCGOLD DIVOPPBEES
+GOLDSHARE NV20BEES BSLNIFTY:M HDFCBSE500 QUAL30IETF GOLDETF
+ABSLNN50ET ESILVER NIFTYETF:M BSE500IETF FINIETF SENSEXETF
+AXISGOLD ICICIB22 FMCGIETF NIFTYBEES:M MOM100 SETFNN50:M
+PSUBNKBEES:B SBIETFIT:I LOWVOLIETF MIDCAPETF AXISBNKETF HEALTHY
+BANKETF:B NIF100IETF CPSEETF ITETF:I ITIETF:I BANKBEES:B
+MON100 SETFNIFBK:M MAKEINDIA MONQ50 AUTOBEES MIDSELIETF
+HDFCNIFTY:M UTIBANKETF:B PSUBNKIETF:B PVTBANIETF UTINEXT50 HDFCSML250
+TECH NV20IETF MAHKTECH BFSI ALPL30IETF NIFTYIETF:M
+MONIFTY500:M SETFNIF50:M COMMOIETF MIDCAPIETF BSLGOLDETF MOVALUE
+MID150BEES MOMOMENTUM SILVERETF ITBEES:I MOMENTUM HNGSNGBEES
+MASPTOP50 HDFCMID150 PHARMABEES:P MAFANG""".split()
+CATEGORY = {"B": "Banking", "I": "IT", "P": "Pharma", "M": "Broad Market", "": "Other"}
+
+
+def sheet_rows():
+    new_name = {old: new for new, old in RENAMED.items()}
+    for entry in SHEET:
+        symbol, _, code = entry.partition(":")
+        yield symbol, new_name.get(symbol, symbol), CATEGORY[code]
 
 
 def nse_csv(url):
@@ -110,6 +139,8 @@ def get_symbols():
         csv.writer(f).writerows((s, *v) for s, v in sorted(out.items()))
     for s, name in KNOWN_ETFS.items():
         out.setdefault(s, (name, "etf", ""))
+    for _, symbol, _ in sheet_rows():
+        out.setdefault(symbol, (f"{symbol} ETF", "etf", ""))
     for new, old in RENAMED.items():
         out.pop(old, None)
         name, kind, extra = out[new]
@@ -224,6 +255,11 @@ def analyse(symbol, info, df):
            "e11_w": round(float(week_now.e11), 2),
            "k": kind, "u": underlying,
            "liq": kind == "index" or bool(turnover >= 5e7)}
+    month_ago = close[close.index <= close.index[-1] - pd.Timedelta(days=30)]
+    if kind == "etf" and len(month_ago):
+        volume = float(df["Volume"].iloc[-1])
+        out.update(chg30=round(float((now.close / month_ago.iloc[-1] - 1) * 100), 2),
+                   vol=int(volume) if volume == volume else 0)
     for k in now.index:
         out[k] = round(float(now[k]), 1 if k == "rsi" else 2)
     return out
@@ -252,6 +288,7 @@ def main():
             "stocks": sorted(stocks, key=lambda x: x["s"])}
     shown = {x["s"] for x in stocks}
     data["skipped"] = [[s, v[0], v[2]] for s, v in sorted(names.items()) if s not in shown]
+    data["sheet"] = [list(r) for r in sheet_rows()]
     data["counts"] = {k: sum(x["k"] == k for x in stocks) for k in ("stock", "etf", "index", "us")}
     print("Loaded:", data["counts"])
     files = ["data.json"] + (["weekly.json"] if "--weekly" in sys.argv else [])
