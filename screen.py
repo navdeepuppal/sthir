@@ -1,0 +1,98 @@
+"""Screen NSE shares for financial strength with yfinance. Runs inside update.py (GitHub Actions).
+A share with a missing figure fails the screen: nothing is estimated."""
+import math, time
+
+import yfinance as yf
+
+CRORE = 1e7
+MIN_MARKET_CAP = 10000 * CRORE
+MIN_ROCE = 15            # %
+MIN_SALES_GROWTH = 10    # % a year over 3 years
+MIN_PROFIT_GROWTH = 12   # % a year over 3 years
+MAX_DEBT_EQUITY = 0.5
+
+CONDITIONS = [
+    f"Market capitalisation > ₹{MIN_MARKET_CAP / CRORE:,.0f} crore",
+    f"Return on capital employed > {MIN_ROCE}%",
+    f"Sales growth, 3 years > {MIN_SALES_GROWTH}% a year",
+    f"Profit growth, 3 years > {MIN_PROFIT_GROWTH}% a year",
+    f"Debt to equity < {MAX_DEBT_EQUITY}",
+    "Current price > 50-day average",
+    "Current price > 200-day average",
+]
+
+
+def value(statement, row, column=0):
+    """One figure from a yearly statement (column 0 = latest year), or None."""
+    try:
+        v = float(statement[sorted(statement.columns, reverse=True)[column]][row])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def growth(statement, row):
+    """Compound yearly growth between the latest year and three years before it."""
+    now, then = value(statement, row), value(statement, row, 3)
+    if now is None or then is None or then <= 0 or now <= 0:
+        return None
+    return ((now / then) ** (1 / 3) - 1) * 100
+
+
+def ratios(income, balance):
+    ebit, assets = value(income, "EBIT"), value(balance, "Total Assets")
+    current = value(balance, "Current Liabilities")
+    debt, equity = value(balance, "Total Debt"), value(balance, "Stockholders Equity")
+    employed = None if assets is None or current is None else assets - current
+    return {
+        "roce": ebit / employed * 100 if ebit is not None and employed and employed > 0 else None,
+        "sales": growth(income, "Total Revenue"),
+        "profit": growth(income, "Net Income"),
+        "de": debt / equity if debt is not None and equity and equity > 0 else None,
+    }
+
+
+def passes(r):
+    if any(v is None for v in r.values()):
+        return False
+    return (r["roce"] > MIN_ROCE and r["sales"] > MIN_SALES_GROWTH
+            and r["profit"] > MIN_PROFIT_GROWTH and r["de"] < MAX_DEBT_EQUITY)
+
+
+def check(symbol):
+    """The figures of a share that passes, else None. Raises if Yahoo cannot be read."""
+    t = yf.Ticker(symbol + ".NS")
+    cap = t.fast_info["marketCap"]
+    if not cap or not cap > MIN_MARKET_CAP:
+        return None
+    income, balance = t.income_stmt, t.balance_sheet
+    if income.empty or balance.empty:
+        raise ValueError("no statements")
+    r = ratios(income, balance)
+    if not passes(r):
+        return None
+    return {"s": symbol, "mcap": round(cap / CRORE), "roce": round(r["roce"], 1),
+            "sales": round(r["sales"], 1), "profit": round(r["profit"], 1), "de": round(r["de"], 2)}
+
+
+def screen(stocks, pause=0.5):
+    """Price filters first (already downloaded), then fundamentals only for the survivors."""
+    candidates = [x["s"] for x in stocks if x["k"] == "stock" and x.get("dma50") and x.get("dma200")
+                  and x["close"] > x["dma50"] and x["close"] > x["dma200"]]
+    passed, failed = [], []
+    for symbol in candidates:
+        for attempt in range(3):
+            try:
+                if found := check(symbol):
+                    passed.append(found)
+                break
+            except Exception as e:
+                if attempt == 2:
+                    failed.append(symbol)
+                    print("screen failed:", symbol, e)
+                else:
+                    time.sleep(5 * (attempt + 1))
+        time.sleep(pause)
+    print(f"screen: {len(passed)} passed of {len(candidates)} above both averages, {len(failed)} not read")
+    return {"passed": sorted(passed, key=lambda p: -p["mcap"]), "candidates": len(candidates),
+            "failed": len(failed), "conditions": CONDITIONS}

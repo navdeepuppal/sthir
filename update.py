@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
+from screen import screen
+
 IST = timezone(timedelta(hours=5, minutes=30))
 NSE_LIST = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 
@@ -283,6 +285,8 @@ def analyse(symbol, info, df):
         volume = float(df["Volume"].iloc[-1])
         out.update(chg30=round(float((now.close / month_ago.iloc[-1] - 1) * 100), 2),
                    vol=int(volume) if volume == volume else 0)
+    if len(close) >= 200:
+        out.update(dma50=round(float(close.tail(50).mean()), 2), dma200=round(float(close.tail(200).mean()), 2))
     out["lo20"] = round(float(df["Low"].tail(20).min()), 2)   # recent swing low
     for k in now.index:
         out[k] = round(float(now[k]), 1 if k == "rsi" else 2)
@@ -320,6 +324,7 @@ def main():
     shown = {x["s"] for x in stocks}
     data["skipped"] = [[s, v[0], v[2]] for s, v in sorted(names.items()) if s not in shown]
     data["sheet"] = [list(r) for r in sheet_rows()]
+    data["screen"] = screen(stocks)
     data["counts"] = {k: sum(x["k"] == k for x in stocks) for k in ("stock", "etf", "index", "us")}
     print("Loaded:", data["counts"])
     files = ["data.json"] + (["weekly.json"] if "--weekly" in sys.argv else [])

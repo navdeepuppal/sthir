@@ -82,6 +82,7 @@ h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#989
 .toast.show{transform:none;opacity:1;visibility:visible}
 .toast button{border:0;background:none;color:#6cb4ff;font-weight:600}
 [hidden]{display:none!important}
+h1.long{font-size:21px}
 .drawer hr{border:0;border-top:1px solid #3a3a3c;margin:8px 14px}
 #tabs .tab{flex:1 1 auto;font-size:14px}
 .LOW .dot{background:#0a84ff}.ATH .dot{background:#bf5af2}
@@ -125,7 +126,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .card .row{flex-direction:column;align-items:stretch;gap:4px;min-height:44px}
 .card .row .name{white-space:normal}
 .card .row .num{text-align:left}
-.etf .link{text-decoration:none;justify-content:flex-end;width:100%}
+.etf>.link{text-decoration:none;justify-content:flex-end;width:100%}
+.etf .top .link{flex:none}
 .num{flex:none}
 @media (max-width:340px){#chips{grid-template-columns:repeat(2,1fr)}h1{font-size:28px}}
 </style>
@@ -135,7 +137,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 id="title">NSE</h1>
-  <button class="icon" id="bell" aria-label="Settings and alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+  <button class="icon" id="bell" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
@@ -155,8 +157,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <section id="sell" hidden></section>
 <section id="trades" hidden></section>
 <section id="good" hidden>
-  <input id="goodq" type="search" placeholder="Filter good stocks" autocomplete="off" aria-label="Filter good stocks">
+  <input id="goodq" type="search" placeholder="Filter stocks" autocomplete="off" aria-label="Filter stocks">
   <p class="muted">Add a stock to see it on the Stocks tab when it is cheap, at a swing low or breaking out.</p>
+  <div class="muted" id="goodInfo"></div>
   <div id="goodRows"></div>
 </section>
 <section id="etfs" hidden>
@@ -173,8 +176,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </main>
 
 <div class="shade" id="shade"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Notifications">
-  <header><h2>Telegram alerts</h2><button class="link" id="done">Done</button></header>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings">
+  <header><h2>Settings</h2><button class="link" id="done">Done</button></header>
+  <h3>Screening conditions</h3>
+  <div id="conditions"></div>
+  <h3>Telegram alerts</h3>
   <div class="state" id="tgState" role="status"></div>
   <div id="tgForm">
     <label for="tgToken">Bot token (from @BotFather)</label>
@@ -217,7 +223,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
   <hr>
-  <button data-page="good">Good Stocks</button>
+  <button data-page="good">Financially Strong Stocks</button>
   <button data-page="trades">Portfolio</button>
   <button data-page="etfs">ETF List</button>
 </nav>
@@ -235,8 +241,8 @@ const byCheap = (a, b) => RANK[a.status] - RANK[b.status] || a.score - b.score;
 
 let data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, timer;
 let view = "stocks";   // which dashboard list is showing: "stocks" or "etf"
-// The Good Stocks page. Starts as the Nifty 50 (December 2026): edit this list to your own picks.
-const GOOD = `ADANIENT ADANIPORTS APOLLOHOSP ASIANPAINT AXISBANK BSE BAJAJ-AUTO BAJFINANCE BAJAJFINSV BEL BHARTIARTL CIPLA COALINDIA DRREDDY EICHERMOT ETERNAL GRASIM HCLTECH HDFCBANK HDFCLIFE HINDALCO HINDUNILVR ICICIBANK ITC INFY INDIGO JSWSTEEL JIOFIN KOTAKBANK LT M&M MARUTI MAXHEALTH NTPC NESTLEIND ONGC POWERGRID RELIANCE SBILIFE SHRIRAMFIN SBIN SUNPHARMA TCS TATACONSUM TMPV TATASTEEL TECHM TITAN TRENT ULTRACEMCO`.split(/\s+/);
+// Financially strong stocks: screened by screen.py in GitHub Actions.
+let GOOD = [];
 const SIGNALS = {CHEAP: "Cheap", LOW: "Swing low", ATH: "Breakout"};
 const NEAR_LOW = 3;    // swing low: close within this % above the lowest low of the last 20 sessions
 const NEAR_HIGH = 2;   // breakout: close within this % below the all-time high, or above it
@@ -262,7 +268,7 @@ async function getJson(url) {
 
 async function load() {
   const d = await getJson("data.json");
-  if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); }
+  if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); GOOD = (d.screen?.passed || []).map(p => p.s); }
   if (!data) {
     $("stamp").textContent = "No market data available";
     $("warn").textContent = "Data could not be loaded. Run the “Update stock data” workflow once, then reload.";
@@ -355,7 +361,8 @@ function renderList(enter) {
 }
 
 function renderStocks() {   // added from Good Stocks, and cheap, at a swing low or breaking out
-  const added = watch.filter(s => GOOD.includes(s));
+  // kept even if a later screen drops it: a dip below the averages is when it can turn cheap
+  const added = watch.filter(s => bySym.get(s)?.k === "stock");
   const found = added.map(s => bySym.get(s)).filter(x => x && x.k === "stock").map(x => ({x, sig: signals(x)}))
     .filter(o => o.sig.length).sort((a, b) => a.x.score - b.x.score);
   const has = k => found.filter(o => o.sig.includes(k)).length;
@@ -364,7 +371,7 @@ function renderStocks() {   // added from Good Stocks, and cheap, at a swing low
   const old = data && !data.stocks.some(x => x.ath);
   $("listInfo").textContent = !added.length || !data ? "" : `${found.length} of ${added.length} added stocks match right now.` +
     (old ? " Swing low and breakout appear after the next data update." : "");
-  if (!added.length) { $("rows").innerHTML = `<div class="empty">No stocks added yet.<br><button class="link" data-page="good">Add from Good Stocks</button></div>`; return; }
+  if (!added.length) { $("rows").innerHTML = `<div class="empty">No stocks added yet.<br><button class="link" data-page="good">Add from Financially Strong Stocks</button></div>`; return; }
   let n = 0;
   $("rows").innerHTML = Object.entries(SIGNALS).filter(([k]) => filter === "ALL" || filter === k).map(([k, title]) => {
     // in "All", a stock with several signals is listed once, under the first
@@ -380,7 +387,7 @@ function renderStocks() {   // added from Good Stocks, and cheap, at a swing low
 function renderEtfWatch() {
   const found = watch.map(s => bySym.get(s)).filter(x => x && isEtf(x)).sort(byCheap);
   const skipped = new Map((data?.skipped || []).map(([s, n]) => [s, n]));
-  const missing = watch.filter(s => !bySym.has(s) && !GOOD.includes(s) && /ETF|BEES/i.test(`${s} ${skipped.get(s) || ""}`));
+  const missing = watch.filter(s => !bySym.has(s) && /ETF|BEES/i.test(`${s} ${skipped.get(s) || ""}`));
   const count = k => found.filter(x => x.status === k).length;
   $("chips").hidden = !found.length;
   $("chips").innerHTML = chipRow([["ALL", `All ${found.length}`], ["CHEAP", `🟢 Cheap ${count("CHEAP")}`], ["FAIR", `🟡 Fair ${count("FAIR")}`], ["COSTLY", `🔴 Costly ${count("COSTLY")}`]]);
@@ -400,14 +407,31 @@ function renderEtfWatch() {
 }
 
 function renderGood() {
-  const q = $("goodq").value.trim().toLowerCase();
-  $("goodRows").innerHTML = GOOD.map(s => ({s, x: bySym.get(s)}))
-    .filter(({s, x}) => `${s} ${x?.n || ""}`.toLowerCase().includes(q))
-    .map(({s, x}) => `<div class="etf"><div class="top">
+  const q = $("goodq").value.trim().toLowerCase(), found = data?.screen;
+  const match = s => `${s} ${bySym.get(s)?.n || ""}`.toLowerCase().includes(q);
+  const item = (s, figures) => {
+    const x = bySym.get(s);
+    return `<div class="etf"><div class="top">
       <span class="grow"><span class="name">${esc(x?.n || s)}</span><span class="muted">${esc(s)}${x ? "" : " · no data right now"}</span>${x ? signalTags(signals(x)) : ""}</span>
       <span class="num"><span class="name">${x ? price(x, x.close) : ""}</span></span>
-      ${watch.includes(s) ? `<button class="link red" data-remove="${esc(s)}">Remove</button>` : `<button class="link" data-add="${esc(s)}">Add to watchlist</button>`}</div>
-      ${chartLink(s, "link")}</div>`).join("") || `<div class="empty">No match in your good stocks.</div>`;
+      ${watch.includes(s) ? `<button class="link red" data-remove="${esc(s)}">Remove</button>` : `<button class="link" data-add="${esc(s)}">Add</button>`}</div>
+      ${figures}${chartLink(s, "link")}</div>`;
+  };
+  const dl = p => `<dl><div><dt>M.cap ₹ Cr</dt><dd>${p.mcap.toLocaleString("en-IN")}</dd></div><div><dt>ROCE</dt><dd>${p.roce}%</dd></div>
+    <div><dt>Sales 3Y</dt><dd>${p.sales}%</dd></div><div><dt>Profit 3Y</dt><dd>${p.profit}%</dd></div><div><dt>Debt/equity</dt><dd>${p.de}</dd></div></dl>`;
+  const passed = (found?.passed || []).filter(p => match(p.s));
+  const dropped = found ? watch.filter(s => bySym.get(s)?.k === "stock" && !GOOD.includes(s) && match(s)) : [];
+  $("goodInfo").textContent = !found ? "No screen results yet. Run the “Update stock data” workflow." :
+    `${found.passed.length} stocks pass the screen.${found.failed ? ` ${found.failed} could not be checked.` : ""}`;
+  $("goodRows").innerHTML = passed.map(p => item(p.s, dl(p))).join("") +
+    (dropped.length ? `<h3 class="group">In your watchlist, not passing now</h3>` + dropped.map(s => item(s, "")).join("") : "");
+}
+
+function renderConditions() {
+  const found = data?.screen;
+  $("conditions").innerHTML = found ? `<ol>${found.conditions.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
+    <p class="muted">All must be met. Checked by GitHub Actions on prices of ${day(data.market_date)}.</p>` :
+    `<p class="muted">The conditions appear after the next “Update stock data” run.</p>`;
 }
 
 let sellOpen = null;
@@ -455,8 +479,8 @@ function renderTrades() {
       <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg ${price(kind, p.avg)}${x ? ` · LTP ${price(x, x.close)} (${day(x.d)})` : ""}</div>
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
-        <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
-      ${x ? sellButton(s, x.close - p.avg) : ""}
+        <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
+      ${x && (p.list.length === 1 || x.close > p.avg) ? sellButton(s, x.close - p.avg) : ""}
       <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div></div>`;
   });
   const realized = {};
@@ -672,10 +696,11 @@ function showPage(page) {
   }
   if (page === "good") renderGood();
   if (page === "etfs") loadSheet();
-  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Good Stocks"})[page] || "NSE";
+  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "NSE";
+  $("title").classList.toggle("long", page === "good");
   scrollTo(0, 0);
 }
-function openSettings() { sheet(true); showTelegram(); }
+function openSettings() { renderConditions(); sheet(true); showTelegram(); }
 
 let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
 function setMode(mode) {
