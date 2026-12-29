@@ -143,7 +143,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 id="title">NSE</h1>
-  <button class="icon" id="bell" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></svg></button>
+  <button class="icon" id="alerts" aria-label="Telegram alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg></button>
+  <button class="icon" id="settings" aria-label="Screening settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
@@ -182,11 +183,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </main>
 
 <div class="shade" id="shade"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings">
-  <header><h2>Settings</h2><button class="link" id="done">Done</button></header>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Screening settings">
+  <header><h2>Screening settings</h2><button class="link" id="done">Done</button></header>
   <h3>Screening conditions</h3>
   <div id="conditions"></div>
-  <h3>Telegram alerts</h3>
+  <p class="muted">Telegram alerts are available from the dashboard notification button or menu.</p>
+</div>
+<div class="sheet" id="alertsSheet" role="dialog" aria-modal="true" aria-label="Telegram alerts">
+  <header><h2>Telegram alerts</h2><button class="link" id="alertsDone">Done</button></header>
   <div class="state" id="tgState" role="status"></div>
   <div id="tgForm">
     <label for="tgToken">Bot token (from @BotFather)</label>
@@ -212,6 +216,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <label for="tAmt">Amount invested</label><input id="tAmt" type="number" inputmode="decimal" step="any" min="0">
     <p class="muted" id="amtNote"></p>
   </div>
+  <div id="stopFields" hidden>
+    <label for="stopType">Stop-loss</label>
+    <select id="stopType" aria-label="Stop-loss type">
+      <option value="percent">Percentage below buy price</option>
+      <option value="price">Stop price</option>
+    </select>
+    <input id="stopValue" type="number" inputmode="decimal" step="any" min="0" placeholder="Enter percentage">
+    <p class="muted" id="stopNote"></p>
+  </div>
   <button class="btn" id="tradeSave">Save trade</button>
 </div>
 <div class="sheet" id="sellSheet" role="dialog" aria-modal="true" aria-label="Sell">
@@ -230,8 +243,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button data-page="stocks" class="on">Dashboard</button>
   <hr>
   <button data-page="good">Financially Strong Stocks</button>
-  <button data-page="trades">Portfolio</button>
   <button data-page="etfs">ETF List</button>
+  <button data-action="alerts">Telegram alerts</button>
+  <hr>
+  <h3 class="group">Portfolio</h3>
+  <button data-page="trades">Portfolio</button>
 </nav>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
 <script>
@@ -451,20 +467,22 @@ let sellOpen = null;
 const daysHeld = date => Math.max(0, Math.round((new Date(today()) - new Date(date)) / 864e5));
 function renderSell() {   // held, costly now, and worth more than paid
   const list = [...new Set(liveTrades().map(t => t.s))].map(s => ({s, x: bySym.get(s), p: position(s)}))
-    .filter(o => o.x && o.x.status === "COSTLY" && o.x.close > o.p.avg)
+    .map(o => ({...o, stops: o.x ? o.p.list.filter(t => stopTriggered(t, o.x)) : []}))
+    .filter(o => o.x && (o.stops.length || (o.x.status === "COSTLY" && o.x.close > o.p.avg)))
     .sort((a, b) => b.x.close / b.p.avg - a.x.close / a.p.avg);
   $("count").textContent = list.length; $("count").hidden = !list.length;
-  $("sell").innerHTML = list.map(({s, x, p}) => `<div class="card">
+  $("sell").innerHTML = list.map(({s, x, p, stops}) => `<div class="card">
     <button class="row" data-sellsym="${esc(s)}" aria-expanded="${sellOpen === s}">
-      <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(s)} · ${p.list.length} trade${p.list.length > 1 ? "s" : ""} · RSI ${x.rsi}</span></span>
+      <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(s)} · ${stops.length ? "Stop-loss triggered" : `${p.list.length} trade${p.list.length > 1 ? "s" : ""} · RSI ${x.rsi}`}</span></span>
       <span class="num">${gain(x, x.close * p.qty, p.cost)}</span></button>
-    ${sellOpen !== s ? "" : [...p.list].sort((a, b) => a.date.localeCompare(b.date)).map(t => {
+    ${sellOpen !== s ? "" : [...(stops.length ? stops : p.list)].sort((a, b) => a.date.localeCompare(b.date)).map(t => {
       const pct = (x.close / t.price - 1) * 100, days = daysHeld(t.date);
       return `<div class="trade"><div class="line"><b class="${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% in ${days} day${days === 1 ? "" : "s"}</b><b class="${pct >= 0 ? "up" : "down"}">${signed(x, (x.close - t.price) * t.qty)}</b></div>
-        <div class="muted">${day(t.date)} · ${+t.qty.toFixed(4)} × ${price(x, t.price)} · now ${price(x, x.close)}</div>
-        ${pct > 0 ? `<button class="btn" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Book profit</button>` : ""}</div>`;
+        <div class="muted">${day(t.date)} · ${+t.qty.toFixed(4)} × ${price(x, t.price)} · now ${price(x, x.close)}${t.stop_price ? ` · stop ${price(x, t.stop_price)}` : ""}</div>
+        ${stopTriggered(t, x) ? `<button class="btn loss" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Sell at stop-loss</button>` :
+          pct > 0 ? `<button class="btn" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Book profit</button>` : ""}</div>`;
     }).join("") + chartLink(s, "link")}</div>`).join("") ||
-    `<div class="empty">Nothing to sell right now.<br>A stock shows here when you hold it, it is costly and you are in profit.</div>`;
+    `<div class="empty">Nothing to sell right now.<br>A stock shows here when a stop-loss is triggered or it is costly and in profit.</div>`;
 }
 
 const FULL_LOSS = 20;   // a loss of this % or more gets the top action score
@@ -492,7 +510,7 @@ function renderTrades() {
       <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg ${price(kind, p.avg)}${x ? ` · LTP ${price(x, x.close)} (${day(x.d)})` : ""}</div>
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
-        <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
+        <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, t.stop_price)}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
       ${x && (p.list.length === 1 || x.close > p.avg) ? sellButton(s, x.close - p.avg) : ""}
       <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div></div>`;
   });
@@ -714,6 +732,7 @@ function showPage(page) {
   scrollTo(0, 0);
 }
 function openSettings() { renderConditions(); sheet(true); showTelegram(); }
+function openAlerts() { sheet(true, "alertsSheet"); showTelegram(); }
 
 let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
 function setMode(mode) {
@@ -729,8 +748,17 @@ function openTrade(s) {
   const x = bySym.get(s);
   $("tAmt").value = "";
   $("amtNote").textContent = x ? `Saved with today's date, assuming you bought at ${price(x, x.close)} (price of ${day(x.d)}). Quantity and P&L are estimates.` : "No price available for this stock, so use price and quantity.";
+  $("stopFields").hidden = x?.k !== "stock";
+  $("stopType").value = "percent"; $("stopValue").value = "";
+  updateStopNote();
   setMode("qty");
   sheet(true, "tradeSheet");
+}
+function updateStopNote() {
+  const isPercent = $("stopType").value === "percent";
+  $("stopValue").placeholder = isPercent ? "Enter percentage" : "Enter stop price";
+  $("stopNote").textContent = isPercent ? "Required for stocks. The stop price is calculated from this trade's buy price." :
+    "Required for stocks. Enter a price below this trade's buy price.";
 }
 function saveTrade() {
   let p, q, date, extra = {};
@@ -745,6 +773,14 @@ function saveTrade() {
     if (!(p > 0) || !(q > 0)) return toast("Enter a price and quantity above zero");
     if (!date || date > today()) return toast("Choose a buy date up to today");
   }
+  if (bySym.get(tradeSymbol)?.k === "stock") {
+    const type = $("stopType").value, value = Number($("stopValue").value);
+    if (!(value > 0)) return toast("Enter a stop-loss percentage or price above zero");
+    const stopPrice = type === "percent" ? p * (1 - value / 100) : value;
+    if (type === "percent" && value >= 100) return toast("Stop-loss percentage must be below 100%");
+    if (!(stopPrice > 0) || stopPrice >= p) return toast("Stop-loss price must be below the buy price");
+    extra = {...extra, stop_price: stopPrice, stop_type: type, stop_value: value};
+  }
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now(), ...extra});
   keepTrades();
   changed();
@@ -757,6 +793,9 @@ function setSellMode(mode) {
   sellMode = mode;
   document.querySelectorAll("[data-smode]").forEach(t => { t.classList.toggle("on", t.dataset.smode === mode); t.setAttribute("aria-pressed", t.dataset.smode === mode); });
   $("sByQty").hidden = mode !== "qty"; $("sByAmt").hidden = mode !== "amt";
+}
+function stopTriggered(trade, x) {
+  return Number.isFinite(trade.stop_price) && trade.stop_price > 0 && x.close <= trade.stop_price;
 }
 // lotId: sell from that one buy only; without it, the oldest buys are sold first.
 function openSell(s, lotId) {
@@ -798,6 +837,7 @@ document.addEventListener("click", e => {
   if (b.dataset.cat) etfCat = b.dataset.cat;
   if (b.dataset.mode) setMode(b.dataset.mode);
   if (b.dataset.page) { drawer(false); showPage(b.dataset.page); }
+  if (b.dataset.action === "alerts") { drawer(false); openAlerts(); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
   if (b.dataset.sell) openSell(b.dataset.sell, b.dataset.lot);
@@ -830,14 +870,17 @@ document.addEventListener("click", e => {
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
-  if (b.id === "bell") openSettings();
+  if (b.id === "settings") openSettings();
+  if (b.id === "alerts") openAlerts();
   if (b.id === "done") sheet(false);
+  if (b.id === "alertsDone") sheet(false);
   if (b.id === "tgSave") saveTelegram();
   renderEtfs();
 });
 $("q").addEventListener("input", search);
 $("etfq").addEventListener("input", renderEtfs);
 $("goodq").addEventListener("input", renderGood);
+$("stopType").addEventListener("change", updateStopNote);
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
