@@ -1,12 +1,14 @@
 """Fetch NSE daily prices from free sources and compute indicators.
 Writes data.json (and weekly.json with --weekly). Never invents values:
 a stock with missing data is left out, and a mostly failed download aborts."""
-import csv, io, json, math, sys, time, urllib.request
+import csv, io, json, logging, math, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yfinance as yf
+
+logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 
 from screen import screen
 
@@ -82,11 +84,18 @@ MID150BEES MOMOMENTUM SILVERETF ITBEES:I MOMENTUM HNGSNGBEES
 MASPTOP50 HDFCMID150 PHARMABEES:P MAFANG""".split()
 CATEGORY = {"B": "Banking", "I": "IT", "P": "Pharma", "M": "Broad Market", "": "Other"}
 
+DELISTED_ETFS = {
+    "AXISGOLD", "AXISHCETF", "AXISBNKETF", "AXISILVER", "GOLDSHARE",
+    "SILVERETF", "UTIBANKETF", "UTINIFTETF", "UTINEXT50",
+}
+
 
 def sheet_rows():
     new_name = {old: new for new, old in RENAMED.items()}
     for entry in SHEET:
         symbol, _, code = entry.partition(":")
+        if symbol in DELISTED_ETFS:
+            continue
         yield symbol, new_name.get(symbol, symbol), CATEGORY[code]
 
 
@@ -137,6 +146,8 @@ def get_symbols():
         out.update(found)
     if not any(v[1] == "stock" for v in out.values()):
         sys.exit("No symbol list available. Run the workflow again later.")
+    for symbol in DELISTED_ETFS:
+        out.pop(symbol, None)
     with open("symbols.csv", "w", newline="", encoding="utf-8") as f:
         csv.writer(f).writerows((s, *v) for s, v in sorted(out.items()))
     for s, name in KNOWN_ETFS.items():
@@ -169,25 +180,42 @@ def join_renamed(frames):
             frames[new] = pd.concat([before, after])
 
 
+def downloaded_frame(raw, yahoo_symbol):
+    """Extract one ticker from a batched yfinance DataFrame."""
+    if raw is None or getattr(raw, "empty", True):
+        return None
+    try:
+        if isinstance(raw.columns, pd.MultiIndex):
+            if yahoo_symbol not in raw.columns.get_level_values(0):
+                return None
+            df = raw[yahoo_symbol]
+        else:
+            df = raw
+        df = df.dropna(subset=["Close"])
+        return df if len(df) else None
+    except (KeyError, TypeError, AttributeError):
+        return None
+
+
 def download(symbols):
     frames = {}
-    for attempt in range(3):
+    # One retry is enough for transient failures. Missing symbols are not retried
+    # in every later pass, which previously multiplied API calls and log noise.
+    for attempt in range(2):
         missing = [s for s in symbols if s not in frames]
         if not missing:
             break
-        for i in range(0, len(missing), 100):
-            chunk = missing[i:i + 100]
+        for i in range(0, len(missing), 200):
+            chunk = missing[i:i + 200]
             try:
                 raw = yf.download([ticker(s) for s in chunk], period="1y", interval="1d",
                                   auto_adjust=False, group_by="ticker", threads=True, progress=False)
                 for s in chunk:
-                    if ticker(s) in raw.columns.get_level_values(0):
-                        df = raw[ticker(s)].dropna(subset=["Close"])
-                        if len(df):
-                            frames[s] = df
+                    df = downloaded_frame(raw, ticker(s))
+                    if df is not None:
+                        frames[s] = df
             except Exception as e:
-                print("chunk failed:", e)
-            time.sleep(1)
+                print("download chunk failed:", str(e).splitlines()[0])
         print(f"pass {attempt + 1}: {len(frames)}/{len(symbols)}")
     return frames
 
@@ -196,21 +224,19 @@ def all_time_highs(symbols):
     """Highest price in each share's whole Yahoo history (monthly bars keep the download small).
     A share that cannot be fetched gets no figure, so it is never shown as a breakout."""
     peaks = {}
-    for attempt in range(2):
-        missing = [s for s in symbols if s not in peaks]
-        for i in range(0, len(missing), 100):
-            chunk = missing[i:i + 100]
-            try:
-                raw = yf.download([ticker(s) for s in chunk], period="max", interval="1mo",
-                                  auto_adjust=False, group_by="ticker", threads=True, progress=False)
-                for s in chunk:
-                    if ticker(s) in raw.columns.get_level_values(0):
-                        peak = float(raw[ticker(s)]["High"].max())
-                        if math.isfinite(peak):
-                            peaks[s] = peak
-            except Exception as e:
-                print("high chunk failed:", e)
-            time.sleep(1)
+    for i in range(0, len(symbols), 200):
+        chunk = symbols[i:i + 200]
+        try:
+            raw = yf.download([ticker(s) for s in chunk], period="max", interval="1mo",
+                              auto_adjust=False, group_by="ticker", threads=True, progress=False)
+            for s in chunk:
+                df = downloaded_frame(raw, ticker(s))
+                if df is not None and "High" in df:
+                    peak = float(df["High"].max())
+                    if math.isfinite(peak):
+                        peaks[s] = peak
+        except Exception as e:
+            print("all-time-high chunk failed:", str(e).splitlines()[0])
     print(f"all-time highs: {len(peaks)}/{len(symbols)}")
     return peaks
 

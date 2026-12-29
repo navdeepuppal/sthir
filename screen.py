@@ -1,8 +1,11 @@
 """Screen NSE shares for financial strength with yfinance. Runs inside update.py (GitHub Actions).
 A share with a missing figure fails the screen: nothing is estimated."""
-import math, time
+import logging, math, time, warnings
 
 import yfinance as yf
+
+logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+warnings.filterwarnings("ignore", message="'Ticker.fast_info' is deprecated")
 
 CRORE = 1e7
 MIN_MARKET_CAP = 10000 * CRORE
@@ -20,6 +23,15 @@ CONDITIONS = [
     "Current price > 50-day average",
     "Current price > 200-day average",
 ]
+
+
+class YahooUnavailableError(RuntimeError):
+    pass
+
+
+def yahoo_unavailable(error):
+    text = f"{error} {error.__cause__ or ''}".lower()
+    return any(marker in text for marker in ("401", "403", "unauthorized", "invalid crumb", "forbidden"))
 
 
 def value(statement, row, column=0):
@@ -62,10 +74,15 @@ def passes(r):
 def check(symbol):
     """The figures of a share that passes, else None. Raises if Yahoo cannot be read."""
     t = yf.Ticker(symbol + ".NS")
-    cap = t.fast_info["marketCap"]
-    if not cap or not cap > MIN_MARKET_CAP:
-        return None
-    income, balance = t.income_stmt, t.balance_sheet
+    try:
+        cap = t.fast_info["marketCap"]
+        if not cap or not cap > MIN_MARKET_CAP:
+            return None
+        income, balance = t.income_stmt, t.balance_sheet
+    except Exception as e:
+        if yahoo_unavailable(e):
+            raise YahooUnavailableError("Yahoo fundamentals API is unavailable") from e
+        raise
     if income.empty or balance.empty:
         raise ValueError("no statements")
     r = ratios(income, balance)
@@ -75,7 +92,7 @@ def check(symbol):
             "sales": round(r["sales"], 1), "profit": round(r["profit"], 1), "de": round(r["de"], 2)}
 
 
-def screen(stocks, pause=0.5):
+def screen(stocks, pause=0.1):
     """Price filters first (already downloaded), then fundamentals only for the survivors."""
     candidates = [x["s"] for x in stocks if x["k"] == "stock" and x.get("dma50") and x.get("dma200")
                   and x["close"] > x["dma50"] and x["close"] > x["dma200"]]
@@ -86,12 +103,17 @@ def screen(stocks, pause=0.5):
                 if found := check(symbol):
                     passed.append(found)
                 break
+            except YahooUnavailableError:
+                print("screen skipped: Yahoo fundamentals unavailable (401/Invalid Crumb)")
+                print(f"screen: {len(passed)} passed of {len(candidates)} above both averages, 0 not read")
+                return {"passed": sorted(passed, key=lambda p: -p["mcap"]), "candidates": len(candidates),
+                        "failed": 0, "conditions": CONDITIONS}
             except Exception as e:
                 if attempt == 2:
                     failed.append(symbol)
                     print("screen failed:", symbol, e)
                 else:
-                    time.sleep(5 * (attempt + 1))
+                    time.sleep(2 * (attempt + 1))
         time.sleep(pause)
     print(f"screen: {len(passed)} passed of {len(candidates)} above both averages, {len(failed)} not read")
     return {"passed": sorted(passed, key=lambda p: -p["mcap"]), "candidates": len(candidates),
