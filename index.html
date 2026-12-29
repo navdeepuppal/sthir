@@ -158,9 +158,19 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
-  <label for="tPrice">Buy price</label><input id="tPrice" type="number" inputmode="decimal" step="any" min="0">
-  <label for="tQty">Quantity bought</label><input id="tQty" type="number" inputmode="decimal" step="any" min="0">
-  <label for="tDate">Buy date</label><input id="tDate" type="date">
+  <div class="tabs">
+    <button class="tab on" data-mode="qty" aria-pressed="true">Price &amp; quantity</button>
+    <button class="tab" data-mode="amt" aria-pressed="false">Amount invested</button>
+  </div>
+  <div id="byQty">
+    <label for="tPrice">Buy price</label><input id="tPrice" type="number" inputmode="decimal" step="any" min="0">
+    <label for="tQty">Quantity bought</label><input id="tQty" type="number" inputmode="decimal" step="any" min="0">
+    <label for="tDate">Buy date</label><input id="tDate" type="date">
+  </div>
+  <div id="byAmt" hidden>
+    <label for="tAmt">Amount invested</label><input id="tAmt" type="number" inputmode="decimal" step="any" min="0">
+    <p class="muted" id="amtNote"></p>
+  </div>
   <button class="btn" id="tradeSave">Save trade</button>
 </div>
 <div class="sheet" id="sellSheet" role="dialog" aria-modal="true" aria-label="Book profits">
@@ -297,7 +307,7 @@ function renderTrades() {
     return `<div class="card"><div class="line"><b>${esc(s)}</b><b>${x ? gain(x, x.close * p.qty, p.cost) : "No price"}</b></div>
       <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg ${price(kind, p.avg)}${x ? ` · LTP ${price(x, x.close)} (${day(x.d)})` : ""}</div>
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
-      ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.qty} × ${price(kind, t.price)}</span>
+      ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
         <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}</div>`).join("")}
       ${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}</div>`;
   });
@@ -635,19 +645,37 @@ function showPage(page) {
 }
 function openSettings() { sheet(true); }
 
-let tradeSymbol = "", sellSymbol = "";
+let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
+function setMode(mode) {
+  tradeMode = mode;
+  document.querySelectorAll("[data-mode]").forEach(t => { t.classList.toggle("on", t.dataset.mode === mode); t.setAttribute("aria-pressed", t.dataset.mode === mode); });
+  $("byQty").hidden = mode !== "qty"; $("byAmt").hidden = mode !== "amt";
+}
 const today = () => new Date().toLocaleDateString("en-CA");
 function openTrade(s) {
   tradeSymbol = s;
   $("tradeTitle").textContent = "Buy " + s;
   $("tPrice").value = bySym.get(s)?.close ?? ""; $("tQty").value = ""; $("tDate").value = $("tDate").max = today();
+  const x = bySym.get(s);
+  $("tAmt").value = "";
+  $("amtNote").textContent = x ? `Saved with today's date, assuming you bought at ${price(x, x.close)} (price of ${day(x.d)}). Quantity and P&L are estimates.` : "No price available for this stock, so use price and quantity.";
+  setMode("qty");
   sheet(true, "tradeSheet");
 }
 function saveTrade() {
-  const p = Number($("tPrice").value), q = Number($("tQty").value), date = $("tDate").value;
-  if (!(p > 0) || !(q > 0)) return toast("Enter a price and quantity above zero");
-  if (!date || date > today()) return toast("Choose a buy date up to today");
-  trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now()});
+  let p, q, date, extra = {};
+  if (tradeMode === "amt") {   // price and quantity are not asked: use the latest price
+    const amount = Number($("tAmt").value);
+    if (!(amount > 0)) return toast("Enter an amount above zero");
+    p = bySym.get(tradeSymbol)?.close;
+    if (!(p > 0)) return toast("No price available. Use price and quantity.");
+    q = amount / p; date = today(); extra = {est: true};
+  } else {
+    p = Number($("tPrice").value); q = Number($("tQty").value); date = $("tDate").value;
+    if (!(p > 0) || !(q > 0)) return toast("Enter a price and quantity above zero");
+    if (!date || date > today()) return toast("Choose a buy date up to today");
+  }
+  trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now(), ...extra});
   keepTrades();
   markSyncChanged();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
@@ -690,6 +718,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const {add, remove, open: op, filter: f, tab} = b.dataset;
   if (tab) showPage(tab);
+  if (b.dataset.mode) setMode(b.dataset.mode);
   if (b.dataset.page) { drawer(false); if (b.dataset.page === "settings") openSettings(); else showPage(b.dataset.page); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
