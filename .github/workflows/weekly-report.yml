@@ -8,15 +8,24 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: telegram-alerts
+  cancel-in-progress: false
+
 jobs:
   send:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: Download latest market data
         run: curl --fail-with-body --silent --show-error https://navdeepuppal.github.io/watchlist_desk/data.json -o data.json
+      - name: Send stop-loss alerts
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python send_stop_loss_alerts.py
       - name: Send Telegram report
+        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule'
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python send_weekly_report.py
