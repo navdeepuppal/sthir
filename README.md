@@ -22,6 +22,17 @@ A simple GitHub Pages app for market ratings, a watchlist, trades, and Telegram 
 
 **Menu > ETF List** reads a 100-ETF Google Sheet live and adds this app's rating. Gaps are filled from app data (*). If the sheet cannot be read, the app shows its own figures.
 
+## Phone + PIN login (no tokens on your devices)
+
+One-time setup:
+1. Open [script.google.com](https://script.google.com), tap **New project**, replace the code with `sync-server.gs` and save.
+2. **Deploy → New deployment → Web app**. *Execute as*: **Me**. *Who has access*: **Anyone**. Deploy and allow access.
+3. Copy the web app URL (ends in `/exec`) into `SYNC_URL` in `index.html`.
+4. Log in first on the device that already has your list, so it is uploaded. Set your PIN.
+
+Five wrong PINs lock a number, for longer each time. Data is stored in your Google Drive.
+For the weekly Telegram report, add the Actions secrets `SYNC_URL`, `SYNC_PHONE` (with +91) and `SYNC_PIN`.
+
 ## Updating market data
 
 The GitHub Actions workflow updates prices hourly on weekdays and publishes the Pages site. GitHub may start scheduled jobs late. If a run fails, open the repository's Actions tab and inspect the failed step.
