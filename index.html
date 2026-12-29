@@ -105,10 +105,11 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 .card .row{padding:0}
 .actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .actions .chart{margin-left:auto;text-decoration:none;padding:8px 0}
-.etf{padding:12px 0;border-bottom:1px solid #2c2c2e}
-.etf .top{display:flex;align-items:center;gap:12px}
-.etf dl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
-.etf dt{color:#98989f;font-size:11px}.etf dd{margin:0}
+.etf{padding:14px 14px 4px;margin:10px 0;background:#141416;border-radius:14px}
+.etf .top{display:flex;align-items:flex-start;gap:10px}
+.etf dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:12px 0 4px;font-size:14px;font-variant-numeric:tabular-nums}
+.etf dl.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.etf dt{color:#98989f;font-size:12px}.etf dd{margin:0}
 .etf .badge .dot{width:26px;height:26px}
 /* phone behaviour: swipes scroll the page, rows don't shrink under the finger, 44px touch targets */
 .row:active,.hit:active{transform:none;opacity:1;background:#ffffff0d}
@@ -126,10 +127,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .card .row{flex-direction:column;align-items:stretch;gap:4px;min-height:44px}
 .card .row .name{white-space:normal}
 .card .row .num{text-align:left}
-.etf>.link{text-decoration:none;justify-content:flex-end;width:100%}
-.etf .top .link{flex:none}
 .num{flex:none}
-@media (max-width:340px){#chips{grid-template-columns:repeat(2,1fr)}h1{font-size:28px}}
+.grow .name{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.grow .tag{margin-right:4px}
+.badge{width:44px}
+.row,.hit{gap:10px}
+.up,.down{white-space:nowrap}
+.actions>*{white-space:nowrap}
+.etf .num .name{font-size:15px}
+@media (max-width:340px){.etf .grow .name{font-size:14px}.etf .top{gap:8px}#chips{grid-template-columns:repeat(2,1fr)}h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -262,6 +268,13 @@ function save() {
   keep(); keepMarks(); changed();
 }
 
+function migrate() {   // carry saved symbols across NSE renames
+  const to = new Map((data?.sheet || []).filter(([old, now]) => old !== now && bySym.has(now)).map(([old, now]) => [old, now]));
+  let moved = false;
+  if (watch.some(s => to.has(s))) { watch = [...new Set(watch.map(s => to.get(s) || s))]; moved = true; save(); }
+  if (trades.some(t => to.has(t.s))) { trades = trades.map(t => to.has(t.s) ? {...t, s: to.get(t.s), u: Date.now()} : t); keepTrades(); if (!moved) changed(); }
+}
+
 async function getJson(url) {
   try { const r = await fetch(url, {cache:"no-store"}); return r.ok ? await r.json() : null; } catch { return null; }
 }
@@ -280,7 +293,7 @@ async function load() {
     $("warn").textContent = "This data is more than 10 days old. Check that the update workflow is still running.";
     $("warn").hidden = age <= 10;
   }
-  renderList(); search(); renderTrades(); renderEtfs();
+  migrate(); renderList(); search(); renderTrades(); renderEtfs();
 }
 
 function tag(x) {
@@ -328,7 +341,7 @@ const TV = {NIFTY50:"NSE:NIFTY", SENSEX:"BSE:SENSEX", NIFTYBANK:"NSE:BANKNIFTY",
   DOWJONES:"DJ:DJI", RUSSELL2000:"TVC:RUT"};
 const chartLink = (s, cls = "btn soft") => {
   const symbol = TV[s] || (bySym.get(s)?.k === "us" ? s : "NSE:" + s.replace(/[&-]/g, "_"));
-  return `<a class="${cls}" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}" target="_blank" rel="noopener">Show chart on TradingView</a>`;
+  return `<a class="${cls}" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}" target="_blank" rel="noopener">View chart</a>`;
 };
 
 function signals(x) {
@@ -412,12 +425,12 @@ function renderGood() {
   const item = (s, figures) => {
     const x = bySym.get(s);
     return `<div class="etf"><div class="top">
-      <span class="grow"><span class="name">${esc(x?.n || s)}</span><span class="muted">${esc(s)}${x ? "" : " · no data right now"}</span>${x ? signalTags(signals(x)) : ""}</span>
-      <span class="num"><span class="name">${x ? price(x, x.close) : ""}</span></span>
-      ${watch.includes(s) ? `<button class="link red" data-remove="${esc(s)}">Remove</button>` : `<button class="link" data-add="${esc(s)}">Add</button>`}</div>
-      ${figures}${chartLink(s, "link")}</div>`;
+      <span class="grow"><span class="name">${esc(x?.n || s)}</span><span class="muted">${esc(s)}${x ? "" : " · no data right now"}</span></span>
+      <span class="num"><span class="name">${x ? price(x, x.close) : ""}</span>${x ? `<span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span>` : ""}</span></div>
+      ${x && signals(x).length ? `<div>${signalTags(signals(x))}</div>` : ""}${figures}
+      <div class="actions">${watch.includes(s) ? `<button class="link red" data-remove="${esc(s)}">Remove</button>` : `<button class="link" data-add="${esc(s)}">＋ Add to watchlist</button>`}${chartLink(s, "link chart")}</div></div>`;
   };
-  const dl = p => `<dl><div><dt>M.cap ₹ Cr</dt><dd>${p.mcap.toLocaleString("en-IN")}</dd></div><div><dt>ROCE</dt><dd>${p.roce}%</dd></div>
+  const dl = p => `<dl class="three"><div><dt>M.cap ₹ Cr</dt><dd>${p.mcap.toLocaleString("en-IN")}</dd></div><div><dt>ROCE</dt><dd>${p.roce}%</dd></div>
     <div><dt>Sales 3Y</dt><dd>${p.sales}%</dd></div><div><dt>Profit 3Y</dt><dd>${p.profit}%</dd></div><div><dt>Debt/equity</dt><dd>${p.de}</dd></div></dl>`;
   const passed = (found?.passed || []).filter(p => match(p.s));
   const dropped = found ? watch.filter(s => bySym.get(s)?.k === "stock" && !GOOD.includes(s) && match(s)) : [];
@@ -556,16 +569,16 @@ function renderEtfs() {
     .sort((a, b) => (by(a) ?? Infinity) - (by(b) ?? Infinity) || a.i - b.i);
   const star = (r, k) => r.filled[k] ? "*" : "";
   const pct = (r, k) => r[k] == null ? "N/A" : `<span class="${r[k] >= 0 ? "up" : "down"}">${r[k] >= 0 ? "+" : ""}${r[k].toFixed(2)}%</span>${star(r, k)}`;
-  const big = v => v == null ? "N/A" : v >= 1e7 ? (v / 1e7).toFixed(2) + " Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + " L" : Math.round(v).toLocaleString("en-IN");
+  const big = v => v == null ? "N/A" : v >= 1e7 ? (v / 1e7).toLocaleString("en-IN", {maximumFractionDigits: v >= 1e9 ? 0 : 2}) + " Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + " L" : Math.round(v).toLocaleString("en-IN");
   $("etfInfo").textContent = `${list.length} ETFs · ` + (sheetLive ? `read from your Google Sheet at ${sheetAt}. * = gap filled from app data.` :
     "the Google Sheet could not be read, so these are the app's own end-of-day figures.");
   $("etfRows").innerHTML = list.map(r => `<div class="etf"><div class="top">
       ${r.x ? badge(r.x.status) : `<span class="badge muted">No rating</span>`}
-      <span class="grow"><span class="name">${esc(r.sheet)}</span><span class="muted">${esc(r.cat)}${r.s !== r.sheet ? " · now " + esc(r.s) : ""}${r.x ? " · RSI " + r.x.rsi : ""}</span></span>
-      <span class="num"><span class="name">${r.price == null ? "N/A" : inr(r.price) + star(r, "price")}</span></span>
-      ${r.x ? (watch.includes(r.s) ? `<span class="muted">Added</span>` : `<button class="link" data-add="${esc(r.s)}">Add</button>`) : ""}</div>
+      <span class="grow"><span class="name">${esc(r.sheet)}</span><span class="muted">${esc(r.x?.n && r.x.n !== r.sheet ? r.x.n : r.cat)}</span></span>
+      <span class="num"><span class="name">${r.price == null ? "N/A" : inr(r.price) + star(r, "price")}</span><span class="muted">${r.x ? "RSI " + r.x.rsi : ""}</span></span></div>
       <dl><div><dt>1 day</dt><dd>${pct(r, "d1")}</dd></div><div><dt>30 days</dt><dd>${pct(r, "d30")}</dd></div>
-      <div><dt>Volume</dt><dd>${big(r.vol)}${star(r, "vol")}</dd></div><div><dt>Traded ₹</dt><dd>${big(r.val)}${star(r, "val")}</dd></div></dl>${chartLink(r.s, "link")}</div>`).join("")
+      <div><dt>Volume</dt><dd>${big(r.vol)}${star(r, "vol")}</dd></div><div><dt>Traded ₹</dt><dd>${big(r.val)}${star(r, "val")}</dd></div></dl>
+      <div class="actions">${!r.x ? "" : watch.includes(r.s) ? `<span class="muted">✓ In watchlist</span>` : `<button class="link" data-add="${esc(r.s)}">＋ Add to watchlist</button>`}${chartLink(r.s, "link chart")}</div></div>`).join("")
     || `<div class="empty">No ETFs to show.</div>`;
 }
 
@@ -623,7 +636,7 @@ async function doSync() {
   Object.entries(remote.marks).forEach(([s, v]) => { if (!marks[s] || v[1] >= marks[s][1]) marks[s] = v; });
   watch = [...watch.filter(s => marks[s]?.[0]), ...Object.keys(marks).filter(s => marks[s][0] && !watch.includes(s))];
   trades = mergeTrades(trades, remote.trades);
-  keep(); keepMarks(); keepTrades(); renderList(); search(); renderTrades(); renderEtfs();
+  keep(); keepMarks(); keepTrades(); migrate(); renderList(); search(); renderTrades(); renderEtfs();
 }
 function syncNow() {   // one request at a time
   queue = queue.then(doSync).then(() => { syncFailed = false; }, () => {
