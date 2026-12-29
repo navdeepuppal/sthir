@@ -1,13 +1,16 @@
 """Screen NSE shares for financial strength with yfinance. Runs inside update.py (GitHub Actions).
 A share with a missing figure fails the screen: nothing is estimated."""
-import logging, math, threading, time, warnings
+import json, logging, math, threading, time, warnings
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 
 import yfinance as yf
 
 logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 warnings.filterwarnings("ignore", message="'Ticker.fast_info' is deprecated")
 
+CACHE = "screen_cache.json"   # kept between workflow runs by actions/cache
+CACHE_DAYS = 14               # company statements are yearly, so they need not be read every run
 CRORE = 1e7
 MIN_MARKET_CAP = 10000 * CRORE
 MIN_ROCE = 15            # %
@@ -93,19 +96,36 @@ def check(symbol):
             "sales": round(r["sales"], 1), "profit": round(r["profit"], 1), "de": round(r["de"], 2)}
 
 
-def screen(stocks, pause=0.1, workers=5):
+def load_cache(path, today):
+    """{symbol: [date checked, result]}, without entries that are too old."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            saved = json.load(f)
+        oldest = (today - timedelta(days=CACHE_DAYS)).isoformat()
+        return {s: v for s, v in saved.items() if v[0] > oldest}
+    except (OSError, ValueError, TypeError, AttributeError, IndexError, KeyError):
+        return {}
+
+
+def screen(stocks, pause=0.1, workers=5, cache_path=CACHE):
     """Price filters first (already downloaded), then fundamentals only for the survivors.
     Each share is a few separate Yahoo requests, so a few shares are read at a time."""
     candidates = [x["s"] for x in stocks if x["k"] == "stock" and x.get("dma50") and x.get("dma200")
                   and x["close"] > x["dma50"] and x["close"] > x["dma200"]]
     unavailable = threading.Event()   # Yahoo refused: stop asking
+    today = date.today()
+    cache = load_cache(cache_path, today) if cache_path else {}
+    saved = sum(symbol in cache for symbol in candidates)
 
     def read(symbol):
+        if symbol in cache:
+            return symbol, cache[symbol][1], None
         for attempt in range(3):
             if unavailable.is_set():
                 break
             try:
                 found = check(symbol)
+                cache[symbol] = [today.isoformat(), found]   # failures are not saved
                 time.sleep(pause)
                 return symbol, found, None
             except YahooUnavailableError:
@@ -118,6 +138,10 @@ def screen(stocks, pause=0.1, workers=5):
 
     with ThreadPoolExecutor(workers) as pool:
         results = list(pool.map(read, candidates))
+    if cache_path:
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(cache, f)
+    print(f"screen: {saved} of {len(candidates)} taken from the last {CACHE_DAYS} days")
     passed = [found for _, found, _ in results if found]
     failed = [(symbol, e) for symbol, _, e in results if e is not None]
     for symbol, e in failed:

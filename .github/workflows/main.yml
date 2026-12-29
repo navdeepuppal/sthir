@@ -23,12 +23,42 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      # The last run's prices and company figures
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data.json
+            screen_cache.json
+          key: market-${{ github.run_id }}
+          restore-keys: market-
+      # A push that only changes the page is published with the last prices, in seconds
+      - id: plan
+        run: |
+          fetch=true
+          if [ "${{ github.event_name }}" = push ] && [ -f data.json ]; then
+            changed=$(git diff --name-only HEAD^ HEAD)
+            echo "$changed" | grep -qvE '^(index\.html|icon\.png|README\.md)$' || fetch=false
+          fi
+          echo "fetch=$fetch" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v6
+        if: steps.plan.outputs.fetch == 'true'
         with:
           python-version: "3.12"
-      - run: pip install --upgrade yfinance pandas
-      - run: python update.py
+      - if: steps.plan.outputs.fetch == 'true'
+        run: pip install --upgrade yfinance pandas
+      - if: steps.plan.outputs.fetch == 'true'
+        run: python -u update.py
+      - uses: actions/cache/save@v4
+        if: steps.plan.outputs.fetch == 'true'
+        with:
+          path: |
+            data.json
+            screen_cache.json
+          key: market-${{ github.run_id }}
       - name: Save symbol list and alert status
+        if: steps.plan.outputs.fetch == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
