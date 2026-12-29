@@ -14,18 +14,17 @@ refreshes prices and sends the report.
 
 ## Using the app
 
-- **Dashboard > Stocks** shows stocks added from **Good Stocks** that are cheap, at a swing low (close within 3% of
+- **Watchlist > Stocks** shows stocks added from **Good Stocks** that are cheap, at a swing low (close within 3% of
   the lowest low of 20 sessions) or breaking out (close within 2% of the all-time high).
-- **Dashboard > ETF** is the ETF watchlist, rated cheap, fair or costly. Tap one for details or to add a trade.
-- **Dashboard > Sell Opportunity** lists held symbols that are costly and in profit; tap one to see each
+- **Watchlist > ETF** is the ETF watchlist, rated cheap, fair or costly. Tap one for details or to add a trade.
+- **Watchlist > Sell Opportunity** lists held symbols that are costly and in profit; tap one to see each
   trade's gain and days held, and book profit. It also lists a stock when a saved stop-loss is triggered.
 - When adding a stock trade, enter a per-trade stop-loss as a percentage below the buy price or as a stop price. A
   triggered stop-loss appears under Sell Opportunity; Telegram alerts are checked after each successful
   market-data update. The app does not place trades automatically.
-- The dashboard notification button and **Menu > Telegram alerts** open Telegram setup. The settings button
-  shows the financial-strength screening conditions.
-- **Menu > Financially Strong Stocks** lists shares passing the screen in `screen.py` (conditions are under the
-  settings icon). It runs with each data update; a share with a missing figure fails.
+- The Watchlist notification button opens Telegram setup.
+- **Menu > Financially Strong Stocks** lists shares passing the screen in `screen.py`. Its screening conditions
+  are shown at the bottom of the page. It runs with each data update; a share with a missing figure fails.
 - **Portfolio** shows profit and loss with **Book profit** or **Book loss**, ordered by action score (0-100):
   the rating score when in profit; when in loss, the size of the loss (20% or more = 100).
 - The weekly report (Sunday about 9 AM IST) lists the "Cheap now" stocks. To send it at once:

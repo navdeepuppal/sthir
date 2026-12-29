@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>NSE Watchlist</title>
+<title>Watchlist</title>
 <style>
 html{color-scheme:dark;background:#000}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -75,6 +75,10 @@ h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#989
 .card{background:#1c1c1e;border-radius:14px;padding:12px 14px;margin:12px 0}
 .card .line{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums}
 .card .trade{border-top:1px solid #2c2c2e;margin-top:8px;padding-top:8px;font-size:14px}
+.portfolio-summary{width:100%;border:0;background:none;text-align:left;padding:0}
+.portfolio-summary .line{font-size:16px}
+.portfolio-summary .muted{margin-top:4px}
+.portfolio-expand{border-top:1px solid #2c2c2e;margin-top:10px;padding-top:10px}
 .sheet label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 .sheet h3{font-size:15px;margin:20px 0 4px}
 .sheet p{margin:4px 0;font-size:14px}
@@ -120,6 +124,8 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 .chip,.tab,.link{min-height:44px}
 a.link{display:inline-flex;align-items:center}
 .icon{width:44px;height:44px}
+#goodConditions{font-size:12px;margin-top:24px;padding-bottom:8px}
+#goodConditions ol{margin:6px 0;padding-left:18px}
 .sheet,.drawer{overscroll-behavior:contain;overflow-y:auto}
 .shade{touch-action:none}
 main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -142,9 +148,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <main>
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <h1 id="title">NSE</h1>
-  <button class="icon" id="alerts" aria-label="Telegram alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg></button>
-  <button class="icon" id="settings" aria-label="Screening settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></svg></button>
+  <h1 id="title">Watchlist</h1>
+  <button class="icon" id="alerts" aria-label="Telegram alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
@@ -168,6 +173,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <p class="muted">Add a stock to see it on the Stocks tab when it is cheap, at a swing low or breaking out.</p>
   <div class="muted" id="goodInfo"></div>
   <div id="goodRows"></div>
+  <div class="muted" id="goodConditions"></div>
 </section>
 <section id="etfs" hidden>
   <input id="etfq" type="search" placeholder="Filter ETFs" autocomplete="off" aria-label="Filter ETFs">
@@ -183,12 +189,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </main>
 
 <div class="shade" id="shade"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Screening settings">
-  <header><h2>Screening settings</h2><button class="link" id="done">Done</button></header>
-  <h3>Screening conditions</h3>
-  <div id="conditions"></div>
-  <p class="muted">Telegram alerts are available from the dashboard notification button or menu.</p>
-</div>
 <div class="sheet" id="alertsSheet" role="dialog" aria-modal="true" aria-label="Telegram alerts">
   <header><h2>Telegram alerts</h2><button class="link" id="alertsDone">Done</button></header>
   <div class="state" id="tgState" role="status"></div>
@@ -240,11 +240,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="btn" id="sellSave">Book profits</button>
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
-  <button data-page="stocks" class="on">Dashboard</button>
+  <button data-page="stocks" class="on">Watchlist</button>
   <hr>
   <button data-page="good">Financially Strong Stocks</button>
   <button data-page="etfs">ETF List</button>
-  <button data-action="alerts">Telegram alerts</button>
   <hr>
   <h3 class="group">Portfolio</h3>
   <button data-page="trades">Portfolio</button>
@@ -262,7 +261,7 @@ const RANK = {CHEAP:0, FAIR:1, COSTLY:2};
 const byCheap = (a, b) => RANK[a.status] - RANK[b.status] || a.score - b.score;
 
 let data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, timer;
-let view = "stocks";   // which dashboard list is showing: "stocks" or "etf"
+let view = "stocks";   // which Watchlist list is showing: "stocks" or "etf"
 // Financially strong stocks: screened by screen.py in GitHub Actions.
 let GOOD = [];
 const SIGNALS = {CHEAP: "Cheap", LOW: "Swing low", ATH: "Breakout"};
@@ -454,16 +453,12 @@ function renderGood() {
     `${found.passed.length} stocks pass the screen.${found.failed ? ` ${found.failed} could not be checked.` : ""}`;
   $("goodRows").innerHTML = passed.map(p => item(p.s, dl(p))).join("") +
     (dropped.length ? `<h3 class="group">In your watchlist, not passing now</h3>` + dropped.map(s => item(s, "")).join("") : "");
+  $("goodConditions").innerHTML = found ? `<h3 class="group">Screening conditions</h3><ol>${found.conditions.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
+    <p>All must be met. Checked on prices of ${day(data.market_date)}.</p>` :
+    `<h3 class="group">Screening conditions</h3><p>The conditions appear after the next “Update stock data” run.</p>`;
 }
 
-function renderConditions() {
-  const found = data?.screen;
-  $("conditions").innerHTML = found ? `<ol>${found.conditions.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
-    <p class="muted">All must be met. Checked by GitHub Actions on prices of ${day(data.market_date)}.</p>` :
-    `<p class="muted">The conditions appear after the next “Update stock data” run.</p>`;
-}
-
-let sellOpen = null;
+let sellOpen = null, tradeOpen = null;
 const daysHeld = date => Math.max(0, Math.round((new Date(today()) - new Date(date)) / 864e5));
 function renderSell() {   // held, costly now, and worth more than paid
   const list = [...new Set(liveTrades().map(t => t.s))].map(s => ({s, x: bySym.get(s), p: position(s)}))
@@ -505,14 +500,19 @@ function renderTrades() {
   const cards = bySymbol.map(s => {
     const p = position(s), x = bySym.get(s), kind = x || {k: "stock"};
     if (x) { const c = x.k === "us" ? "us" : "in"; totals[c] ||= {kind, cost: 0, value: 0}; totals[c].cost += p.cost; totals[c].value += x.close * p.qty; }
-    return `<div class="card"><div class="line"><b>${esc(s)}</b><b>${x ? gain(x, x.close * p.qty, p.cost) : "No price"}</b></div>
-      ${actionTag(action(s))}
+    const expanded = tradeOpen === s;
+    return `<div class="card"><button class="portfolio-summary" data-tradeopen="${esc(s)}" aria-expanded="${expanded}">
+      <div class="line"><b>${esc(s)}</b><b>${x ? gain(x, x.close * p.qty, p.cost) : "No price"}</b></div>
       <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg ${price(kind, p.avg)}${x ? ` · LTP ${price(x, x.close)} (${day(x.d)})` : ""}</div>
+    </button>
+    ${expanded ? `<div class="portfolio-expand">
+      ${actionTag(action(s))}
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
         <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, t.stop_price)}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
       ${x && (p.list.length === 1 || x.close > p.avg) ? sellButton(s, x.close - p.avg) : ""}
-      <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div></div>`;
+      <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div>
+    </div>` : ""}</div>`;
   });
   const realized = {};
   sales().forEach(t => {
@@ -727,11 +727,10 @@ function showPage(page) {
   }
   if (page === "good") renderGood();
   if (page === "etfs") loadSheet();
-  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "NSE";
+  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "Watchlist";
   $("title").classList.toggle("long", page === "good");
   scrollTo(0, 0);
 }
-function openSettings() { renderConditions(); sheet(true); showTelegram(); }
 function openAlerts() { sheet(true, "alertsSheet"); showTelegram(); }
 
 let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
@@ -835,9 +834,12 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const {add, remove, open: op, filter: f} = b.dataset;
   if (b.dataset.cat) etfCat = b.dataset.cat;
+  if (b.dataset.tradeopen) {
+    tradeOpen = tradeOpen === b.dataset.tradeopen ? null : b.dataset.tradeopen;
+    renderTrades();
+  }
   if (b.dataset.mode) setMode(b.dataset.mode);
   if (b.dataset.page) { drawer(false); showPage(b.dataset.page); }
-  if (b.dataset.action === "alerts") { drawer(false); openAlerts(); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
   if (b.dataset.sell) openSell(b.dataset.sell, b.dataset.lot);
@@ -870,9 +872,7 @@ document.addEventListener("click", e => {
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
-  if (b.id === "settings") openSettings();
   if (b.id === "alerts") openAlerts();
-  if (b.id === "done") sheet(false);
   if (b.id === "alertsDone") sheet(false);
   if (b.id === "tgSave") saveTelegram();
   renderEtfs();
