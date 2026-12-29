@@ -190,6 +190,29 @@ def download(symbols):
     return frames
 
 
+def all_time_highs(symbols):
+    """Highest price in each share's whole Yahoo history (monthly bars keep the download small).
+    A share that cannot be fetched gets no figure, so it is never shown as a breakout."""
+    peaks = {}
+    for attempt in range(2):
+        missing = [s for s in symbols if s not in peaks]
+        for i in range(0, len(missing), 100):
+            chunk = missing[i:i + 100]
+            try:
+                raw = yf.download([ticker(s) for s in chunk], period="max", interval="1mo",
+                                  auto_adjust=False, group_by="ticker", threads=True, progress=False)
+                for s in chunk:
+                    if ticker(s) in raw.columns.get_level_values(0):
+                        peak = float(raw[ticker(s)]["High"].max())
+                        if math.isfinite(peak):
+                            peaks[s] = peak
+            except Exception as e:
+                print("high chunk failed:", e)
+            time.sleep(1)
+    print(f"all-time highs: {len(peaks)}/{len(symbols)}")
+    return peaks
+
+
 def indicators(close):
     ema = lambda s, n: s.ewm(span=n, adjust=False).mean()
     delta = close.diff().iloc[1:]
@@ -260,6 +283,7 @@ def analyse(symbol, info, df):
         volume = float(df["Volume"].iloc[-1])
         out.update(chg30=round(float((now.close / month_ago.iloc[-1] - 1) * 100), 2),
                    vol=int(volume) if volume == volume else 0)
+    out["lo20"] = round(float(df["Low"].tail(20).min()), 2)   # recent swing low
     for k in now.index:
         out[k] = round(float(now[k]), 1 if k == "rsi" else 2)
     # a symbol with any blank or infinite figure is left out, so it cannot break the data file
@@ -278,6 +302,10 @@ def main():
     stocks = [a for s, df in frames.items() if (a := analyse(s, names[s], df))]
     if not stocks:
         sys.exit("No usable data.")
+    peaks = all_time_highs([x["s"] for x in stocks if x["k"] == "stock"])
+    for x in stocks:
+        if x["s"] in peaks:   # monthly bars can lag, so include the last year of daily highs
+            x["ath"] = round(max(peaks[x["s"]], float(frames[x["s"]]["High"].max())), 2)
     new_york = datetime.now(ZoneInfo("America/New_York"))
     for x in stocks:
         if x["k"] == "us" or x["s"] in US_INDICES:
