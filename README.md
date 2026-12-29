@@ -26,7 +26,7 @@ refreshes prices and sends the report.
 
 ## Updating market data
 
-The GitHub Actions workflow updates prices hourly on weekdays and publishes the Pages site. GitHub may start scheduled jobs late. If a run fails, open the repository's Actions tab and inspect the failed step.
-The weekly report uses the latest published `data.json`, so the market-data workflow must have published the site at least once.
+One schedule: Sunday about 9 AM IST. It refreshes prices, publishes the site, then sends the Telegram report.
+For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
 
 Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.

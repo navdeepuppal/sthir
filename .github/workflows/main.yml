@@ -1,8 +1,7 @@
 name: Update stock data
 on:
   schedule:
-    - cron: "45 4-9 * * 1-5"  # Mon-Fri hourly, 10:15 AM to 3:15 PM IST
-    - cron: "15 11 * * 1-5"   # Mon-Fri 4:45 PM IST (closing prices)
+    - cron: "30 3 * * 0"      # once a week: Sunday 9:00 AM IST (Friday's closing prices)
   workflow_dispatch: {}
   push:
     branches: [main]

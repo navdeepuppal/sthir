@@ -1,7 +1,8 @@
 name: Send weekly watchlist report
 on:
-  schedule:
-    - cron: "30 3 * * 0"
+  workflow_run:                 # runs right after the weekly price update has published
+    workflows: ["Update stock data"]
+    types: [completed]
   workflow_dispatch: {}
 
 permissions:
@@ -9,6 +10,7 @@ permissions:
 
 jobs:
   send:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

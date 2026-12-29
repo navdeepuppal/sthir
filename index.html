@@ -105,6 +105,25 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 .etf dl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
 .etf dt{color:#98989f;font-size:11px}.etf dd{margin:0}
 .etf .badge .dot{width:26px;height:26px}
+/* phone behaviour: swipes scroll the page, rows don't shrink under the finger, 44px touch targets */
+.row:active,.hit:active{transform:none;opacity:1;background:#ffffff0d}
+.chips{overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.chips::-webkit-scrollbar{display:none}
+#chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
+#chips .chip{padding:7px 2px;font-size:13px}
+.chip,.tab,.link{min-height:44px}
+a.link{display:inline-flex;align-items:center}
+.icon{width:44px;height:44px}
+.sheet,.drawer{overscroll-behavior:contain;overflow-y:auto}
+.shade{touch-action:none}
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.card .row{flex-direction:column;align-items:stretch;gap:4px;min-height:44px}
+.card .row .name{white-space:normal}
+.card .row .num{text-align:left}
+.etf .link{text-decoration:none;justify-content:flex-end;width:100%}
+.num{flex:none}
+@media (max-width:340px){#chips{grid-template-columns:repeat(2,1fr)}h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -232,8 +251,8 @@ async function load() {
     const t = new Date(data.fetched_at).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
     $("stamp").textContent = `${data.intraday ? "Intraday prices" : "Closing prices"} of ${day(data.market_date)} · fetched ${t} IST`;
     const age = (Date.now() - new Date(data.market_date + "T15:30:00+05:30")) / 864e5;
-    $("warn").textContent = "This data is more than 5 days old. Check that the update workflow is still running.";
-    $("warn").hidden = age <= 5;
+    $("warn").textContent = "This data is more than 10 days old. Check that the update workflow is still running.";
+    $("warn").hidden = age <= 10;
   }
   renderList(); search(); renderTrades(); renderEtfs();
 }
