@@ -40,4 +40,4 @@ refreshes prices and sends the report.
 One schedule: Sunday about 9 AM IST. It refreshes prices, publishes the site, then sends the Telegram report.
 A push that changes only the page reuses the last prices. For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
 
-Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.
+RSI, EMAs, MACD and Bollinger Bands in the stock details and ratings use weekly bars. Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.

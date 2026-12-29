@@ -332,10 +332,10 @@ const side = (x, e) => `${price(x, e)} <span class="muted">price ${x.close > e ?
 function details(x) {
   const bb = x.close <= x.bbl ? "At or below lower band" : x.close >= x.bbu ? "At or above upper band" : "Inside bands";
   const line = (k, v) => `<div><span>${k}</span><span class="num">${v}</span></div>`;
-  return line("RSI (14)", `${x.rsi} <span class="muted">week ago ${x.rsi_w}</span>`) +
-    line("EMA 9", side(x, x.e9)) + line("EMA 20", side(x, x.e20)) + line("EMA 50", side(x, x.e50)) +
-    line("MACD / signal", `${x.macd} / ${x.sig}<br><span class="muted">${x.macd > x.sig ? "momentum turning up" : "momentum pointing down"}</span>`) +
-    line("Bollinger (20, 2)", `${price(x, x.bbl)} – ${price(x, x.bbu)}<br><span class="muted">${bb}</span>`) +
+  return line("RSI (14, weekly)", `${x.rsi} <span class="muted">week ago ${x.rsi_w}</span>`) +
+    line("EMA 9 (weekly)", side(x, x.e9)) + line("EMA 20 (weekly)", side(x, x.e20)) + line("EMA 50 (weekly)", side(x, x.e50)) +
+    line("MACD / signal (weekly)", `${x.macd} / ${x.sig}<br><span class="muted">${x.macd > x.sig ? "momentum turning up" : "momentum pointing down"}</span>`) +
+    line("Bollinger (20, 2, weekly)", `${price(x, x.bbl)} – ${price(x, x.bbu)}<br><span class="muted">${bb}</span>`) +
     line("Score (0 cheap, 100 costly)", x.score);
 }
 
@@ -382,7 +382,7 @@ function row(x, i, held, why, rocket) {
   <button class="row" data-open="${esc(x.s)}" aria-expanded="${open === x.s}">
     ${rocket ? `<span class="badge rocket"><span class="icon-r">🚀</span>HIGH</span>` : badge(x.status)}
     <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span>${rocket ? "" : `<span class="meter"><i style="left:${x.score}%"></i></span>`}${why ? `<span class="tag why">${why}</span>` : ""}${tag(x)}${held ? `<span class="muted">Avg ${price(x, held.avg)} · ${gain(x, x.close * held.qty, held.cost)}</span>` : ""}</span>
-    <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">RSI ${x.rsi}</span></span>
+    <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">Weekly RSI ${x.rsi}</span></span>
   </button>
   <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade</button>`}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
 }
@@ -448,7 +448,7 @@ function renderRec() {
     ${list.map(o => pick(o, why(o))).join("") || `<div class="pick muted">None right now.</div>`}</div>`;
   $("rec").innerHTML = !data ? "" :
     box("bo", "Breakout Recommendations", "Strong companies just past an old all-time high, biggest first", r.breakouts, o => `${broke(o.x)} · ${mcap(o)}`) +
-    box("etfs", "Cheap ETFs", "Rated cheap, actively traded", r.etfs, o => `RSI ${o.x.rsi} · score ${o.x.score}`) +
+    box("etfs", "Cheap ETFs", "Rated cheap, actively traded", r.etfs, o => `Weekly RSI ${o.x.rsi} · score ${o.x.score}`) +
     box("value", "Good Stocks at Low Price", "Strong companies with the lowest price score (0 cheap, 100 costly)", r.value, o => `${o.x.status} · score ${o.x.score} · ${mcap(o)}`) +
     `<p class="muted">Picked by fixed rules from ${data.intraday ? "intraday" : "closing"} prices of ${day(data.market_date)}. Not investment advice.</p>`;
 }
@@ -485,7 +485,7 @@ function renderSell() {   // held, costly now, and worth more than paid
   $("count").textContent = list.length; $("count").hidden = !list.length;
   $("sell").innerHTML = list.map(({s, x, p, stops}) => `<div class="card">
     <button class="row" data-sellsym="${esc(s)}" aria-expanded="${sellOpen === s}">
-      <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(s)} · ${stops.length ? "Stop-loss triggered" : `${p.list.length} trade${p.list.length > 1 ? "s" : ""} · RSI ${x.rsi}`}</span></span>
+      <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(s)} · ${stops.length ? "Stop-loss triggered" : `${p.list.length} trade${p.list.length > 1 ? "s" : ""} · Weekly RSI ${x.rsi}`}</span></span>
       <span class="num">${gain(x, x.close * p.qty, p.cost)}</span></button>
     ${sellOpen !== s ? "" : [...(stops.length ? stops : p.list)].sort((a, b) => a.date.localeCompare(b.date)).map(t => {
       const pct = (x.close / t.price - 1) * 100, days = daysHeld(t.date);
@@ -611,7 +611,7 @@ function renderEtfs() {
   $("etfRows").innerHTML = list.map(r => `<div class="etf"><div class="top">
       ${r.x ? badge(r.x.status) : `<span class="badge muted">No rating</span>`}
       <span class="grow"><span class="name">${esc(r.sheet)}</span><span class="muted">${esc(r.x?.n && r.x.n !== r.sheet ? r.x.n : r.cat)}</span></span>
-      <span class="num"><span class="name">${r.price == null ? "N/A" : inr(r.price) + star(r, "price")}</span><span class="muted">${r.x ? "RSI " + r.x.rsi : ""}</span></span></div>
+      <span class="num"><span class="name">${r.price == null ? "N/A" : inr(r.price) + star(r, "price")}</span><span class="muted">${r.x ? "Weekly RSI " + r.x.rsi : ""}</span></span></div>
       <dl><div><dt>1 day</dt><dd>${pct(r, "d1")}</dd></div><div><dt>30 days</dt><dd>${pct(r, "d30")}</dd></div>
       <div><dt>Volume</dt><dd>${big(r.vol)}${star(r, "vol")}</dd></div><div><dt>Traded ₹</dt><dd>${big(r.val)}${star(r, "val")}</dd></div></dl>
       <div class="actions">${!r.x ? "" : watch.includes(r.s) ? `<span class="muted">✓ In watchlist</span>` : `<button class="link" data-add="${esc(r.s)}">＋ Add to watchlist</button>`}${chartLink(r.s, "link chart")}</div></div>`).join("")
