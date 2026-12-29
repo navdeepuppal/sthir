@@ -170,7 +170,23 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
     <button class="btn soft" id="syncOff">Turn off sync on this device</button>
   </div>
   <h3>Telegram reports</h3>
-  <p>Weekly reports are sent by GitHub Actions. Configure <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> as repository Actions secrets. Add <code>GIST_TOKEN</code> with the <code>gist</code> scope to include your synced symbols; otherwise the optional <code>WATCHLIST</code> secret is used.</p>
+  <div class="state" id="tgState" role="status"></div>
+  <div id="tgSetup">
+    <ol>
+      <li>In Telegram, open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, send <b>/newbot</b> and copy the token.</li>
+      <li>Open your new bot, tap <b>Start</b> and send “hi”.</li>
+      <li>Paste the token here.</li>
+    </ol>
+    <form id="tgForm">
+      <label for="tgBot">Bot token</label>
+      <input id="tgBot" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
+      <button class="btn" type="submit" id="tgSave">Connect and send a test</button>
+    </form>
+  </div>
+  <div id="tgActions" hidden>
+    <button class="btn" id="tgSend">Send this week's report now</button>
+    <button class="btn soft" id="tgOff">Disconnect Telegram</button>
+  </div>
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
@@ -438,11 +454,45 @@ function renderEtfs() {
     || `<div class="empty">No ETFs to show.</div>`;
 }
 
+// Telegram settings live with the phone number on the sync server. undefined = not known yet.
+let tg, tgOld = false;
+function renderTelegram() {
+  const on = !!sync?.cloud;
+  const when = t => new Date(t).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
+  let title = "Log in first", text = "Telegram settings are saved with your phone number.", state = "";
+  if (on && tgOld) { title = "Script update needed"; text = "Paste the new sync-server.gs into your Google script, run setup, and deploy a new version."; state = "pending"; }
+  else if (on && tg === undefined) { title = "Checking…"; text = ""; }
+  else if (on && !tg) { title = "Not set up yet"; text = "Follow the steps below."; }
+  else if (on) {
+    title = tg.lastError ? "Not working" : "✅ Active"; state = tg.lastError ? "error" : "active";
+    text = tg.lastError || `Sending to ${tg.name}, Sundays about 9 AM IST. ${tg.lastSent ? "Last sent " + when(tg.lastSent) : "No report sent yet"}.`;
+  }
+  $("tgState").className = "state " + state;
+  $("tgState").innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+  $("tgSetup").hidden = !on || tgOld || !!tg;
+  $("tgActions").hidden = !on || tgOld || !tg;
+  $("report").innerHTML = `<div class="sent ${state}"><b>${esc(on ? title : "Telegram reports")}</b>${esc(text)}</div>
+    <button class="btn soft" id="tgOpen">Telegram settings</button>`;
+}
+async function tgCall(action, extra, done) {
+  if (!sync?.cloud) return toast("Log in first");
+  const current = sync;
+  document.querySelectorAll("#tgSave,#tgSend,#tgOff").forEach(b => b.disabled = true);
+  try {
+    const r = await api({action, phone:current.phone, token:current.token, ...extra});
+    if (sync !== current) return;
+    if (!r.ok) throw new Error(r.error);
+    tg = r.telegram; $("tgBot").value = ""; toast(done);
+  } catch (error) { toast(error.message === "Unknown request" ? "Update your Google script first" : error.message); }
+  finally {
+    document.querySelectorAll("#tgSave,#tgSend,#tgOff").forEach(b => b.disabled = false);
+    renderTelegram();
+  }
+}
+
 function renderReport() {
   renderEtfs();
-  $("report").innerHTML = `<div class="sent"><b>Automated Telegram report</b>Scheduled every Sunday by GitHub Actions.</div>
-    <p class="muted">Set the GIST_TOKEN Actions secret to include your synced symbols and their status changes and cheap picks. The report also includes market-wide stocks becoming cheap.</p>
-    <a class="btn" href="https://github.com/navdeepuppal/watchlist_desk/actions/workflows/weekly-report.yml" target="_blank" rel="noopener">Open GitHub Actions to run now</a>`;
+  renderTelegram();
 }
 
 function search() {
@@ -625,6 +675,7 @@ async function cloudSync() {
   const r = await api({action:"sync", phone:current.phone, token:current.token, ops:syncOps.slice(0, sentOps), trades});
   if (sync !== current) return;
   if (r.code === "auth") { sync = null; store.set("sync", ""); openLogin(); throw new Error(r.error); }
+  tgOld = !("telegram" in r); tg = r.telegram;
   syncOps = syncOps.slice(sentOps);
   store.set("sync-ops", JSON.stringify(syncOps));
   watch = applySymbolOps(r.symbols, syncOps);
@@ -665,6 +716,7 @@ function logOut() {
   if (store.get("sync-dirty") === "1" && !confirm("Some changes are not saved online yet. Log out anyway?")) return;
   api({action:"logout", phone:sync.phone, token:sync.token}).catch(() => {});
   disableSync();
+  tg = undefined; tgOld = false;
   watch = []; syncShadow = []; trades = [];   // the copy online stays
   keep(); keepTrades(); renderList(); renderTrades(); renderSell(); renderReport(); renderSync();
 }
@@ -922,6 +974,9 @@ document.addEventListener("click", e => {
   if (b.id === "syncOff") { if (sync?.cloud) logOut(); else disableSync(); }
   if (b.id === "loginNote" || b.id === "loginOpen") openLogin();
   if (b.id === "loginCancel") sheet(false);
+  if (b.id === "tgOpen") openSettings();
+  if (b.id === "tgSend") tgCall("telegramSend", {}, "Report sent");
+  if (b.id === "tgOff" && confirm("Stop Telegram reports?")) tgCall("telegramOff", {}, "Telegram disconnected");
   if (b.id === "backup") $("backupBox").hidden = !$("backupBox").hidden;
   if (b.id === "downloadBackup") downloadBackup();
   if (b.id === "restore") restoreBackup();
@@ -929,6 +984,7 @@ document.addEventListener("click", e => {
 });
 $("q").addEventListener("input", search);
 $("loginForm").addEventListener("submit", e => { e.preventDefault(); logIn(); });
+$("tgForm").addEventListener("submit", e => { e.preventDefault(); tgCall("telegramSave", {bot:$("tgBot").value.trim()}, "Connected. Check Telegram."); });
 $("etfq").addEventListener("input", renderEtfs);
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); } });
