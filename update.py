@@ -59,6 +59,12 @@ KNOWN_ETFS = {
     "SBINIFTY50": "SBI Nifty 50 ETF", "SBIGOLD": "SBI Gold ETF", "SBIBANKNIF": "SBI Nifty Bank ETF",
     "SBINEXT50": "SBI Nifty Next 50 ETF", "SBIIT": "SBI Nifty IT ETF", "SBISILVER": "SBI Silver ETF",
 }
+# REITs are in neither NSE list above (their series is RR), so they are written here.
+# They are listed with the ETFs so that the ETF tab's search finds them.
+REITS = {
+    "EMBASSY": "Embassy Office Parks REIT", "MINDSPACE": "Mindspace Business Parks REIT",
+    "BIRET": "Brookfield India REIT", "NXST": "Nexus Select Trust REIT", "KRT": "Knowledge Realty Trust REIT",
+}
 # New symbol -> old symbol, so price history carries over a rename.
 RENAMED = {"SBINIFTY50": "SETFNIF50", "SBIGOLD": "SETFGOLD", "SBINEXT50": "SETFNN50",
            "SBIBANKNIF": "SETFNIFBK", "SBIIT": "SBIETFIT", "SBIQUALITY": "SBIETFQLTY"}
@@ -158,6 +164,7 @@ def get_symbols():
         out.pop(old, None)
         name, kind, extra = out[new]
         out[new] = (name, kind, f"{extra} {old}")          # searchable by the old symbol too
+    out.update({s: (name, "etf", f"{s}-RR") for s, name in REITS.items()})
     out.update({s: (name, "us", "US USA") for s, name in US_ETFS.items()})
     out.update({s: (name, "index", "US USA" if s in US_INDICES else "") for s, (name, _) in INDICES.items()})
     return out
@@ -166,7 +173,9 @@ def get_symbols():
 def ticker(symbol):
     if symbol in INDICES:
         return INDICES[symbol][1]
-    return symbol if symbol in US_ETFS else symbol + ".NS"
+    if symbol in US_ETFS:
+        return symbol
+    return symbol + ("-RR.NS" if symbol in REITS else ".NS")
 
 
 def join_renamed(frames):
@@ -325,6 +334,11 @@ def analyse(symbol, info, df):
 def main():
     names = get_symbols()
     frames = download(list(names) + list(RENAMED.values()))
+    for new, old in RENAMED.items():   # shows in the run log why a renamed fund has no rating
+        for s in (new, old):
+            df = frames.get(s)
+            print(s, "no prices" if df is None else
+                  f"{len(df)} days {df.index[0]:%Y-%m-%d} {df['Close'].iloc[0]} to {df.index[-1]:%Y-%m-%d} {df['Close'].iloc[-1]}")
     join_renamed(frames)
     if len(frames) < 0.6 * len(names):
         sys.exit(f"Only {len(frames)} of {len(names)} downloaded; keeping the previous data.")
@@ -332,7 +346,10 @@ def main():
     stocks = [a for s, df in frames.items() if (a := analyse(s, names[s], df))]
     if not stocks:
         sys.exit("No usable data.")
-    peaks = all_time_highs([x["s"] for x in stocks if x["k"] == "stock"])
+    # Only a share near its one-year high can be near its all-time high, so only
+    # those need their whole history. The margin is wider than the page's own.
+    peaks = all_time_highs([x["s"] for x in stocks if x["k"] == "stock"
+                            and x["close"] >= 0.9 * frames[x["s"]]["High"].max()])
     for x in stocks:
         if x["s"] in peaks:   # monthly bars can lag, so include the last year of daily highs
             x["ath"] = round(max(peaks[x["s"]], float(frames[x["s"]]["High"].max())), 2)
