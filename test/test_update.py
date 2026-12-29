@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pandas as pd
 
 from screen import yahoo_unavailable
-from update import DELISTED_ETFS, is_cheap_week, downloaded_frame, sheet_rows
+from update import DELISTED_ETFS, breakout, is_cheap_week, downloaded_frame, sheet_rows
 
 
 class WeeklyCheapTests(unittest.TestCase):
@@ -41,6 +41,23 @@ class DataDownloadTests(unittest.TestCase):
     def test_401_errors_are_detected_for_fast_failure(self):
         self.assertTrue(yahoo_unavailable(Exception("HTTP Error 401: Invalid Crumb")))
         self.assertFalse(yahoo_unavailable(Exception("No market data")))
+
+
+class BreakoutTests(unittest.TestCase):
+    def prices(self, tail):
+        close = [90.0] * (100 - len(tail)) + tail
+        return pd.DataFrame({"Close": close, "High": close}, index=pd.bdate_range("2026-06-01", periods=100))
+
+    old = pd.Series([100.0], index=pd.DatetimeIndex(["2020-01-01"]))
+
+    def test_close_above_old_high_is_a_breakout(self):
+        self.assertEqual(breakout(self.prices([101.0, 102.0, 103.0]), self.old), (2, 100.0))
+
+    def test_falling_back_below_the_level_is_not(self):
+        self.assertIsNone(breakout(self.prices([101.0, 99.0]), self.old))
+
+    def test_below_old_high_is_not(self):
+        self.assertIsNone(breakout(self.prices([99.0]), self.old))
 
 
 if __name__ == "__main__":

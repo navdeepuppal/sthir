@@ -14,15 +14,17 @@ refreshes prices and sends the report.
 
 ## Using the app
 
-- **Watchlist > Stocks** shows stocks added from **Good Stocks** that are cheap, at a swing low (close within 3% of
-  the lowest low of 20 sessions) or breaking out (close within 2% of the all-time high).
-- **Watchlist > ETF** is the ETF watchlist, rated cheap, fair or costly. Tap one for details or to add a trade.
-- **Watchlist > Sell Opportunity** lists held symbols that are costly and in profit; tap one to see each
+- **Dashboard > Watchlist** holds anything you add (stock, ETF, REIT or index), grouped as breakout, cheap, fair and
+  costly. A breakout is a stock within 2% of its all-time high, or one that lately closed above an older high; the
+  newest is listed first. Tap one for details or to add a trade.
+- **Dashboard > Recommended Stocks** suggests up to 3 breakouts, 3 cheap ETFs and 3 strong companies with the lowest
+  price score, leaving out what you already follow.
+- **Dashboard > Sell Opportunity** lists held symbols that are costly and in profit; tap one to see each
   trade's gain and days held, and book profit. It also lists a stock when a saved stop-loss is triggered.
 - When adding a stock trade, enter a per-trade stop-loss as a percentage below the buy price or as a stop price. A
   triggered stop-loss appears under Sell Opportunity; Telegram alerts are checked after each successful
   market-data update. The app does not place trades automatically.
-- The Watchlist notification button opens Telegram setup.
+- The Dashboard notification button opens Telegram setup.
 - **Menu > Financially Strong Stocks** lists shares passing the screen in `screen.py`. Its screening conditions
   are shown at the bottom of the page. It runs with each data update; a share with a missing figure fails.
 - **Portfolio** shows profit and loss with **Book profit** or **Book loss**, ordered by action score (0-100):
