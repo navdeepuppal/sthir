@@ -109,15 +109,10 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 id="title">Watchlist</h1>
-  <button class="icon" id="refresh" aria-label="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
   <button class="icon" id="bell" aria-label="Settings and alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
-<div class="tabs" id="tabs" role="tablist">
-  <button class="tab on" role="tab" aria-selected="true" data-tab="mine">Buy Cheap</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="sell">Sell Opportunity</button>
-</div>
 <section id="mine">
 <input id="q" type="search" placeholder="Search stock, ETF or index" autocomplete="off" aria-label="Search stocks">
 <div id="hits"></div>
@@ -133,8 +128,6 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
   <button class="link" id="restore">Replace this browser's data from backup</button>
 </div>
 </section>
-<section id="sell" hidden></section>
-<section id="report" hidden></section>
 <section id="trades" hidden></section>
 <section id="etfs" hidden>
   <input id="etfq" type="search" placeholder="Filter ETFs" autocomplete="off" aria-label="Filter ETFs">
@@ -198,12 +191,9 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
   <button class="btn" id="sellSave">Book profits</button>
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
-  <button data-page="mine" class="on">Buy Cheap</button>
-  <button data-page="sell">Sell Opportunity</button>
+  <button data-page="mine" class="on">Home</button>
   <button data-page="trades">Trades</button>
   <button data-page="etfs">ETF List</button>
-  <button data-page="report">Weekly Report</button>
-  <button data-page="settings">Settings</button>
 </nav>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
 <script>
@@ -228,9 +218,7 @@ async function getJson(url) {
 }
 
 async function load() {
-  $("refresh").classList.add("spin");
   const d = await getJson("data.json");
-  setTimeout(() => $("refresh").classList.remove("spin"), 400);
   if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); }
   if (!data) {
     $("stamp").textContent = "No market data available";
@@ -245,7 +233,7 @@ async function load() {
   }
   const c = data?.counts;
   $("counts").textContent = c ? `Loaded: ${c.stock} shares, ${c.etf} Indian ETFs, ${c.us} US ETFs, ${c.index} indices.` : "";
-  renderList(); search(); renderTrades(); renderSell(); renderReport();
+  renderList(); search(); renderTrades(); renderEtfs();
 }
 
 function tag(x) {
@@ -284,6 +272,18 @@ function backAgain(x, p) {
 const signed = (x, v) => (v < 0 ? "−" : "+") + price(x, Math.abs(v));
 const gain = (x, value, cost) => `<span class="${value >= cost ? "up" : "down"}">${signed(x, value - cost)} (${value >= cost ? "+" : "−"}${Math.abs((value / cost - 1) * 100).toFixed(2)}%)</span>`;
 
+// TradingView symbol names; the link opens the TradingView app on iPhone/Android when installed.
+const TV = {NIFTY50:"NSE:NIFTY", SENSEX:"BSE:SENSEX", NIFTYBANK:"NSE:BANKNIFTY", FINNIFTY:"NSE:CNXFINANCE", NIFTYNEXT50:"NSE:NIFTYJR",
+  NIFTY100:"NSE:CNX100", NIFTY200:"NSE:CNX200", NIFTY500:"NSE:CNX500", MIDCAP50:"NSE:NIFTYMIDCAP50", MIDCAP100:"NSE:CNXMIDCAP",
+  SMALLCAP100:"NSE:CNXSMALLCAP", NIFTYIT:"NSE:CNXIT", NIFTYAUTO:"NSE:CNXAUTO", NIFTYPHARMA:"NSE:CNXPHARMA", NIFTYFMCG:"NSE:CNXFMCG",
+  NIFTYMETAL:"NSE:CNXMETAL", NIFTYENERGY:"NSE:CNXENERGY", NIFTYREALTY:"NSE:CNXREALTY", NIFTYPSUBANK:"NSE:CNXPSUBANK",
+  NIFTYINFRA:"NSE:CNXINFRA", NIFTYMEDIA:"NSE:CNXMEDIA", NASDAQ:"NASDAQ:IXIC", NASDAQ100:"NASDAQ:NDX", SP500:"SP:SPX",
+  DOWJONES:"DJ:DJI", RUSSELL2000:"TVC:RUT"};
+const chartLink = (s, cls = "btn soft") => {
+  const symbol = TV[s] || (bySym.get(s)?.k === "us" ? s : "NSE:" + s.replace(/[&-]/g, "_"));
+  return `<a class="${cls}" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}" target="_blank" rel="noopener">Show chart on TradingView</a>`;
+};
+
 function row(x, i, held, why) {
   return `<div class="item${open === x.s ? " open" : ""}" style="animation-delay:${Math.min(i, 8) * 30}ms">
   <button class="row" data-open="${esc(x.s)}" aria-expanded="${open === x.s}">
@@ -291,7 +291,7 @@ function row(x, i, held, why) {
     <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span><span class="meter"><i style="left:${x.score}%"></i></span>${why ? `<span class="tag why">${why}</span>` : ""}${tag(x)}${held ? `<span class="muted">Avg ${price(x, held.avg)} · ${gain(x, x.close * held.qty, held.cost)}</span>` : ""}</span>
     <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">RSI ${x.rsi}</span></span>
   </button>
-  <div class="fold"><div><div class="detail">${details(x)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade</button>`}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
+  <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade</button>`}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
 }
 
 function renderList(enter) {
@@ -327,7 +327,8 @@ function renderTrades() {
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
         <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}</div>`).join("")}
-      ${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}</div>`;
+      ${x && x.close > p.avg ? `<button class="btn" data-sell="${esc(s)}">Book profits</button>` : ""}
+      ${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""} ${chartLink(s, "link")}</div>`;
   });
   const realized = {};
   sales().forEach(t => {
@@ -348,18 +349,6 @@ function renderTrades() {
         <div class="muted">${day(t.date)} · Sold ${t.qty} × ${price(kind, t.price)} · Cost ${price(kind, t.cost)}</div></div>`;
     }).join("") +
     `<p class="muted">LTP is the latest fetched price, not a live quote. P&L excludes charges and taxes.</p>`;
-}
-
-function renderSell() {
-  const profitable = [...new Set(liveTrades().map(t => t.s))].map(s => {
-    const p = position(s), x = bySym.get(s);
-    return p && x && x.close > p.avg ? {s, p, x} : null;
-  }).filter(Boolean).sort((a, b) => (b.x.close / b.p.avg - 1) - (a.x.close / a.p.avg - 1));
-  $("sell").innerHTML = profitable.length ? profitable.map(({s, p, x}) => `<div class="card">
-    <div class="line"><b>${esc(x.n)} (${esc(s)})</b><b>${gain(x, x.close * p.qty, p.cost)}</b></div>
-    <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg cost ${price(x, p.avg)} · Current ${price(x, x.close)}</div>
-    <button class="btn" data-sell="${esc(s)}">Book profits</button></div>`).join("") :
-    `<div class="empty">No held stocks are currently above their average cost.</div>`;
 }
 
 // ---- ETF List: rows from the Google Sheet, rating from this app's data ----
@@ -423,15 +412,8 @@ function renderEtfs() {
       <span class="num"><span class="name">${r.price == null ? "N/A" : inr(r.price) + star(r, "price")}</span></span>
       ${r.x ? (watch.includes(r.s) ? `<span class="muted">Added</span>` : `<button class="link" data-add="${esc(r.s)}">Add</button>`) : ""}</div>
       <dl><div><dt>1 day</dt><dd>${pct(r, "d1")}</dd></div><div><dt>30 days</dt><dd>${pct(r, "d30")}</dd></div>
-      <div><dt>Volume</dt><dd>${big(r.vol)}${star(r, "vol")}</dd></div><div><dt>Traded ₹</dt><dd>${big(r.val)}${star(r, "val")}</dd></div></dl></div>`).join("")
+      <div><dt>Volume</dt><dd>${big(r.vol)}${star(r, "vol")}</dd></div><div><dt>Traded ₹</dt><dd>${big(r.val)}${star(r, "val")}</dd></div></dl>${chartLink(r.s, "link")}</div>`).join("")
     || `<div class="empty">No ETFs to show.</div>`;
-}
-
-function renderReport() {
-  renderEtfs();
-  $("report").innerHTML = `<div class="sent"><b>Automated Telegram report</b>Scheduled every Sunday by GitHub Actions.</div>
-    <p class="muted">Set the GIST_TOKEN Actions secret to include your synced symbols and their status changes and cheap picks. The report also includes market-wide stocks becoming cheap.</p>
-    <a class="btn" href="https://github.com/navdeepuppal/watchlist_desk/actions/workflows/weekly-report.yml" target="_blank" rel="noopener">Open GitHub Actions to run now</a>`;
 }
 
 function search() {
@@ -625,7 +607,7 @@ async function runSync() {
   keep(); renderList(); search();
   const mergedLocal = store.get("trade-pass") ? mergeTrades(mergedTrades, trades) : trades;
   trades = mergedLocal;
-  keepTrades(); renderTrades(); renderSell();
+  keepTrades(); renderTrades();
   if (version === syncVersion && !syncOps.length && (!store.get("trade-pass") || sameTrades(mergedTrades, trades))) {
     store.set("sync-dirty", "");
   }
@@ -696,7 +678,7 @@ async function restoreBackup() {
   keep(); keepTrades(); save(); markSyncChanged();
   $("backupFile").value = "";
   $("backupBox").hidden = true;
-  renderList(); renderTrades(); renderSell();
+  renderList(); renderTrades();
   toast("Watchlist and trades restored");
 }
 try {
@@ -720,12 +702,10 @@ $("shade").addEventListener("click", closeAll);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 
 function showPage(page) {
-  for (const id of ["mine", "sell", "report", "trades", "etfs"]) $(id).hidden = id !== page;
-  document.querySelectorAll("[data-tab]").forEach(t => { t.classList.toggle("on", t.dataset.tab === page); t.setAttribute("aria-selected", t.dataset.tab === page); });
+  for (const id of ["mine", "trades", "etfs"]) $(id).hidden = id !== page;
   document.querySelectorAll("[data-page]").forEach(t => t.classList.toggle("on", t.dataset.page === page));
-  $("tabs").hidden = page === "trades" || page === "report" || page === "etfs";
   if (page === "etfs") loadSheet();
-  $("title").textContent = ({mine:"Buy Cheap", sell:"Sell Opportunity", trades:"Trades", report:"Weekly Report", etfs:"ETF List"})[page];
+  $("title").textContent = ({mine:"Watchlist", trades:"Trades", etfs:"ETF List"})[page];
   scrollTo(0, 0);
 }
 function openSettings() { sheet(true); }
@@ -764,7 +744,7 @@ function saveTrade() {
   keepTrades();
   markSyncChanged();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
-  sheet(false); open = null; renderList(); renderTrades(); renderSell(); toast("Trade saved");
+  sheet(false); open = null; renderList(); renderTrades(); toast("Trade saved");
 }
 
 function openSell(s) {
@@ -795,17 +775,16 @@ function saveSale() {
   }
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()});
-  keepTrades(); markSyncChanged(); sheet(false); renderTrades(); renderSell(); renderList();
+  keepTrades(); markSyncChanged(); sheet(false); renderTrades(); renderList();
   toast(`Booked ${signed(bySym.get(sellSymbol) || {k:"stock"}, qty * salePrice - cost)} profit`);
 }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  const {add, remove, open: op, filter: f, tab} = b.dataset;
-  if (tab) showPage(tab);
+  const {add, remove, open: op, filter: f} = b.dataset;
   if (b.dataset.cat) etfCat = b.dataset.cat;
   if (b.dataset.mode) setMode(b.dataset.mode);
-  if (b.dataset.page) { drawer(false); if (b.dataset.page === "settings") openSettings(); else showPage(b.dataset.page); }
+  if (b.dataset.page) { drawer(false); showPage(b.dataset.page); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
   if (b.dataset.sell) openSell(b.dataset.sell);
@@ -815,7 +794,7 @@ document.addEventListener("click", e => {
   if (b.id === "sellSave") saveSale();
   if (b.dataset.del && confirm("Delete this trade?")) {
       trades = trades.map(t => t.id === b.dataset.del ? {...t, del:true, u:Date.now()} : t);
-      keepTrades(); markSyncChanged(); renderList(); renderTrades(); renderSell();
+      keepTrades(); markSyncChanged(); renderList(); renderTrades();
   }
   if (op) {   // toggle in place so the panel can animate
     open = open === op ? null : op;
@@ -831,11 +810,10 @@ document.addEventListener("click", e => {
   if (remove) {
     const before = [...watch];
     watch = watch.filter(s => s !== remove); save(); renderList();
-    toast(`${remove} removed`, () => { watch = before; save(); renderList(); renderReport(); });
+    toast(`${remove} removed`, () => { watch = before; save(); renderList(); renderEtfs(); });
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
-  if (b.id === "refresh") { load(); if (!$("etfs").hidden) loadSheet(); }
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
   if (b.id === "syncOn") enableSync();
@@ -844,12 +822,12 @@ document.addEventListener("click", e => {
   if (b.id === "backup") $("backupBox").hidden = !$("backupBox").hidden;
   if (b.id === "downloadBackup") downloadBackup();
   if (b.id === "restore") restoreBackup();
-  renderReport();
+  renderEtfs();
 });
 $("q").addEventListener("input", search);
 $("etfq").addEventListener("input", renderEtfs);
 $("etfSort").addEventListener("change", renderEtfs);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
 renderSync();
 load();
