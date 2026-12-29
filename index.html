@@ -74,6 +74,8 @@ h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#989
 .tag.why{background:#0b2a4a;color:#7cc0ff;margin-right:4px}
 .card{background:#1c1c1e;border-radius:14px;padding:12px 14px;margin:12px 0}
 .card .line{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums}
+.card.booked{background:#2a2140;border:1px solid #4b3a75}
+.card.total{background:#0b2440;border:1px solid #1f4a7a}
 .card .trade{border-top:1px solid #2c2c2e;margin-top:8px;padding-top:8px;font-size:14px}
 .portfolio-summary{width:100%;border:0;background:none;text-align:left;padding:0}
 .portfolio-summary .line{font-size:16px}
@@ -394,9 +396,9 @@ function renderList(enter) {
   renderRec();
 }
 
-// Each symbol is listed once: breakout first, then by rating. Bought ones go to the bottom
+// Each symbol is listed once: cheap first, then breakout, then the rest. Bought ones go to the bottom
 // until they come back (below your average, or a new swing down).
-const GROUPS = [["ATH", "Breakout"], ["CHEAP", "Cheap"], ["FAIR", "Fair"], ["COSTLY", "Costly"], ["TAKEN", "Trades already taken"]];
+const GROUPS = [["CHEAP", "Cheap"], ["ATH", "Breakout"], ["FAIR", "Fair"], ["COSTLY", "Costly"], ["TAKEN", "Trades already taken"]];
 function place(x) {
   const held = position(x.s), why = held ? backAgain(x, held) : "";
   const breakout = x.k === "stock" && isBreakout(x);
@@ -535,11 +537,12 @@ function renderTrades() {
     realized[currency].value += t.qty * t.price - t.cost;
   });
   if (!Object.keys(realized).length) realized.in = {kind:{k:"stock"}, value:0};
-  $("trades").innerHTML = Object.entries(realized).map(([, item]) => `<div class="card"><div class="muted">Booked profit / loss${item.kind.k === "us" ? " · US" : ""}</div>
+  $("trades").innerHTML = Object.entries(realized).map(([, item]) => `<div class="card booked"><div class="muted">Booked profit / loss${item.kind.k === "us" ? " · US" : ""}</div>
     <div class="line"><b class="${item.value >= 0 ? "up" : "down"}">${signed(item.kind, item.value)}</b></div></div>`).join("") +
-    Object.entries(totals).map(([c, t]) => `<div class="card"><div class="muted">${c === "us" ? "US" : "India"} total</div>
+    Object.entries(totals).map(([c, t]) => `<div class="card total"><div class="muted">${c === "us" ? "US" : "India"} total</div>
     <div class="line"><b>${price(t.kind.k === "us" ? t.kind : {k: "stock"}, t.value)}</b><b>${gain(t.kind.k === "us" ? t.kind : {k: "stock"}, t.value, t.cost)}</b></div>
     <div class="muted">Invested ${price(t.kind.k === "us" ? t.kind : {k: "stock"}, t.cost)}</div></div>`).join("") +
+    (cards.length ? `<h3 class="group">Your holdings</h3>` : "") +
     (cards.join("") || `<div class="empty">No open trades.<br>Tap a stock in your watchlist, then “Add trade”.</div>`) +
     sales().sort((a, b) => b.date.localeCompare(a.date)).map(t => {
       const kind = bySym.get(t.s) || {k:"stock"};
