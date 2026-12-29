@@ -45,6 +45,7 @@ input:focus,textarea:focus{box-shadow:0 0 0 2px #0a84ff}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .badge{width:52px;text-align:center;font-size:11px;font-weight:700;flex:none}
 .dot{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 3px}
+.rocket .icon-r{display:block;font-size:28px;line-height:34px;margin-bottom:3px}
 .CHEAP .dot{background:#34c759}.FAIR .dot{background:#ffcc00}.COSTLY .dot{background:#ff3b30}
 .up{color:#30d158}.down{color:#ff453a}
 .meter{display:block;position:relative;height:4px;border-radius:2px;margin-top:6px;max-width:150px;background:linear-gradient(90deg,#34c759,#ffcc00,#ff3b30)}
@@ -376,11 +377,11 @@ function signals(x) {
 }
 const signalTags = keys => keys.map(k => `<span class="tag why">${SIGNALS[k]}</span>`).join("");
 
-function row(x, i, held, why) {
+function row(x, i, held, why, rocket) {
   return `<div class="item${open === x.s ? " open" : ""}" style="animation-delay:${Math.min(i, 8) * 30}ms">
   <button class="row" data-open="${esc(x.s)}" aria-expanded="${open === x.s}">
-    ${badge(x.status)}
-    <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span><span class="meter"><i style="left:${x.score}%"></i></span>${why ? `<span class="tag why">${why}</span>` : ""}${tag(x)}${held ? `<span class="muted">Avg ${price(x, held.avg)} · ${gain(x, x.close * held.qty, held.cost)}</span>` : ""}</span>
+    ${rocket ? `<span class="badge rocket"><span class="icon-r">🚀</span>HIGH</span>` : badge(x.status)}
+    <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span>${rocket ? "" : `<span class="meter"><i style="left:${x.score}%"></i></span>`}${why ? `<span class="tag why">${why}</span>` : ""}${tag(x)}${held ? `<span class="muted">Avg ${price(x, held.avg)} · ${gain(x, x.close * held.qty, held.cost)}</span>` : ""}</span>
     <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">RSI ${x.rsi}</span></span>
   </button>
   <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade</button>`}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
@@ -419,7 +420,7 @@ function renderWatch() {
   let n = 0;
   $("rows").innerHTML = GROUPS.filter(([k]) => filter === "ALL" || filter === k).map(([k, title]) => {
     const list = found.filter(o => o.group === k);
-    return list.length ? `<h3 class="group">${title}</h3>` + list.map(o => row(o.x, n++, o.held, o.why)).join("") : "";
+    return list.length ? `<h3 class="group">${title}</h3>` + list.map(o => row(o.x, n++, o.held, o.why, k === "ATH")).join("") : "";
   }).join("") + (filter === "ALL" ? missing.map(noData).join("") : "") ||
     (data ? `<div class="empty">Nothing in this group right now.</div>` : "");
 }
