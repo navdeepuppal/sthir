@@ -1,51 +1,21 @@
 """Send the weekly watchlist and market signals to Telegram from GitHub Actions."""
 import json
 import os
-import re
 from datetime import datetime
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 RANK = {"CHEAP": 0, "FAIR": 1, "COSTLY": 2}
+SUPABASE_URL = "https://htdliyrsgalmipuumcmz.supabase.co/rest/v1/"
+DIP = 3  # % below average price that makes a bought stock a buy again (same as the app)
 
 
-def parse_watchlist(value):
-    return list(dict.fromkeys(re.split(r"[\s,]+", value.upper().strip()))) if value.strip() else []
-
-
-def synced_watchlist(token):
-    """Read symbols from the oldest matching unlisted Gist, if configured."""
-    if not token:
-        return None
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "watchlist-desk",
-    }
-
-    def get(path):
-        request = Request(f"https://api.github.com{path}", headers=headers)
-        with urlopen(request, timeout=30) as response:
-            return json.load(response)
-
-    try:
-        matches = []
-        for page in range(1, 11):
-            batch = get(f"/gists?per_page=100&page={page}")
-            matches.extend(gist for gist in batch if "nse-watchlist.json" in gist.get("files", {}))
-            if len(batch) < 100:
-                break
-        if not matches:
-            return None
-        oldest = min(matches, key=lambda gist: gist["created_at"])
-        content = get(f"/gists/{oldest['id']}")["files"]["nse-watchlist.json"]["content"]
-        symbols = json.loads(content).get("symbols", [])
-        if not isinstance(symbols, list) or not all(isinstance(symbol, str) for symbol in symbols):
-            raise ValueError("Gist watchlist is not a symbol list")
-        return list(dict.fromkeys(symbol.upper() for symbol in symbols if symbol.strip()))
-    except Exception as error:
-        print(f"Synced Gist unavailable; using WATCHLIST secret: {type(error).__name__}")
-        return None
+def read_row(table, key):
+    """Read the single row of a table with the Supabase secret key."""
+    request = Request(f"{SUPABASE_URL}{table}?id=eq.1&select=*", headers={"apikey": key})
+    with urlopen(request, timeout=30) as response:
+        rows = json.load(response)
+    return rows[0] if rows else None
 
 
 def stock_line(stock):
@@ -59,45 +29,37 @@ def stock_line(stock):
     return f'• {stock["s"]} {value}, RSI {stock["rsi"]}' + (f", below EMA {below}" if below else "")
 
 
-def build_report(data, watchlist):
-    day = datetime.fromisoformat(data["market_date"]).strftime("%d %b %Y")
-    output = [f"Weekly cheap list (prices of {day})"]
+def buy_list(data, marks, trades):
+    """The "Cheap now" group of the app."""
     by_symbol = {stock["s"]: stock for stock in data["stocks"]}
-    if watchlist:
-        mine = sorted(
-            (by_symbol[symbol] for symbol in watchlist if symbol in by_symbol),
-            key=lambda stock: stock["score"],
-        )
-        cheap = [stock for stock in mine if stock["status"] == "CHEAP"][:10]
-        moved = sorted(
-            (stock for stock in mine if stock["status"] != stock["status_w"]),
-            key=lambda stock: (-abs(RANK[stock["status"]] - RANK[stock["status_w"]]), stock["s"]),
-        )[:20]
-        output.extend(["", "Changes in your watchlist"])
-        output.extend(
-            [f'• {stock["s"]}: {stock["status_w"]} → {stock["status"]}' for stock in moved]
-            or ["No status changes."]
-        )
-        output.extend(["", "Cheap in your watchlist"])
-        output.extend([stock_line(stock) for stock in cheap] or ["None this week."])
+    picks = []
+    for symbol, mark in marks.items():
+        stock = by_symbol.get(symbol)
+        if not mark[0] or not stock:
+            continue
+        held = [t for t in trades if t["s"] == symbol and not t.get("del") and t.get("type") != "sell" and t["qty"] > 0]
+        if held:
+            average = sum(t["qty"] * t["price"] for t in held) / sum(t["qty"] for t in held)
+            last = max(t["date"] for t in held)
+            buy = (1 - stock["close"] / average) * 100 >= DIP or (
+                stock["status"] == "CHEAP" and stock.get("up", "") > last)
+        else:
+            buy = stock["status"] == "CHEAP"
+        if buy:
+            picks.append(stock)
+    return sorted(picks, key=lambda stock: (RANK[stock["status"]], stock["score"]))
 
-    becoming = sorted(
-        (
-            stock for stock in data["stocks"]
-            if stock.get("liq") and stock.get("k") != "index"
-            and stock["score"] < stock["score_w"] and stock["score"] <= 45
-        ),
-        key=lambda stock: (stock["status"] != "CHEAP", stock["score"]),
-    )[:10]
-    output.extend(["", "Becoming cheap on NSE"])
-    output.extend([stock_line(stock) for stock in becoming] or ["None this week."])
-    output.extend(["", "Technical signals only, not investment advice."])
-    return "\n".join(output)
+
+def build_report(data, marks, trades):
+    day = datetime.fromisoformat(data["market_date"]).strftime("%d %b %Y")
+    lines = [stock_line(stock) for stock in buy_list(data, marks, trades)[:40]]
+    return "\n".join([f"Cheap now (prices of {day})", "", *(lines or ["Nothing to buy right now."]),
+                      "", "Technical signals only, not investment advice."])
 
 
 def send_report(text, token, chat_id):
     if not token or not chat_id:
-        raise RuntimeError("Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in repository Actions secrets.")
+        raise RuntimeError("Telegram token and chat ID are missing.")
     if len(text) > 4096:
         raise RuntimeError("The generated Telegram report exceeds the 4096-character message limit.")
     endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
@@ -117,16 +79,17 @@ def send_report(text, token, chat_id):
 
 
 def main():
+    key = os.environ.get("SUPABASE_SECRET_KEY", "")
+    if not key:
+        raise RuntimeError("Add the SUPABASE_SECRET_KEY repository Actions secret.")
+    settings = read_row("telegram_settings", key)
+    if not settings:
+        print("Telegram is not set up in the app yet; nothing sent.")
+        return
+    state = read_row("app_state", key)
     with open("data.json", encoding="utf-8") as file:
         data = json.load(file)
-    watchlist = synced_watchlist(os.environ.get("GIST_TOKEN"))
-    if watchlist is None:
-        watchlist = parse_watchlist(os.environ.get("WATCHLIST", ""))
-    send_report(
-        build_report(data, watchlist),
-        os.environ.get("TELEGRAM_BOT_TOKEN"),
-        os.environ.get("TELEGRAM_CHAT_ID"),
-    )
+    send_report(build_report(data, state["marks"], state["trades"]), settings["token"], settings["chat_id"])
 
 
 if __name__ == "__main__":

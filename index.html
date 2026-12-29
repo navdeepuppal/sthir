@@ -145,26 +145,17 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 </main>
 
 <div class="shade" id="shade"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings">
-  <header><h2>Settings</h2><button class="link" id="done">Done</button></header>
-  <h3>Sync across devices</h3>
-  <div class="state" id="syncState" role="status"></div>
-  <div id="syncSetup">
-    <p>Use a GitHub token with only the <code>gist</code> scope. Enter the same token and trade passphrase on each device.</p>
-    <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Watchlist%20sync" target="_blank" rel="noopener">Create a GitHub token</a>
-    <label for="gistToken">GitHub token</label>
-    <input id="gistToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…">
-    <label for="tradePass">Trade passphrase (at least 8 characters)</label>
-    <input id="tradePass" type="password" autocomplete="new-password" placeholder="Use the same passphrase on each device">
-    <button class="btn" id="syncOn">Turn on sync</button>
-    <p class="muted">Symbols are stored in an unlisted Gist (anyone with its link can read them). Trades are encrypted with your passphrase before leaving this device. The token and passphrase stay in this browser. If you forget the passphrase, synced trades cannot be recovered.</p>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Notifications">
+  <header><h2>Telegram alerts</h2><button class="link" id="done">Done</button></header>
+  <div class="state" id="tgState" role="status"></div>
+  <div id="tgForm">
+    <label for="tgToken">Bot token (from @BotFather)</label>
+    <input id="tgToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
+    <label for="tgChat">Chat ID</label>
+    <input id="tgChat" type="text" inputmode="numeric" autocomplete="off" placeholder="Leave empty to find it">
+    <p class="muted">Send “hi” to your bot first, then save.</p>
+    <button class="btn" id="tgSave">Save</button>
   </div>
-  <div id="syncActions" hidden>
-    <button class="btn" id="syncNow">Sync now</button>
-    <button class="btn soft" id="syncOff">Turn off sync on this device</button>
-  </div>
-  <h3>Telegram reports</h3>
-  <p>Weekly reports are sent by GitHub Actions. Configure <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> as repository Actions secrets. Add <code>GIST_TOKEN</code> with the <code>gist</code> scope to include your synced symbols; otherwise the optional <code>WATCHLIST</code> secret is used.</p>
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
@@ -211,7 +202,17 @@ let data = null, bySym = new Map(), open = null, filter = "ALL", undo = null, ti
 let watch = [];
 try { const w = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(w)) watch = w; } catch {}
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(watch)); } catch {} }
-function save() { keep(); changedSymbols(); }
+// Each symbol is stored as [1 in list | 0 removed, time of change] so devices can be merged.
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem("nse-marks")) || Object.fromEntries(watch.map(s => [s, [1, 1]])); } catch {}
+function keepMarks() { try { localStorage.setItem("nse-marks", JSON.stringify(marks)); } catch {} }
+keepMarks();
+function save() {
+  const now = Date.now();
+  watch.forEach(s => { if (!marks[s]?.[0]) marks[s] = [1, now]; });
+  Object.keys(marks).forEach(s => { if (marks[s][0] && !watch.includes(s)) marks[s] = [0, now]; });
+  keep(); keepMarks(); changed();
+}
 
 async function getJson(url) {
   try { const r = await fetch(url, {cache:"no-store"}); return r.ok ? await r.json() : null; } catch { return null; }
@@ -443,206 +444,74 @@ function keepTrades() {
   try { localStorage.setItem("nse-trades", JSON.stringify(trades)); }
   catch { toast("Your browser is blocking storage, so trades will not be saved here."); }
 }
-const store = {
-  get: k => { try { return localStorage.getItem("nse-" + k) || ""; } catch { return ""; } },
-  set: (k, v) => { try { localStorage.setItem("nse-" + k, v); } catch {} }
-};
-const SYNC_FILE = "nse-watchlist.json";
-const readStored = (k, fallback) => { try { return JSON.parse(localStorage.getItem("nse-" + k)) ?? fallback; } catch { return fallback; } };
-let sync = readStored("sync", null), savedOps = readStored("sync-ops", []);
-let syncOps = Array.isArray(savedOps) ? savedOps.filter(op => Array.isArray(op) && typeof op[0] === "string" && typeof op[1] === "boolean") : [];
-let syncShadow = [...watch];
-let syncError = "", syncBusy = false, syncTimer, syncVersion = 0;
-const mergeTrades = (a, b) => {
+// ---- Supabase: shared storage only. The publishable key is meant to be public. ----
+const DB_URL = "https://htdliyrsgalmipuumcmz.supabase.co/rest/v1/rpc/";
+const DB_KEY = "sb_publishable_hPtYFF92w04bb2d7ftkyrg_AlFt37ED";
+async function rpc(name, args = {}) {
+  const r = await fetch(DB_URL + name, {method: "POST", cache: "no-store",
+    headers: {apikey: DB_KEY, "Content-Type": "application/json"}, body: JSON.stringify(args)});
+  const body = await r.text();
+  const out = body ? JSON.parse(body) : null;
+  if (!r.ok) throw new Error(out?.message || "Storage request failed");
+  return out;
+}
+const mergeTrades = (a, b) => {   // newest version of each trade wins
   const all = new Map();
   [...a, ...b].forEach(t => { if (!all.has(t.id) || (all.get(t.id).u || 0) <= (t.u || 0)) all.set(t.id, t); });
   return [...all.values()].sort((x, y) => x.id.localeCompare(y.id));
 };
-const sameTrades = (a, b) => JSON.stringify(mergeTrades(a, [])) === JSON.stringify(mergeTrades(b, []));
-const applySymbolOps = (symbols, changes) => changes.reduce((list, [symbol, on]) =>
-  on ? (list.includes(symbol) ? list : [...list, symbol]) : list.filter(item => item !== symbol), symbols);
-const b64 = bytes => { let value = ""; new Uint8Array(bytes).forEach(byte => value += String.fromCharCode(byte)); return btoa(value); };
-const unb64 = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
-async function tradeKey(passphrase, salt) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, base,
-    {name:"AES-GCM", length:256}, false, ["encrypt", "decrypt"]);
+let queue = Promise.resolve(), syncTimer, syncFailed = false;
+async function doSync() {
+  const remote = await rpc("sync_state", {p_marks: marks, p_trades: trades});
+  Object.entries(remote.marks).forEach(([s, v]) => { if (!marks[s] || v[1] >= marks[s][1]) marks[s] = v; });
+  watch = [...watch.filter(s => marks[s]?.[0]), ...Object.keys(marks).filter(s => marks[s][0] && !watch.includes(s))];
+  trades = mergeTrades(trades, remote.trades);
+  keep(); keepMarks(); keepTrades(); renderList(); search(); renderTrades(); renderEtfs();
 }
-async function sealTrades(list, passphrase) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await tradeKey(passphrase, salt),
-    new TextEncoder().encode(JSON.stringify(list)));
-  return {salt:b64(salt), iv:b64(iv), data:b64(data)};
-}
-async function unsealTrades(box, passphrase) {
-  try {
-    const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(box.iv)},
-      await tradeKey(passphrase, unb64(box.salt)), unb64(box.data));
-    const parsed = JSON.parse(new TextDecoder().decode(plain));
-    if (!Array.isArray(parsed)) throw new Error();
-    return parsed;
-  } catch { throw new Error("Wrong trade passphrase or damaged encrypted trades"); }
-}
-async function github(path, method = "GET", body) {
-  const response = await fetch("https://api.github.com" + path, {
-    method, cache:"no-store",
-    headers:{
-      Authorization:"Bearer " + sync.token,
-      Accept:"application/vnd.github+json",
-      ...(body ? {"Content-Type":"application/json"} : {})
-    },
-    body:body ? JSON.stringify(body) : undefined
+function syncNow() {   // one request at a time
+  queue = queue.then(doSync).then(() => { syncFailed = false; }, () => {
+    if (!syncFailed) toast("Not synced. Changes are kept on this device.");
+    syncFailed = true;
   });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = response.status === 401 ? "GitHub rejected the token. Check that it is valid and has the gist scope."
-      : response.status === 403 ? "GitHub denied access. Check the token's gist scope or rate limit."
-      : `GitHub Gist request failed (${response.status}).`;
-    const error = new Error(message); error.status = response.status; throw error;
-  }
-  return result;
+  return queue;
 }
-async function findGist() {
-  for (let page = 1; page <= 10; page++) {
-    const batch = await github(`/gists?per_page=100&page=${page}`);
-    const matches = batch.filter(gist => gist.files?.[SYNC_FILE]);
-    if (matches.length) return matches.sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
-    if (batch.length < 100) break;
-  }
-  return null;
+function changed() { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 400); }
+
+// ---- Telegram: saved once; the token can never be read back by this page ----
+async function showTelegram() {
+  $("tgForm").hidden = true;
+  $("tgState").className = "state"; $("tgState").textContent = "Checking…";
+  try {
+    const saved = await rpc("telegram_status");
+    $("tgForm").hidden = saved;
+    $("tgState").className = "state " + (saved ? "active" : "");
+    $("tgState").innerHTML = saved ? "<b>✅ Saved</b>Weekly report every Sunday about 9 AM IST." : "<b>Not set up yet</b>Enter your bot details once, for all devices.";
+  } catch { $("tgState").className = "state error"; $("tgState").textContent = "Could not reach storage."; }
 }
-async function ensureGist() {
-  if (!sync.id) {
-    const found = await findGist();
-    if (found) sync.id = found.id;
-    else {
-      const created = await github("/gists", "POST", {
-        description:"NSE watchlist sync",
-        public:false,
-        files:{[SYNC_FILE]:{content:JSON.stringify({symbols:[], trades:null})}}
-      });
-      sync.id = created.id;
+async function telegram(token, method, params) {
+  const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {method: "POST", body: new URLSearchParams(params)});
+  const j = await r.json();
+  if (!j.ok) throw new Error(r.status === 401 || r.status === 404 ? "That bot token is not valid" : j.description);
+  return j.result;
+}
+async function saveTelegram() {
+  const token = $("tgToken").value.trim();
+  let chat = $("tgChat").value.trim();
+  if (!token) return toast("Paste your bot token first");
+  $("tgSave").disabled = true;
+  try {
+    if (!chat) {
+      const msg = (await telegram(token, "getUpdates", {})).map(u => u.message).filter(m => m?.chat.type === "private").pop();
+      if (!msg) throw new Error("Send “hi” to your bot, then try again");
+      chat = String(msg.chat.id);
     }
-    store.set("sync", JSON.stringify(sync));
-  }
-  return github(`/gists/${encodeURIComponent(sync.id)}`);
-}
-function gistData(gist) {
-  const content = gist.files?.[SYNC_FILE]?.content;
-  if (!content) throw new Error("The sync Gist is missing its watchlist file.");
-  const parsed = JSON.parse(content);
-  if (parsed.symbols !== undefined && (!Array.isArray(parsed.symbols) || !parsed.symbols.every(symbol => typeof symbol === "string"))) {
-    throw new Error("The sync Gist contains an invalid symbol list.");
-  }
-  return {symbols:parsed.symbols || [], trades:parsed.trades || null};
-}
-function renderSync() {
-  const connected = !!sync?.token;
-  const dirty = store.get("sync-dirty") === "1";
-  const hasTrades = trades.some(trade => !trade.del);
-  const passphrase = store.get("trade-pass");
-  let title = "Off", message = "Your watchlist and trades are saved on this device only.", state = "";
-  if (syncError) { title = "Sync problem"; message = syncError; state = "error"; }
-  else if (connected && hasTrades && !passphrase) {
-    title = "Trades not synced"; message = "Add your trade passphrase to sync encrypted trades."; state = "pending";
-  } else if (connected && syncBusy) { title = "Syncing…"; message = "Saving your watchlist and encrypted trades."; state = "pending"; }
-  else if (connected && dirty) { title = "Waiting to sync"; message = "Your changes will sync when GitHub is reachable."; state = "pending"; }
-  else if (connected) { title = "Sync is on"; message = "Your symbols and encrypted trades are synced across devices."; state = "active"; }
-  $("syncState").className = "state " + state;
-  $("syncState").innerHTML = `<b>${esc(title)}</b>${esc(message)}`;
-  $("syncSetup").hidden = connected;
-  $("syncActions").hidden = !connected;
-}
-function markSyncChanged() {
-  syncVersion++;
-  if (sync) {
-    store.set("sync-dirty", "1");
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(syncNow, 500);
-  }
-  renderSync();
-}
-function changedSymbols() {
-  const removed = syncShadow.filter(symbol => !watch.includes(symbol)).map(symbol => [symbol, false]);
-  const added = watch.filter(symbol => !syncShadow.includes(symbol)).map(symbol => [symbol, true]);
-  if (sync) {
-    syncOps.push(...removed, ...added);
-    store.set("sync-ops", JSON.stringify(syncOps));
-  }
-  syncShadow = [...watch];
-  markSyncChanged();
-}
-async function runSync() {
-  const current = sync, sentOps = syncOps.length, version = syncVersion;
-  const localTrades = trades.map(trade => ({...trade}));
-  const gist = await ensureGist();
-  if (sync !== current) return;
-  const remote = gistData(gist);
-  const symbols = applySymbolOps(remote.symbols, syncOps.slice(0, sentOps));
-  let remoteTrades = [];
-  if (remote.trades && store.get("trade-pass")) {
-    remoteTrades = await unsealTrades(remote.trades, store.get("trade-pass"));
-  }
-  const mergedTrades = store.get("trade-pass") ? mergeTrades(remoteTrades, localTrades) : localTrades;
-  const symbolsChanged = JSON.stringify(symbols) !== JSON.stringify(remote.symbols);
-  const tradesChanged = !!store.get("trade-pass") && (
-    (mergedTrades.length && !remote.trades) ||
-    (remote.trades && !sameTrades(mergedTrades, remoteTrades))
-  );
-  if (symbolsChanged || tradesChanged) {
-    const latest = await github(`/gists/${current.id}`);
-    if (sync !== current || latest.updated_at !== gist.updated_at) return;
-    const files = {[SYNC_FILE]:{content:JSON.stringify({
-      symbols,
-      trades:store.get("trade-pass") && (mergedTrades.length || remote.trades)
-        ? await sealTrades(mergedTrades, store.get("trade-pass")) : remote.trades
-    })}};
-    await github(`/gists/${current.id}`, "PATCH", {files});
-  }
-  if (sync !== current) return;
-  syncOps = syncOps.slice(sentOps);
-  store.set("sync-ops", JSON.stringify(syncOps));
-  watch = applySymbolOps(symbols, syncOps);
-  syncShadow = [...watch];
-  keep(); renderList(); search();
-  const mergedLocal = store.get("trade-pass") ? mergeTrades(mergedTrades, trades) : trades;
-  trades = mergedLocal;
-  keepTrades(); renderTrades();
-  if (version === syncVersion && !syncOps.length && (!store.get("trade-pass") || sameTrades(mergedTrades, trades))) {
-    store.set("sync-dirty", "");
-  }
-}
-function syncNow() {
-  if (!sync || syncBusy) return;
-  syncBusy = true; renderSync();
-  Promise.resolve().then(runSync).then(() => { syncError = ""; })
-    .catch(error => { syncError = error.message; })
-    .finally(() => {
-      syncBusy = false; renderSync();
-      if (!syncError && sync && (syncOps.length || store.get("sync-dirty") === "1")) {
-        clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 100);
-      }
-    });
-}
-function enableSync() {
-  const token = $("gistToken").value.trim(), passphrase = $("tradePass").value;
-  if (!token) return toast("Paste a GitHub token first");
-  if (passphrase.length < 8) return toast("Use a trade passphrase of at least 8 characters");
-  sync = {token, id:""};
-  store.set("sync", JSON.stringify(sync));
-  store.set("trade-pass", passphrase);
-  $("gistToken").value = ""; $("tradePass").value = "";
-  syncOps = watch.map(symbol => [symbol, true]);
-  store.set("sync-ops", JSON.stringify(syncOps));
-  store.set("sync-dirty", "1");
-  syncError = "";
-  syncNow();
-}
-function disableSync() {
-  sync = null; syncOps = [];
-  store.set("sync", ""); store.set("sync-ops", "[]");
-  store.set("sync-dirty", ""); store.set("trade-pass", "");
-  syncError = ""; renderSync();
+    await telegram(token, "sendMessage", {chat_id: chat, text: "✅ Connected to your watchlist."});
+    await rpc("save_telegram", {p_token: token, p_chat_id: chat});
+    $("tgToken").value = ""; $("tgChat").value = "";
+    toast("Saved. A test message was sent.");
+    showTelegram();
+  } catch (e) { toast(e instanceof TypeError ? "Check your connection and try again." : e.message); }
+  $("tgSave").disabled = false;
 }
 function validBackup(backup) {
   return backup?.version === 1 && Array.isArray(backup.symbols) && backup.symbols.every(s => typeof s === "string" && s.trim()) &&
@@ -673,23 +542,16 @@ async function restoreBackup() {
   const symbols = [...new Set(backup.symbols.map(s => s.trim().toUpperCase()))];
   const restoredTrades = backup.trades;
   if (!confirm(`Replace this browser's watchlist and trades with ${symbols.length} symbols and ${restoredTrades.length} trades?`)) return;
+  const now = Date.now(), ids = new Set(restoredTrades.map(t => t.id));
   watch = symbols;
-  trades = restoredTrades;
-  keep(); keepTrades(); save(); markSyncChanged();
+  trades = [...trades.filter(t => !ids.has(t.id)).map(t => ({...t, del: true, u: now})), ...restoredTrades.map(t => ({...t, u: now}))];
+  keepTrades(); save();
   $("backupFile").value = "";
   $("backupBox").hidden = true;
   renderList(); renderTrades();
   toast("Watchlist and trades restored");
 }
-try {
-  localStorage.removeItem("nse-password");
-  localStorage.removeItem("nse-dirty");
-  localStorage.removeItem("nse-synced");
-  localStorage.removeItem("nse-token");
-  localStorage.removeItem("nse-chat");
-  localStorage.removeItem("nse-pass");
-  localStorage.removeItem("nse-who");
-} catch {}
+try { ["password","dirty","synced","token","chat","pass","who","sync","sync-ops","sync-dirty","trade-pass"].forEach(k => localStorage.removeItem("nse-" + k)); } catch {}
 
 const sheet = (on, id = "sheet") => {
   document.body.classList.toggle("sheet-open", on);
@@ -708,7 +570,7 @@ function showPage(page) {
   $("title").textContent = ({mine:"Watchlist", trades:"Trades", etfs:"ETF List"})[page];
   scrollTo(0, 0);
 }
-function openSettings() { sheet(true); }
+function openSettings() { sheet(true); showTelegram(); }
 
 let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
 function setMode(mode) {
@@ -742,7 +604,7 @@ function saveTrade() {
   }
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now(), ...extra});
   keepTrades();
-  markSyncChanged();
+  changed();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
   sheet(false); open = null; renderList(); renderTrades(); toast("Trade saved");
 }
@@ -775,7 +637,7 @@ function saveSale() {
   }
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()});
-  keepTrades(); markSyncChanged(); sheet(false); renderTrades(); renderList();
+  keepTrades(); changed(); sheet(false); renderTrades(); renderList();
   toast(`Booked ${signed(bySym.get(sellSymbol) || {k:"stock"}, qty * salePrice - cost)} profit`);
 }
 
@@ -794,7 +656,7 @@ document.addEventListener("click", e => {
   if (b.id === "sellSave") saveSale();
   if (b.dataset.del && confirm("Delete this trade?")) {
       trades = trades.map(t => t.id === b.dataset.del ? {...t, del:true, u:Date.now()} : t);
-      keepTrades(); markSyncChanged(); renderList(); renderTrades();
+      keepTrades(); changed(); renderList(); renderTrades();
   }
   if (op) {   // toggle in place so the panel can animate
     open = open === op ? null : op;
@@ -816,9 +678,7 @@ document.addEventListener("click", e => {
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
-  if (b.id === "syncOn") enableSync();
-  if (b.id === "syncNow") syncNow();
-  if (b.id === "syncOff") disableSync();
+  if (b.id === "tgSave") saveTelegram();
   if (b.id === "backup") $("backupBox").hidden = !$("backupBox").hidden;
   if (b.id === "downloadBackup") downloadBackup();
   if (b.id === "restore") restoreBackup();
@@ -829,9 +689,7 @@ $("etfq").addEventListener("input", renderEtfs);
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
-renderSync();
-load();
-if (sync) syncNow();
+load().then(syncNow);
 </script>
 </body>
 </html>

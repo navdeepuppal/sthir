@@ -1,24 +1,24 @@
 # NSE Watchlist
 
-A simple GitHub Pages app for market ratings, a watchlist, trades, and Telegram reports. GitHub Actions refreshes and publishes market data and sends the weekly report. Watchlist and trade data stay in each browser's local storage.
+A GitHub Pages app for market ratings, a watchlist, trades and a weekly Telegram report.
+The watchlist, trades and Telegram details are stored in Supabase (storage only). GitHub Actions
+refreshes prices and sends the report.
 
-## Setup
+## Setup (once)
 
-1. Enable GitHub Pages for this repository with **GitHub Actions** as the source.
-2. To enable Telegram reports, create a bot with Telegram's [BotFather](https://t.me/BotFather), start a chat with it, then add these repository **Actions secrets** under **Settings → Secrets and variables → Actions**:
-   - `TELEGRAM_BOT_TOKEN`: the bot token from BotFather
-   - `TELEGRAM_CHAT_ID`: the chat or channel ID to receive reports
-   - `GIST_TOKEN` (optional): a GitHub token with only the `gist` scope; lets the weekly report read your synced symbols
-   - `WATCHLIST` (optional fallback): comma- or space-separated symbols to include personalized status changes and cheap picks when `GIST_TOKEN` is not configured
-3. Keep these values in GitHub Secrets; never put the bot token in `index.html` or another public file.
+1. Enable GitHub Pages with **GitHub Actions** as the source.
+2. In Supabase > **Project Settings > API Keys**, copy a **secret** key (`sb_secret_…`). In this repository add it under
+   **Settings > Secrets and variables > Actions** as `SUPABASE_SECRET_KEY`. Never put it in a file.
+3. In the app, tap the bell and save your BotFather token. To change it later, delete the row in the
+   `telegram_settings` table in Supabase.
 
 ## Using the app
 
-- **Buy Cheap** shows watchlist symbols with CHEAP ratings first. Tap a stock for details or to record a purchase.
-- **Sell Opportunity** shows held positions whose latest fetched price is above their average cost. Use **Book profits**, enter the actual selling price and quantity, and the sold quantity is deducted from the open trades. Realized profit is recorded in Trades.
-- In **Settings → Sync across devices**, connect with a GitHub token that has only the `gist` scope and set a trade passphrase. Use the same token and passphrase on each device. Symbols sync to an unlisted Gist; anyone with its link can read them. Trade records are encrypted in the browser with your passphrase before they are uploaded. The token and passphrase stay in that browser. Keep the passphrase safe: synced trades cannot be recovered without it. **Back up or restore my data** remains available as an additional manual backup.
-- **Weekly Report** is sent to Telegram every Sunday by GitHub Actions. If `GIST_TOKEN` is set, the report reads the synced symbols from the Gist; otherwise the optional `WATCHLIST` secret supplies the symbols. It includes their status changes and CHEAP picks, plus market-wide stocks becoming cheap. To send it manually, open the repository's **Actions → Send weekly watchlist report → Run workflow**.
-- Market data refreshes during Indian market hours and after the close. It is not a live quote or investment advice.
+- **Home** is your watchlist. Tap a stock for details, a TradingView chart, or to add a trade.
+- **Trades** shows profit and loss; **Book profits** appears on positions in profit.
+- The weekly report (Sunday about 9 AM IST) lists the "Cheap now" stocks. To send it at once:
+  **Actions > Send weekly watchlist report > Run workflow**.
+- The site has no login: anyone who opens it can see and change the watchlist and trades.
 
 **Menu > ETF List** reads a 100-ETF Google Sheet live and adds this app's rating. Gaps are filled from app data (*). If the sheet cannot be read, the app shows its own figures.
 

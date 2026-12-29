@@ -16,8 +16,5 @@ jobs:
         run: curl --fail-with-body --silent --show-error https://navdeepuppal.github.io/watchlist_desk/data.json -o data.json
       - name: Send Telegram report
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
-          WATCHLIST: ${{ secrets.WATCHLIST }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python send_weekly_report.py
