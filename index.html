@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Watchlist">
+<meta name="apple-mobile-web-app-title" content="STHIR - Simplifying Every Trade">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Watchlist</title>
+<title>STHIR - Simplifying Every Trade</title>
 <style>
 html{color-scheme:dark;background:#000}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -156,7 +156,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <main>
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <h1 id="title">Dashboard</h1>
+  <h1 id="title" class="long">STHIR - Simplifying Every Trade</h1>
   <button class="icon" id="alerts" aria-label="Telegram alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
@@ -249,7 +249,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="btn" id="sellSave">Book profits</button>
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
-  <button data-page="stocks" class="on">Dashboard</button>
+  <button data-page="stocks" class="on">STHIR - Simplifying Every Trade</button>
   <hr>
   <button data-page="good">Financially Strong Stocks</button>
   <button data-page="etfs">ETF List</button>
@@ -746,8 +746,8 @@ function showPage(page) {
   if (page === "good") renderGood();
   if (page === "rec") renderRec();
   if (page === "etfs") loadSheet();
-  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "Dashboard";
-  $("title").classList.toggle("long", page === "good");
+  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR - Simplifying Every Trade";
+  $("title").classList.toggle("long", page === "good" || page === "stocks" || page === "rec" || page === "sell");
   scrollTo(0, 0);
 }
 function openAlerts() { sheet(true, "alertsSheet"); showTelegram(); }

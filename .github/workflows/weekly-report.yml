@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Download latest market data
-        run: curl --fail-with-body --silent --show-error https://navdeepuppal.github.io/watchlist_desk/data.json -o data.json
+        run: curl --fail-with-body --silent --show-error https://navdeepuppal.github.io/sthir/data.json -o data.json
       - name: Send stop-loss alerts
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
