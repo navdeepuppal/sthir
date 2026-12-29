@@ -307,41 +307,41 @@ def analyse(symbol, info, df):
     close = df["Close"].astype(float)
     if len(close) < 60:
         return None
-    ind = indicators(close)
-    now, prev = ind.iloc[-1], ind.iloc[-2]
-
     weekly_close = close.resample("W-FRI").last().dropna()
     if len(weekly_close) < 12:
         return None
     weekly = indicators(weekly_close)
     week_now, week_prev = weekly.iloc[-1], weekly.iloc[-2]
 
-    if now[["rsi", "bbl"]].isna().any() or weekly[["rsi", "bbl", "e9", "e11"]].iloc[-1:].isna().any().any():
+    if weekly[["rsi", "bbl", "e9", "e11"]].iloc[-1:].isna().any().any():
         return None
 
     cheap_now = is_cheap_week(week_now)
     cheap_prev = is_cheap_week(week_prev)
-    score, status = rate(now, cheap_now)
+    score, status = rate(week_now, cheap_now)
     score_w, status_w = rate(week_prev, cheap_prev)
     turnover = (close * df["Volume"]).tail(20).mean()
-    swing_up = ind.index[ind.rsi >= 60]
+    swing_up = weekly.index[weekly.rsi >= 60]
     out = {"up": swing_up[-1].strftime("%Y-%m-%d") if len(swing_up) else "", "s": symbol, "n": name, "d": close.index[-1].strftime("%Y-%m-%d"),
-           "chg": round(float((now.close / prev.close - 1) * 100), 2),
+           "chg": round(float((close.iloc[-1] / close.iloc[-2] - 1) * 100), 2),
            "score": score, "status": status, "score_w": score_w, "status_w": status_w,
-           "rsi_w": round(float(week_now.rsi), 1), "e9_w": round(float(week_now.e9), 2),
+           "rsi_w": round(float(week_prev.rsi), 1), "e9_w": round(float(week_now.e9), 2),
            "e11_w": round(float(week_now.e11), 2),
            "k": kind, "u": underlying,
            "liq": kind == "index" or bool(turnover >= 5e7)}
     month_ago = close[close.index <= close.index[-1] - pd.Timedelta(days=30)]
     if kind == "etf" and len(month_ago):
         volume = float(df["Volume"].iloc[-1])
-        out.update(chg30=round(float((now.close / month_ago.iloc[-1] - 1) * 100), 2),
+        out.update(chg30=round(float((close.iloc[-1] / month_ago.iloc[-1] - 1) * 100), 2),
                    vol=int(volume) if volume == volume else 0)
     if len(close) >= 200:
         out.update(dma50=round(float(close.tail(50).mean()), 2), dma200=round(float(close.tail(200).mean()), 2))
-    out["lo20"] = round(float(df["Low"].tail(20).min()), 2)   # recent swing low
-    for k in now.index:
-        out[k] = round(float(now[k]), 1 if k == "rsi" else 2)
+    weekly_low = df["Low"].resample("W-FRI").min().reindex(weekly_close.index)
+    out["lo20"] = round(float(weekly_low.tail(20).min()), 2)   # recent 20-week swing low
+    for k in week_now.index:
+        if k != "close":
+            out[k] = round(float(week_now[k]), 1 if k == "rsi" else 2)
+    out["close"] = round(float(close.iloc[-1]), 2)
     # a symbol with any blank or infinite figure is left out, so it cannot break the data file
     if any(isinstance(v, float) and not math.isfinite(v) for v in out.values()):
         return None
