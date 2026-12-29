@@ -96,6 +96,12 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .pills{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
 .pill{font-size:13px;font-weight:700;border-radius:8px;padding:4px 10px}
 .pill.CHEAP{background:#0f3319;color:#5be37d}.pill.FAIR{background:#3a2a10;color:#ffd60a}.pill.COSTLY{background:#3d1311;color:#ff8a80}
+select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-radius:12px;padding:10px 12px;margin:6px 0}
+.etf{padding:12px 0;border-bottom:1px solid #2c2c2e}
+.etf .top{display:flex;align-items:center;gap:12px}
+.etf dl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
+.etf dt{color:#98989f;font-size:11px}.etf dd{margin:0}
+.etf .badge .dot{width:26px;height:26px}
 </style>
 </head>
 <body>
@@ -130,6 +136,17 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 <section id="sell" hidden></section>
 <section id="report" hidden></section>
 <section id="trades" hidden></section>
+<section id="etfs" hidden>
+  <input id="etfq" type="search" placeholder="Filter ETFs" autocomplete="off" aria-label="Filter ETFs">
+  <div class="chips" id="etfCats"></div>
+  <select id="etfSort" aria-label="Sort ETFs">
+    <option value="sheet">Sheet order</option><option value="cheap">Cheapest first</option>
+    <option value="val">Highest traded value</option><option value="d1">1 day: biggest fall first</option>
+    <option value="d30">30 days: biggest fall first</option>
+  </select>
+  <div class="muted" id="etfInfo"></div>
+  <div id="etfRows"></div>
+</section>
 <p class="muted" id="counts"></p>
 <p class="muted">Data: Yahoo Finance daily prices (unofficial, may be delayed or wrong). "Cheap" and "costly" describe price momentum only, not company value. Not investment advice.</p>
 </main>
@@ -158,9 +175,19 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
-  <label for="tPrice">Buy price</label><input id="tPrice" type="number" inputmode="decimal" step="any" min="0">
-  <label for="tQty">Quantity bought</label><input id="tQty" type="number" inputmode="decimal" step="any" min="0">
-  <label for="tDate">Buy date</label><input id="tDate" type="date">
+  <div class="tabs">
+    <button class="tab on" data-mode="qty" aria-pressed="true">Price &amp; quantity</button>
+    <button class="tab" data-mode="amt" aria-pressed="false">Amount invested</button>
+  </div>
+  <div id="byQty">
+    <label for="tPrice">Buy price</label><input id="tPrice" type="number" inputmode="decimal" step="any" min="0">
+    <label for="tQty">Quantity bought</label><input id="tQty" type="number" inputmode="decimal" step="any" min="0">
+    <label for="tDate">Buy date</label><input id="tDate" type="date">
+  </div>
+  <div id="byAmt" hidden>
+    <label for="tAmt">Amount invested</label><input id="tAmt" type="number" inputmode="decimal" step="any" min="0">
+    <p class="muted" id="amtNote"></p>
+  </div>
   <button class="btn" id="tradeSave">Save trade</button>
 </div>
 <div class="sheet" id="sellSheet" role="dialog" aria-modal="true" aria-label="Book profits">
@@ -174,6 +201,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
   <button data-page="mine" class="on">Buy Cheap</button>
   <button data-page="sell">Sell Opportunity</button>
   <button data-page="trades">Trades</button>
+  <button data-page="etfs">ETF List</button>
   <button data-page="report">Weekly Report</button>
   <button data-page="settings">Settings</button>
 </nav>
@@ -297,7 +325,7 @@ function renderTrades() {
     return `<div class="card"><div class="line"><b>${esc(s)}</b><b>${x ? gain(x, x.close * p.qty, p.cost) : "No price"}</b></div>
       <div class="muted">Qty ${+p.qty.toFixed(4)} · Avg ${price(kind, p.avg)}${x ? ` · LTP ${price(x, x.close)} (${day(x.d)})` : ""}</div>
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
-      ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.qty} × ${price(kind, t.price)}</span>
+      ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
         <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}</div>`).join("")}
       ${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}</div>`;
   });
@@ -334,7 +362,73 @@ function renderSell() {
     `<div class="empty">No held stocks are currently above their average cost.</div>`;
 }
 
+// ---- ETF List: rows from the Google Sheet, rating from this app's data ----
+const SHEET = "https://docs.google.com/spreadsheets/d/1_YxCZs77SAa2kuIxzJhQRsQ8Q5whkGyaoe_5OUdediA/gviz/tq?tqx=out:csv&gid=0";
+let sheetLive = null, sheetAt = "", etfCat = "All";
+function parseCsv(text) {
+  const rows = [[]]; let cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === ",") { rows.at(-1).push(cell); cell = ""; }
+    else if (c === "\n") { rows.at(-1).push(cell); cell = ""; rows.push([]); }
+    else if (c !== "\r") cell += c;
+  }
+  rows.at(-1).push(cell);
+  return rows;
+}
+const number = v => { const t = String(v ?? "").replace(/[,%₹\s]/g, ""); return t && isFinite(t) ? Number(t) : null; };
+async function loadSheet() {
+  try {
+    const r = await fetch(SHEET, {cache: "no-store"});
+    if (!r.ok) throw 0;
+    const rows = parseCsv(await r.text());
+    const head = rows.find(x => x.some(c => /etf name/i.test(c))) || [];
+    const col = (re, fallback) => { const i = head.findIndex(c => re.test(c)); return i < 0 ? fallback : i; };
+    const at = {price: col(/price/i, 1), d1: col(/1 ?day/i, 2), d30: col(/30 ?day/i, 3), vol: col(/volume/i, 4), cat: col(/category/i, 5), val: col(/traded/i, 6)};
+    const found = rows.filter(x => /^NSE:/.test(x[0])).map(x => ({sheet: x[0].slice(4).trim(), cat: x[at.cat] || "Other",
+      price: number(x[at.price]), d1: number(x[at.d1]), d30: number(x[at.d30]), vol: number(x[at.vol]), val: number(x[at.val])}));
+    if (!found.length) throw 0;
+    sheetLive = found; sheetAt = new Date().toLocaleTimeString("en-IN", {hour: "numeric", minute: "2-digit"});
+  } catch { sheetLive = null; }
+  renderEtfs();
+}
+function etfList() {
+  const renamed = new Map((data?.sheet || []).map(([old, now]) => [old, now]));
+  const base = sheetLive || (data?.sheet || []).map(([sheet, , cat]) => ({sheet, cat}));
+  return base.map((r, i) => {
+    const s = renamed.get(r.sheet) || r.sheet, x = bySym.get(s), out = {...r, s, x, i, filled: {}};
+    const own = x ? {price: x.close, d1: x.chg, d30: x.chg30, vol: x.vol, val: x.vol == null ? null : x.close * x.vol} : {};
+    for (const k in own) if (out[k] == null && own[k] != null) { out[k] = own[k]; out.filled[k] = !!sheetLive; }
+    return out;
+  });
+}
+function renderEtfs() {
+  const all = etfList(), q = $("etfq").value.trim().toLowerCase(), sort = $("etfSort").value;
+  const cats = ["All", ...new Set(all.map(r => r.cat))];
+  if (!cats.includes(etfCat)) etfCat = "All";
+  $("etfCats").innerHTML = cats.map(c => `<button class="chip${c === etfCat ? " on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  const by = {cheap: r => r.x ? RANK[r.x.status] * 1000 + r.x.score : null, val: r => r.val == null ? null : -r.val, d1: r => r.d1, d30: r => r.d30, sheet: r => r.i}[sort];
+  const list = all.filter(r => (etfCat === "All" || r.cat === etfCat) && `${r.sheet} ${r.s} ${r.x?.n || ""}`.toLowerCase().includes(q))
+    .sort((a, b) => (by(a) ?? Infinity) - (by(b) ?? Infinity) || a.i - b.i);
+  const star = (r, k) => r.filled[k] ? "*" : "";
+  const pct = (r, k) => r[k] == null ? "N/A" : `<span class="${r[k] >= 0 ? "up" : "down"}">${r[k] >= 0 ? "+" : ""}${r[k].toFixed(2)}%</span>${star(r, k)}`;
+  const big = v => v == null ? "N/A" : v >= 1e7 ? (v / 1e7).toFixed(2) + " Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + " L" : Math.round(v).toLocaleString("en-IN");
+  $("etfInfo").textContent = `${list.length} ETFs · ` + (sheetLive ? `read from your Google Sheet at ${sheetAt}. * = gap filled from app data.` :
+    "the Google Sheet could not be read, so these are the app's own end-of-day figures.");
+  $("etfRows").innerHTML = list.map(r => `<div class="etf"><div class="top">
+      ${r.x ? badge(r.x.status) : `<span class="badge muted">No rating</span>`}
+      <span class="grow"><span class="name">${esc(r.sheet)}</span><span class="muted">${esc(r.cat)}${r.s !== r.sheet ? " · now " + esc(r.s) : ""}${r.x ? " · RSI " + r.x.rsi : ""}</span></span>
+      <span class="num"><span class="name">${r.price == null ? "N/A" : inr(r.price) + star(r, "price")}</span></span>
+      ${r.x ? (watch.includes(r.s) ? `<span class="muted">Added</span>` : `<button class="link" data-add="${esc(r.s)}">Add</button>`) : ""}</div>
+      <dl><div><dt>1 day</dt><dd>${pct(r, "d1")}</dd></div><div><dt>30 days</dt><dd>${pct(r, "d30")}</dd></div>
+      <div><dt>Volume</dt><dd>${big(r.vol)}${star(r, "vol")}</dd></div><div><dt>Traded ₹</dt><dd>${big(r.val)}${star(r, "val")}</dd></div></dl></div>`).join("")
+    || `<div class="empty">No ETFs to show.</div>`;
+}
+
 function renderReport() {
+  renderEtfs();
   $("report").innerHTML = `<div class="sent"><b>Automated Telegram report</b>Scheduled every Sunday by GitHub Actions.</div>
     <p class="muted">Set the GIST_TOKEN Actions secret to include your synced symbols and their status changes and cheap picks. The report also includes market-wide stocks becoming cheap.</p>
     <a class="btn" href="https://github.com/navdeepuppal/watchlist_desk/actions/workflows/weekly-report.yml" target="_blank" rel="noopener">Open GitHub Actions to run now</a>`;
@@ -626,28 +720,47 @@ $("shade").addEventListener("click", closeAll);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 
 function showPage(page) {
-  for (const id of ["mine", "sell", "report", "trades"]) $(id).hidden = id !== page;
+  for (const id of ["mine", "sell", "report", "trades", "etfs"]) $(id).hidden = id !== page;
   document.querySelectorAll("[data-tab]").forEach(t => { t.classList.toggle("on", t.dataset.tab === page); t.setAttribute("aria-selected", t.dataset.tab === page); });
   document.querySelectorAll("[data-page]").forEach(t => t.classList.toggle("on", t.dataset.page === page));
-  $("tabs").hidden = page === "trades" || page === "report";
-  $("title").textContent = ({mine:"Buy Cheap", sell:"Sell Opportunity", trades:"Trades", report:"Weekly Report"})[page];
+  $("tabs").hidden = page === "trades" || page === "report" || page === "etfs";
+  if (page === "etfs") loadSheet();
+  $("title").textContent = ({mine:"Buy Cheap", sell:"Sell Opportunity", trades:"Trades", report:"Weekly Report", etfs:"ETF List"})[page];
   scrollTo(0, 0);
 }
 function openSettings() { sheet(true); }
 
-let tradeSymbol = "", sellSymbol = "";
+let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
+function setMode(mode) {
+  tradeMode = mode;
+  document.querySelectorAll("[data-mode]").forEach(t => { t.classList.toggle("on", t.dataset.mode === mode); t.setAttribute("aria-pressed", t.dataset.mode === mode); });
+  $("byQty").hidden = mode !== "qty"; $("byAmt").hidden = mode !== "amt";
+}
 const today = () => new Date().toLocaleDateString("en-CA");
 function openTrade(s) {
   tradeSymbol = s;
   $("tradeTitle").textContent = "Buy " + s;
   $("tPrice").value = bySym.get(s)?.close ?? ""; $("tQty").value = ""; $("tDate").value = $("tDate").max = today();
+  const x = bySym.get(s);
+  $("tAmt").value = "";
+  $("amtNote").textContent = x ? `Saved with today's date, assuming you bought at ${price(x, x.close)} (price of ${day(x.d)}). Quantity and P&L are estimates.` : "No price available for this stock, so use price and quantity.";
+  setMode("qty");
   sheet(true, "tradeSheet");
 }
 function saveTrade() {
-  const p = Number($("tPrice").value), q = Number($("tQty").value), date = $("tDate").value;
-  if (!(p > 0) || !(q > 0)) return toast("Enter a price and quantity above zero");
-  if (!date || date > today()) return toast("Choose a buy date up to today");
-  trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now()});
+  let p, q, date, extra = {};
+  if (tradeMode === "amt") {   // price and quantity are not asked: use the latest price
+    const amount = Number($("tAmt").value);
+    if (!(amount > 0)) return toast("Enter an amount above zero");
+    p = bySym.get(tradeSymbol)?.close;
+    if (!(p > 0)) return toast("No price available. Use price and quantity.");
+    q = amount / p; date = today(); extra = {est: true};
+  } else {
+    p = Number($("tPrice").value); q = Number($("tQty").value); date = $("tDate").value;
+    if (!(p > 0) || !(q > 0)) return toast("Enter a price and quantity above zero");
+    if (!date || date > today()) return toast("Choose a buy date up to today");
+  }
+  trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now(), ...extra});
   keepTrades();
   markSyncChanged();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
@@ -690,6 +803,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const {add, remove, open: op, filter: f, tab} = b.dataset;
   if (tab) showPage(tab);
+  if (b.dataset.cat) etfCat = b.dataset.cat;
+  if (b.dataset.mode) setMode(b.dataset.mode);
   if (b.dataset.page) { drawer(false); if (b.dataset.page === "settings") openSettings(); else showPage(b.dataset.page); }
   if (b.id === "menu") drawer(true);
   if (b.dataset.trade) openTrade(b.dataset.trade);
@@ -720,7 +835,7 @@ document.addEventListener("click", e => {
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
-  if (b.id === "refresh") load();
+  if (b.id === "refresh") { load(); if (!$("etfs").hidden) loadSheet(); }
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
   if (b.id === "syncOn") enableSync();
@@ -732,6 +847,8 @@ document.addEventListener("click", e => {
   renderReport();
 });
 $("q").addEventListener("input", search);
+$("etfq").addEventListener("input", renderEtfs);
+$("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
 renderSync();
