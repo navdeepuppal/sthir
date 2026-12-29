@@ -48,26 +48,6 @@ def synced_watchlist(token):
         return None
 
 
-def cloud_watchlist(url, phone, pin):
-    """Read symbols from the phone + PIN sync server, if configured."""
-    if not (url and phone and pin):
-        return None
-
-    def post(body):
-        request = Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "text/plain"}, method="POST")
-        with urlopen(request, timeout=30) as response:
-            return json.load(response)
-
-    try:
-        token = post({"action": "login", "phone": phone, "pin": pin})["token"]
-        symbols = post({"action": "sync", "phone": phone, "token": token})["symbols"]
-        post({"action": "logout", "phone": phone, "token": token})
-        return list(dict.fromkeys(str(symbol).upper() for symbol in symbols))
-    except Exception as error:
-        print(f"Sync server unavailable: {type(error).__name__}")
-        return None
-
-
 def stock_line(stock):
     if stock.get("k") == "index":
         value = f'{stock["close"]:,.2f}'
@@ -139,10 +119,7 @@ def send_report(text, token, chat_id):
 def main():
     with open("data.json", encoding="utf-8") as file:
         data = json.load(file)
-    watchlist = cloud_watchlist(
-        os.environ.get("SYNC_URL"), os.environ.get("SYNC_PHONE"), os.environ.get("SYNC_PIN"))
-    if watchlist is None:
-        watchlist = synced_watchlist(os.environ.get("GIST_TOKEN"))
+    watchlist = synced_watchlist(os.environ.get("GIST_TOKEN"))
     if watchlist is None:
         watchlist = parse_watchlist(os.environ.get("WATCHLIST", ""))
     send_report(

@@ -21,6 +21,8 @@ button{cursor:pointer;touch-action:manipulation;color:inherit;font:inherit}
 button,.btn{transition:transform .15s,background-color .2s,opacity .2s}
 button:active,.btn:active{transform:scale(.96);opacity:.8}
 .icon{width:40px;height:40px;border:0;border-radius:50%;background:#1c1c1e;display:grid;place-items:center;flex:none}
+.icon.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .muted{color:#98989f;font-size:13px}
 .warn{background:#3a2a10;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
 input,textarea{-webkit-appearance:none;appearance:none;width:100%;font:inherit;border:0;background:#1c1c1e;border-radius:12px;padding:12px 14px;outline:none}
@@ -107,11 +109,11 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 id="title">Watchlist</h1>
+  <button class="icon" id="refresh" aria-label="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
   <button class="icon" id="bell" aria-label="Settings and alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
-<button class="btn soft" id="loginNote" hidden>🔒 Log in to load your stocks and trades</button>
 <div class="tabs" id="tabs" role="tablist">
   <button class="tab on" role="tab" aria-selected="true" data-tab="mine">Buy Cheap</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="sell">Sell Opportunity</button>
@@ -154,7 +156,6 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
   <header><h2>Settings</h2><button class="link" id="done">Done</button></header>
   <h3>Sync across devices</h3>
   <div class="state" id="syncState" role="status"></div>
-  <button class="btn" id="loginOpen" hidden>Log in</button>
   <div id="syncSetup">
     <p>Use a GitHub token with only the <code>gist</code> scope. Enter the same token and trade passphrase on each device.</p>
     <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Watchlist%20sync" target="_blank" rel="noopener">Create a GitHub token</a>
@@ -170,23 +171,7 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
     <button class="btn soft" id="syncOff">Turn off sync on this device</button>
   </div>
   <h3>Telegram reports</h3>
-  <div class="state" id="tgState" role="status"></div>
-  <div id="tgSetup">
-    <ol>
-      <li>In Telegram, open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, send <b>/newbot</b> and copy the token.</li>
-      <li>Open your new bot, tap <b>Start</b> and send “hi”.</li>
-      <li>Paste the token here.</li>
-    </ol>
-    <form id="tgForm">
-      <label for="tgBot">Bot token</label>
-      <input id="tgBot" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
-      <button class="btn" type="submit" id="tgSave">Connect and send a test</button>
-    </form>
-  </div>
-  <div id="tgActions" hidden>
-    <button class="btn" id="tgSend">Send this week's report now</button>
-    <button class="btn soft" id="tgOff">Disconnect Telegram</button>
-  </div>
+  <p>Weekly reports are sent by GitHub Actions. Configure <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> as repository Actions secrets. Add <code>GIST_TOKEN</code> with the <code>gist</code> scope to include your synced symbols; otherwise the optional <code>WATCHLIST</code> secret is used.</p>
 </div>
 <div class="sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-label="Add trade">
   <header><h2 id="tradeTitle">Add trade</h2><button class="link" id="tradeCancel">Cancel</button></header>
@@ -212,27 +197,13 @@ select{width:100%;font:inherit;color:inherit;background:#1c1c1e;border:0;border-
   <p class="muted" id="sellAvailable"></p>
   <button class="btn" id="sellSave">Book profits</button>
 </div>
-<div class="sheet" id="loginSheet" role="dialog" aria-modal="true" aria-label="Log in">
-  <header><h2 id="loginTitle">Log in</h2><button class="link" id="loginCancel">Not now</button></header>
-  <form id="loginForm">
-    <label for="phone">Phone number</label>
-    <input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="98765 43210">
-    <label for="pin">PIN (4 to 6 digits)</label>
-    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
-    <div id="pinAgainBox" hidden>
-      <label for="pinAgain">Enter the new PIN again</label>
-      <input id="pinAgain" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
-    </div>
-    <button class="btn" type="submit" id="loginBtn">Continue</button>
-  </form>
-  <p class="muted">You stay logged in on this device. Private windows forget it when closed, so they ask again.</p>
-</div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="mine" class="on">Buy Cheap</button>
   <button data-page="sell">Sell Opportunity</button>
   <button data-page="trades">Trades</button>
   <button data-page="etfs">ETF List</button>
   <button data-page="report">Weekly Report</button>
+  <button data-page="settings">Settings</button>
 </nav>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
 <script>
@@ -257,7 +228,9 @@ async function getJson(url) {
 }
 
 async function load() {
+  $("refresh").classList.add("spin");
   const d = await getJson("data.json");
+  setTimeout(() => $("refresh").classList.remove("spin"), 400);
   if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); }
   if (!data) {
     $("stamp").textContent = "No market data available";
@@ -454,45 +427,11 @@ function renderEtfs() {
     || `<div class="empty">No ETFs to show.</div>`;
 }
 
-// Telegram settings live with the phone number on the sync server. undefined = not known yet.
-let tg, tgOld = false;
-function renderTelegram() {
-  const on = !!sync?.cloud;
-  const when = t => new Date(t).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-  let title = "Log in first", text = "Telegram settings are saved with your phone number.", state = "";
-  if (on && tgOld) { title = "Script update needed"; text = "Paste the new sync-server.gs into your Google script, run setup, and deploy a new version."; state = "pending"; }
-  else if (on && tg === undefined) { title = "Checking…"; text = ""; }
-  else if (on && !tg) { title = "Not set up yet"; text = "Follow the steps below."; }
-  else if (on) {
-    title = tg.lastError ? "Not working" : "✅ Active"; state = tg.lastError ? "error" : "active";
-    text = tg.lastError || `Sending to ${tg.name}, Sundays about 9 AM IST. ${tg.lastSent ? "Last sent " + when(tg.lastSent) : "No report sent yet"}.`;
-  }
-  $("tgState").className = "state " + state;
-  $("tgState").innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
-  $("tgSetup").hidden = !on || tgOld || !!tg;
-  $("tgActions").hidden = !on || tgOld || !tg;
-  $("report").innerHTML = `<div class="sent ${state}"><b>${esc(on ? title : "Telegram reports")}</b>${esc(text)}</div>
-    <button class="btn soft" id="tgOpen">Telegram settings</button>`;
-}
-async function tgCall(action, extra, done) {
-  if (!sync?.cloud) return toast("Log in first");
-  const current = sync;
-  document.querySelectorAll("#tgSave,#tgSend,#tgOff").forEach(b => b.disabled = true);
-  try {
-    const r = await api({action, phone:current.phone, token:current.token, ...extra});
-    if (sync !== current) return;
-    if (!r.ok) throw new Error(r.error);
-    tg = r.telegram; $("tgBot").value = ""; toast(done);
-  } catch (error) { toast(error.message === "Unknown request" ? "Update your Google script first" : error.message); }
-  finally {
-    document.querySelectorAll("#tgSave,#tgSend,#tgOff").forEach(b => b.disabled = false);
-    renderTelegram();
-  }
-}
-
 function renderReport() {
   renderEtfs();
-  renderTelegram();
+  $("report").innerHTML = `<div class="sent"><b>Automated Telegram report</b>Scheduled every Sunday by GitHub Actions.</div>
+    <p class="muted">Set the GIST_TOKEN Actions secret to include your synced symbols and their status changes and cheap picks. The report also includes market-wide stocks becoming cheap.</p>
+    <a class="btn" href="https://github.com/navdeepuppal/watchlist_desk/actions/workflows/weekly-report.yml" target="_blank" rel="noopener">Open GitHub Actions to run now</a>`;
 }
 
 function search() {
@@ -631,15 +570,6 @@ function renderSync() {
   $("syncState").innerHTML = `<b>${esc(title)}</b>${esc(message)}`;
   $("syncSetup").hidden = connected;
   $("syncActions").hidden = !connected;
-  if (SYNC_URL) {
-    if (!syncError && !connected) message = "Log in with your phone number and PIN to see your data on any device.";
-    if (!syncError && connected && !syncBusy && !dirty) { title = "Logged in"; message = `${sync.phone} · your stocks and trades are saved online.`; state = "active"; }
-    $("syncState").className = "state " + state;
-    $("syncState").innerHTML = `<b>${esc(title)}</b>${esc(message)}`;
-    $("syncSetup").hidden = true;
-    $("syncOff").textContent = "Log out";
-  }
-  $("loginOpen").hidden = $("loginNote").hidden = !SYNC_URL || connected;
 }
 function markSyncChanged() {
   syncVersion++;
@@ -660,69 +590,7 @@ function changedSymbols() {
   syncShadow = [...watch];
   markSyncChanged();
 }
-// ---- Phone + PIN sync through your own Google Apps Script (sync-server.gs) ----
-const SYNC_URL = "https://script.google.com/macros/s/AKfycbxf23le8sX_dDfqe6cUqe2EXLYWJAXpfk8jYNiPUpSA8NU8Vy0mgmI8PYFRqsQGg97u/exec";   // your Apps Script web app
-if (SYNC_URL ? sync && !sync.cloud : sync?.cloud) { sync = null; syncOps = []; }
-async function api(body) {
-  let result;
-  try { result = await (await fetch(SYNC_URL, {method:"POST", body:JSON.stringify(body), cache:"no-store"})).json(); }
-  catch { throw new Error("The sync server could not be reached"); }
-  if (!result.ok && !result.code) throw new Error(result.error || "Sync failed");
-  return result;
-}
-async function cloudSync() {
-  const current = sync, sentOps = syncOps.length, version = syncVersion;
-  const r = await api({action:"sync", phone:current.phone, token:current.token, ops:syncOps.slice(0, sentOps), trades});
-  if (sync !== current) return;
-  if (r.code === "auth") { sync = null; store.set("sync", ""); openLogin(); throw new Error(r.error); }
-  tgOld = !("telegram" in r); tg = r.telegram;
-  syncOps = syncOps.slice(sentOps);
-  store.set("sync-ops", JSON.stringify(syncOps));
-  watch = applySymbolOps(r.symbols, syncOps);
-  syncShadow = [...watch];
-  trades = mergeTrades(r.trades, trades);
-  keep(); keepTrades(); renderList(); search(); renderTrades(); renderSell(); renderReport();
-  if (version === syncVersion && !syncOps.length) store.set("sync-dirty", "");
-}
-let registering = false;
-function setRegistering(on) {
-  registering = on;
-  $("pinAgainBox").hidden = !on;
-  $("loginTitle").textContent = on ? "Set up your PIN" : "Log in";
-  $("loginBtn").textContent = on ? "Create PIN and log in" : "Continue";
-}
-function openLogin() { setRegistering(false); $("pin").value = $("pinAgain").value = ""; sheet(true, "loginSheet"); }
-async function logIn() {
-  let phone = $("phone").value.replace(/[^\d+]/g, "");
-  if (/^\d{10}$/.test(phone)) phone = "+91" + phone;
-  const pin = $("pin").value;
-  if (!/^\+\d{11,15}$/.test(phone)) return toast("Enter a valid phone number");
-  if (!/^\d{4,6}$/.test(pin)) return toast("PIN must be 4 to 6 digits");
-  if (registering && pin !== $("pinAgain").value) return toast("The two PINs do not match");
-  $("loginBtn").disabled = true;
-  try {
-    const r = await api({action:registering ? "register" : "login", phone, pin});
-    if (r.code === "new") { setRegistering(true); toast("New number. Set up your PIN."); return; }
-    sync = {cloud:true, phone, token:r.token};
-    store.set("sync", JSON.stringify(sync));
-    syncOps = watch.map(symbol => [symbol, true]);   // keep anything already added on this device
-    store.set("sync-ops", JSON.stringify(syncOps));
-    store.set("sync-dirty", "1"); syncError = "";
-    sheet(false); toast("Logged in"); syncNow();
-  } catch (error) { toast(error.message); }
-  finally { $("loginBtn").disabled = false; }
-}
-function logOut() {
-  if (store.get("sync-dirty") === "1" && !confirm("Some changes are not saved online yet. Log out anyway?")) return;
-  api({action:"logout", phone:sync.phone, token:sync.token}).catch(() => {});
-  disableSync();
-  tg = undefined; tgOld = false;
-  watch = []; syncShadow = []; trades = [];   // the copy online stays
-  keep(); keepTrades(); renderList(); renderTrades(); renderSell(); renderReport(); renderSync();
-}
-
 async function runSync() {
-  if (sync.cloud) return cloudSync();
   const current = sync, sentOps = syncOps.length, version = syncVersion;
   const localTrades = trades.map(trade => ({...trade}));
   const gist = await ensureGist();
@@ -967,31 +835,25 @@ document.addEventListener("click", e => {
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
+  if (b.id === "refresh") { load(); if (!$("etfs").hidden) loadSheet(); }
   if (b.id === "bell") openSettings();
   if (b.id === "done") sheet(false);
   if (b.id === "syncOn") enableSync();
   if (b.id === "syncNow") syncNow();
-  if (b.id === "syncOff") { if (sync?.cloud) logOut(); else disableSync(); }
-  if (b.id === "loginNote" || b.id === "loginOpen") openLogin();
-  if (b.id === "loginCancel") sheet(false);
-  if (b.id === "tgOpen") openSettings();
-  if (b.id === "tgSend") tgCall("telegramSend", {}, "Report sent");
-  if (b.id === "tgOff" && confirm("Stop Telegram reports?")) tgCall("telegramOff", {}, "Telegram disconnected");
+  if (b.id === "syncOff") disableSync();
   if (b.id === "backup") $("backupBox").hidden = !$("backupBox").hidden;
   if (b.id === "downloadBackup") downloadBackup();
   if (b.id === "restore") restoreBackup();
   renderReport();
 });
 $("q").addEventListener("input", search);
-$("loginForm").addEventListener("submit", e => { e.preventDefault(); logIn(); });
-$("tgForm").addEventListener("submit", e => { e.preventDefault(); tgCall("telegramSave", {bot:$("tgBot").value.trim()}, "Connected. Check Telegram."); });
 $("etfq").addEventListener("input", renderEtfs);
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
 renderSync();
 load();
-if (sync) syncNow(); else if (SYNC_URL) openLogin();
+if (sync) syncNow();
 </script>
 </body>
 </html>

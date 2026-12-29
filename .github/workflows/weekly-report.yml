@@ -1,5 +1,7 @@
 name: Send weekly watchlist report
 on:
+  schedule:
+    - cron: "30 3 * * 0"
   workflow_dispatch: {}
 
 permissions:
@@ -18,7 +20,4 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           WATCHLIST: ${{ secrets.WATCHLIST }}
-          SYNC_URL: ${{ secrets.SYNC_URL }}
-          SYNC_PHONE: ${{ secrets.SYNC_PHONE }}
-          SYNC_PIN: ${{ secrets.SYNC_PIN }}
         run: python send_weekly_report.py
