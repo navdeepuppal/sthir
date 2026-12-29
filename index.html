@@ -611,7 +611,7 @@ function changedSymbols() {
   markSyncChanged();
 }
 // ---- Phone + PIN sync through your own Google Apps Script (sync-server.gs) ----
-const SYNC_URL = "";   // paste the web app URL here to switch the login on
+const SYNC_URL = "https://script.google.com/macros/s/AKfycbxf23le8sX_dDfqe6cUqe2EXLYWJAXpfk8jYNiPUpSA8NU8Vy0mgmI8PYFRqsQGg97u/exec";   // your Apps Script web app
 if (SYNC_URL ? sync && !sync.cloud : sync?.cloud) { sync = null; syncOps = []; }
 async function api(body) {
   let result;
