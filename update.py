@@ -1,7 +1,7 @@
 """Fetch NSE daily prices from free sources and compute indicators.
 Writes data.json (and weekly.json with --weekly). Never invents values:
 a stock with missing data is left out, and a mostly failed download aborts."""
-import csv, io, json, logging, math, sys, urllib.request
+import csv, io, json, logging, math, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -348,9 +348,20 @@ def analyse(symbol, info, df):
     return out
 
 
+def lap(step, started=[None]):
+    """Prints how long each step took, to show in the workflow log where the time goes."""
+    now = time.monotonic()
+    if started[0] is not None:
+        print(f"time: {step} {now - started[0]:.0f}s")
+    started[0] = now
+
+
 def main():
+    lap("start")
     names = get_symbols()
+    lap("symbol lists")
     frames = download(list(names) + list(RENAMED.values()))
+    lap("price download")
     for new, old in RENAMED.items():   # shows in the run log why a renamed fund has no rating
         for s in (new, old):
             df = frames.get(s)
@@ -363,10 +374,12 @@ def main():
     stocks = [a for s, df in frames.items() if (a := analyse(s, names[s], df))]
     if not stocks:
         sys.exit("No usable data.")
+    lap("indicators")
     # Only a share near its one-year high can be near its all-time high, so only
     # those need their whole history. The margin is wider than the page's own.
     peaks = all_time_highs([x["s"] for x in stocks if x["k"] == "stock"
                             and x["close"] >= 0.9 * frames[x["s"]]["High"].max()])
+    lap("all-time highs")
     for x in stocks:
         if x["s"] in peaks:   # monthly bars can lag, so include the last year of daily highs
             x["ath"] = round(max(float(peaks[x["s"]].max()), float(frames[x["s"]]["High"].max())), 2)
@@ -387,6 +400,7 @@ def main():
     data["skipped"] = [[s, v[0], v[2]] for s, v in sorted(names.items()) if s not in shown]
     data["sheet"] = [list(r) for r in sheet_rows()]
     data["screen"] = screen(stocks)
+    lap("strength screen")
     data["counts"] = {k: sum(x["k"] == k for x in stocks) for k in ("stock", "etf", "index", "us")}
     print("Loaded:", data["counts"])
     files = ["data.json"] + (["weekly.json"] if "--weekly" in sys.argv else [])

@@ -38,6 +38,6 @@ refreshes prices and sends the report.
 ## Updating market data
 
 One schedule: Sunday about 9 AM IST. It refreshes prices, publishes the site, then sends the Telegram report.
-For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
+A push that changes only the page reuses the last prices. For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
 
 Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.
