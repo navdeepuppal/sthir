@@ -17,7 +17,7 @@ refreshes prices and sends the report.
 - **Dashboard > Watchlist** holds anything you add (stock, ETF, REIT or index), grouped as breakout, cheap, fair and
   costly. A breakout is a stock within 2% of its all-time high, or one that lately closed above an older high; the
   newest is listed first. Tap one for details or to add a trade.
-- **Dashboard > Recommended Stocks** suggests up to 3 breakouts, 3 cheap ETFs and 3 strong companies with the lowest
+- **Dashboard > Recommended** suggests up to 3 breakouts, 3 cheap ETFs and 3 strong companies with the lowest
   price score, leaving out what you already follow.
 - **Dashboard > Sell Opportunity** lists held symbols that are costly and in profit; tap one to see each
   trade's gain and days held, and book profit. It also lists a stock when a saved stop-loss is triggered.
