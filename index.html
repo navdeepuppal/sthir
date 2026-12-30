@@ -859,7 +859,7 @@ function renderBot() {
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
     html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
-        `Checked on Sundays. Orders of ${inr(c.amount)} per stock are placed next trading day at the open.` : "Tap the power button to start."}</div>`}
+        `Picks cheap ETFs and breakout stocks from your watchlist. Checked on Sundays. Orders of ${inr(c.amount)} each are placed next trading day at the open.` : "Tap the power button to start."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (waiting.length ? `<h3 class="group">Queued for next trading day</h3>` + waiting.map(p => `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b><b>${p.units} × about ${inr(p.price)}</b></div>
         <div class="muted">${kindName(p)} · queued ${day(p.queued)}</div></div>`).join("") : "") +
