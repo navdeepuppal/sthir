@@ -31,9 +31,12 @@ refreshes prices and sends the report.
   the rating score when in profit; when in loss, the size of the loss (20% or more = 100).
 - **Menu > Bot** paper-trades the watchlist on Sundays when switched on (`bot.py`). It buys cheap ETFs and breakout
   stocks, one open position per symbol. ETFs are sold when costly and in profit. Stocks are sold at the stop
-  (entry − 2 × weekly ATR) or the target (2 × that risk above entry), checked weekly on closing prices. The amount
+  (entry − 2 × weekly ATR) or the target (2 × that risk above entry), checked weekly on closing prices. Broker settings
+  can replace the target with a trail: sell on a close below the weekly EMA 9 of lows. **Run now** there places paper orders
+  at once, without asking (no Telegram message). The amount
   per order (₹10,000), ATR multiple and target are in broker settings. Results go to Telegram. **Live trading is not
-  connected**: no real order is ever sent. US ETFs are not traded.
+  connected**: the Live tab queues each new order for **Accept**, which only records your approval. No real order is
+  ever sent. US ETFs are not traded.
 - The weekly report (Sunday about 9 AM IST) lists the "Cheap now" stocks. To send it at once:
   **Actions > Send weekly watchlist report > Run workflow**.
 - The site has no login: anyone who opens it can see and change the watchlist and trades.
