@@ -771,24 +771,38 @@ function botPlan() {
   }
   return {records, lines, skipped};
 }
-async function runBot() {
-  if (!saveBroker(true)) return;
-  $("bRun").disabled = true;
-  $("bPreview").innerHTML = `<p class="muted">Checking…</p>`;
+// Used by "Run now" and by switching the bot on.
+async function placeOrders() {
   await syncNow();   // so an order already placed on another device is not repeated
-  $("bRun").disabled = false;
-  const note = text => { $("bPreview").innerHTML = `<div class="state pending">${text}</div>`; };
-  if (syncFailed) return note("Could not reach storage, so nothing was checked.");
-  if (!data) return note("No price data.");
-  if ((new Date(today()) - new Date(data.market_date)) / 864e5 > 5) return note("Prices are too old to place orders.");
+  if (syncFailed) return {problem: "Could not reach storage, so nothing was checked."};
+  if (!data) return {problem: "No price data."};
+  if ((new Date(today()) - new Date(data.market_date)) / 864e5 > 5) return {problem: "Prices are too old to place orders."};
   const {records, lines, skipped} = botPlan();
   if (records.length) {   // placed at once, with no confirmation
     const ids = new Set(records.map(r => r.id));
     trades = [...trades.filter(t => !ids.has(t.id)), ...records];
     keepTrades(); changed(); renderBot();
   }
-  $("bPreview").innerHTML = `<div class="state ${lines.length ? "active" : ""}"><b>${lines.length ? `${lines.length} paper order${lines.length > 1 ? "s" : ""} queued for the next trading day` : "No orders right now"}</b><span class="muted">Prices of ${day(data.market_date)}</span>
+  return {lines, skipped};
+}
+const queuedText = n => n ? `${n} paper order${n > 1 ? "s" : ""} queued for the next trading day` : "No orders right now";
+async function runBot() {
+  if (!saveBroker(true)) return;
+  $("bRun").disabled = true;
+  $("bPreview").innerHTML = `<p class="muted">Checking…</p>`;
+  const {problem, lines, skipped} = await placeOrders();
+  $("bRun").disabled = false;
+  if (problem) return $("bPreview").innerHTML = `<div class="state pending">${problem}</div>`;
+  $("bPreview").innerHTML = `<div class="state ${lines.length ? "active" : ""}"><b>${queuedText(lines.length)}</b><span class="muted">Prices of ${day(data.market_date)}</span>
     ${lines.map(l => `<p>${esc(l)}</p>`).join("")}${skipped.map(l => `<p class="muted">Skipped ${esc(l)}</p>`).join("")}</div>`;
+}
+async function toggleBot() {
+  const on = !botConfig().on;
+  resetNotice(); saveBotConfig({on});
+  toast(on ? "STHIR BOT is on" : "STHIR BOT is off");
+  if (!on) return;
+  const {problem, lines} = await placeOrders();
+  if (botConfig().on) toast(problem || `STHIR BOT is on. ${queuedText(lines.length)}.`);
 }
 // Live queue: each bot order waits here for Accept. A sell is queued only if its buy was accepted.
 const liveOrders = () => botPositions().flatMap(p => {
@@ -1259,7 +1273,7 @@ document.addEventListener("click", e => {
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
   if (b.dataset.bot) { botTab = b.dataset.bot; renderBot(); }
   if (b.dataset.orders) { orderTab = b.dataset.orders; renderBot(); }
-  if (b.id === "botPower") { const on = !botConfig().on; resetNotice(); saveBotConfig({on}); toast(on ? "STHIR BOT is on" : "STHIR BOT is off"); }
+  if (b.id === "botPower") toggleBot();
   if (b.id === "botSettings") openBroker();
   if (b.id === "pendingToggle") { pendingOpen = !pendingOpen; renderBot(); }
   if (b.id === "brokerDone") sheet(false);
