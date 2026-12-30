@@ -1,4 +1,5 @@
-"""Sunday paper-trading bot. Records simulated orders only; it never talks to a broker.
+"""Paper-trading bot. Orders are queued on Sunday and filled on the next trading day at its opening
+price (fill.py). Records simulated orders only; it never talks to a broker.
 
 Bot settings and positions are kept in the shared trade list as records of type
 "bot-config" and "bot". They have qty 0, so the portfolio and alerts ignore them."""
@@ -34,11 +35,12 @@ def plan(data, marks, trades, today):
     stocks = {s["s"]: s for s in data["stocks"]}
     day, stamp = data["market_date"], int(time.time() * 1000)
     changed, lines, skipped = [], [], []
-    open_positions = [t for t in trades if t.get("type") == "bot" and t.get("status") == "open" and not t.get("del")]
+    open_positions = [t for t in trades if t.get("type") == "bot" and not t.get("del")
+                      and t.get("status") in ("pending", "open", "closing")]
 
     for pos in open_positions:
         stock = stocks.get(pos["s"])
-        if not stock or stock["d"] <= pos["date"]:   # no newer price than the entry
+        if pos["status"] != "open" or not stock or stock["d"] <= pos["date"]:   # no newer price than the entry
             continue
         close, reason = stock["close"], ""
         if pos["kind"] == "breakout":
@@ -52,8 +54,8 @@ def plan(data, marks, trades, today):
         elif stock["status"] == "COSTLY" and close > pos["price"]:
             reason = "Sell opportunity"
         if reason:
-            changed.append({**pos, "status": "closed", "exit_price": close, "exit_date": day,
-                            "reason": reason, "u": stamp})
+            changed.append({**pos, "status": "closing", "exit_price": close, "exit_date": day,
+                            "queued": today.isoformat(), "reason": reason, "u": stamp})
             pnl = (close - pos["price"]) * pos["units"]
             lines.append(f"SELL {pos['s']} {pos['units']} × ₹{close:,.2f} · {reason} · "
                          f"{'+' if pnl >= 0 else '−'}₹{abs(pnl):,.2f}")
@@ -86,7 +88,7 @@ def plan(data, marks, trades, today):
         if units < 1:
             skipped.append(f"{symbol}: one unit costs more than ₹{settings['amount']:,.0f}")
             continue
-        record = {"id": ident, "type": "bot", "s": symbol, "kind": kind, "status": "open", "price": price,
+        record = {"id": ident, "type": "bot", "s": symbol, "kind": kind, "status": "pending", "queued": today.isoformat(), "price": price,
                   "units": units, "qty": 0, "date": day, "u": stamp}
         text = f"BUY {symbol} {units} × ₹{price:,.2f} · {'Cheap ETF' if kind == 'etf' else 'Breakout'}"
         if kind == "breakout":
@@ -108,8 +110,33 @@ def plan(data, marks, trades, today):
     return changed, lines, skipped
 
 
+def fill(trades, opens, today):
+    """(filled records, message lines). opens: symbol -> today's opening price.
+    A symbol without one (holiday, no data) stays queued for the next run."""
+    changed, lines, stamp = [], [], int(time.time() * 1000)
+    for pos in trades:
+        price = opens.get(pos.get("s"))
+        if (pos.get("type") != "bot" or pos.get("del") or pos.get("status") not in ("pending", "closing")
+                or not price or pos.get("queued", "") >= today.isoformat()):
+            continue
+        price = round(price, 2)
+        if pos["status"] == "pending":
+            record = {**pos, "status": "open", "price": price, "date": today.isoformat(), "u": stamp}
+            for level in ("stop", "target"):   # keeps the same risk distance
+                if level in pos:
+                    record[level] = round(pos[level] + price - pos["price"], 2)
+            lines.append(f"BUY {pos['s']} {pos['units']} × ₹{price:,.2f}")
+        else:
+            record = {**pos, "status": "closed", "exit_price": price, "exit_date": today.isoformat(), "u": stamp}
+            pnl = (price - pos["price"]) * pos["units"]
+            lines.append(f"SELL {pos['s']} {pos['units']} × ₹{price:,.2f} · {pos['reason']} · "
+                         f"{'+' if pnl >= 0 else '−'}₹{abs(pnl):,.2f}")
+        changed.append(record)
+    return changed, lines
+
+
 def message(lines, skipped, market_date):
-    text = [f"🤖 Paper bot, prices of {market_date}", "", *(lines or ["No orders this week."])]
+    text = [f"🤖 Paper bot, prices of {market_date}", "Queued for the next trading day:", "", *(lines or ["No orders this week."])]
     if skipped:
         text += ["", "Skipped:", *skipped]
     text += ["", "Simulated orders. Nothing was sent to a broker."]

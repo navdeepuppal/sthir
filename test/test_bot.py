@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from bot import config, message, plan
+from bot import config, fill, message, plan
 
 SUNDAY = date(2027, 1, 3)
 
@@ -43,6 +43,19 @@ class BotTests(unittest.TestCase):
         stocks = [quote("BO", bo=0, atr=5.0)]
         first, _, _ = run(stocks)
         self.assertEqual(run(stocks, first)[0], [])
+
+    def test_orders_queue_on_sunday_and_fill_next_trading_day_at_the_open(self):
+        queued, _, _ = run([quote("BO", bo=0, atr=5.0)])
+        self.assertEqual(queued[0]["status"], "pending")
+        self.assertEqual(fill(queued, {"BO": 104.0}, SUNDAY)[0], [])          # not the same day
+        self.assertEqual(fill(queued, {}, date(2027, 1, 4))[0], [])           # holiday: waits
+        done = fill(queued, {"BO": 104.0}, date(2027, 1, 4))[0][0]
+        self.assertEqual((done["status"], done["price"], done["stop"], done["target"], done["date"]),
+                         ("open", 104.0, 94.0, 124.0, "2027-01-04"))
+        selling, _, _ = run([quote("BO", close=121.0)], [position("BO")])
+        self.assertEqual(selling[0]["status"], "closing")
+        sold = fill(selling, {"BO": 118.0}, date(2027, 1, 4))[0][0]
+        self.assertEqual((sold["status"], sold["exit_price"]), ("closed", 118.0))
 
     def test_averages_a_cheap_etf_only_below_five_percent(self):
         held = [position("ETF", "etf")]

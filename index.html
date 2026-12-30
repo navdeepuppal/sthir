@@ -627,7 +627,7 @@ function renderTrades() {
     `<p class="muted">LTP is the latest fetched price, not a live quote. P&L excludes charges and taxes.</p>`;
 }
 
-// ---- Bot: paper orders are placed by bot.py on Sundays; this page shows them ----
+// ---- Bot: bot.py queues paper orders on Sundays and fill.py places them the next trading day ----
 const BOT_DEFAULTS = {on:false, amount:10000, atr_mult:2, target_r:2, exit:"target"};
 let botTab = "paper", orderTab = "paper", pendingOpen = false;
 let noticeGone = false, noticeTimer = 0;
@@ -727,10 +727,10 @@ function saveBroker(stay) {
 // "Run now": the rules of plan() in bot.py, so keep the two the same.
 function botPlan() {
   const c = botConfig(), now = Date.now(), date = data.market_date, records = [], lines = [], skipped = [];
-  const open = botPositions().filter(p => p.status === "open");
+  const open = botPositions().filter(p => ["pending", "open", "closing"].includes(p.status));
   for (const p of open) {
     const x = bySym.get(p.s);
-    if (!x || x.d <= p.date) continue;
+    if (p.status !== "open" || !x || x.d <= p.date) continue;
     let reason = "";
     if (p.kind === "breakout") {
       if (x.close <= p.stop) reason = "Stop-loss";
@@ -738,7 +738,7 @@ function botPlan() {
       else if (x.close >= p.target) reason = "Target";
     } else if (x.status === "COSTLY" && x.close > p.price) reason = "Sell opportunity";
     if (!reason) continue;
-    records.push({...p, status:"closed", exit_price:x.close, exit_date:date, reason, u:now});
+    records.push({...p, status:"closing", exit_price:x.close, exit_date:date, queued:today(), reason, u:now});
     lines.push(`SELL ${p.s} ${p.units} × ${inr(x.close)} · ${reason}`);
   }
   const known = new Set(trades.map(t => t.id));
@@ -752,7 +752,7 @@ function botPlan() {
         x.close < held.reduce((a, p) => a + p.price * p.units, 0) / held.reduce((a, p) => a + p.units, 0) * (1 - DIP / 100))) continue;
     const units = Math.floor(c.amount / x.close);
     if (units < 1) { skipped.push(`${s}: one unit costs more than ${inr(c.amount)}`); continue; }
-    const record = {id, type:"bot", s, kind, status:"open", price:x.close, units, qty:0, date, u:now};
+    const record = {id, type:"bot", s, kind, status:"pending", queued:today(), price:x.close, units, qty:0, date, u:now};
     let text = `BUY ${s} ${units} × ${inr(x.close)}`;
     if (kind === "breakout") {
       const risk = c.atr_mult * x.atr;
@@ -782,14 +782,14 @@ async function runBot() {
     trades = [...trades.filter(t => !ids.has(t.id)), ...records];
     keepTrades(); changed(); renderBot();
   }
-  $("bPreview").innerHTML = `<div class="state ${lines.length ? "active" : ""}"><b>${lines.length ? `${lines.length} paper order${lines.length > 1 ? "s" : ""} placed` : "No orders right now"}</b><span class="muted">Prices of ${day(data.market_date)}</span>
+  $("bPreview").innerHTML = `<div class="state ${lines.length ? "active" : ""}"><b>${lines.length ? `${lines.length} paper order${lines.length > 1 ? "s" : ""} queued for the next trading day` : "No orders right now"}</b><span class="muted">Prices of ${day(data.market_date)}</span>
     ${lines.map(l => `<p>${esc(l)}</p>`).join("")}${skipped.map(l => `<p class="muted">Skipped ${esc(l)}</p>`).join("")}</div>`;
 }
 // Live queue: each bot order waits here for Accept. A sell is queued only if its buy was accepted.
 const liveOrders = () => botPositions().flatMap(p => {
   const buy = {p, side:"BUY", date:p.date, price:p.price, accepted:!!p.live_buy};
-  const sell = p.status === "closed" && p.live_buy ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price, accepted:!!p.live_sell}] : [];
-  const fresh = p.status === "open" && (new Date(today()) - new Date(p.date)) / 864e5 <= 7;
+  const sell = ["closing", "closed"].includes(p.status) && p.live_buy ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price, accepted:!!p.live_sell}] : [];
+  const fresh = ["pending", "open"].includes(p.status) && (new Date(today()) - new Date(p.date)) / 864e5 <= 7;
   return [...(buy.accepted || fresh ? [buy] : []), ...sell];
 }).sort((a, b) => b.date.localeCompare(a.date) || a.p.s.localeCompare(b.p.s));
 function acceptOrder(id, side) {
@@ -803,7 +803,7 @@ function openPaper(id) {
   if (!p) return;
   paperId = id;
   $("pTitle").textContent = p.s;
-  $("pInfo").textContent = `${day(p.date)} · ${p.status === "open" ? "open" : "closed at " + inr(p.exit_price)}`;
+  $("pInfo").textContent = `${day(p.date)} · ${p.status === "closed" ? "closed at " + inr(p.exit_price) : p.status === "open" ? "open" : "queued"}`;
   $("pPrice").value = p.price; $("pUnits").value = p.units;
   $("pNote").textContent = p.stop ? "The stop-loss and target move by the same amount." : "";
   sheet(true, "paperSheet");
@@ -837,7 +837,7 @@ function renderBot() {
   $("bot").classList.toggle("ordering", botTab === "orders");
   const live = liveOrders(), queued = live.filter(o => !o.accepted), accepted = live.filter(o => o.accepted);
   const setCount = (selector, n) => { const e = document.querySelector(selector + " .count"); e.textContent = n; e.hidden = !n; };
-  setCount('[data-bot="paper"]', all.filter(p => p.status === "open").length);
+  setCount('[data-bot="paper"]', all.filter(p => p.status !== "closed").length);
   setCount('[data-bot="live"]', accepted.length);
   setCount('[data-bot="orders"]', accepted.length);
   setCount('[data-orders="live"]', accepted.length);
@@ -855,22 +855,24 @@ function renderBot() {
       ${queued.map(liveCard).join("") || `<div class="empty">Nothing waiting for approval.</div>`}`}</div>` +
     (accepted.length ? `<h3 class="group">Accepted orders</h3>${accepted.map(liveCard).join("")}` : `<div class="empty">No accepted orders yet.</div>`);
   else if (botTab === "paper") {
-    const open = all.filter(p => p.status === "open"), closed = all.filter(p => p.status === "closed");
+    const open = all.filter(p => ["open", "closing"].includes(p.status)), waiting = all.filter(p => p.status === "pending"), closed = all.filter(p => p.status === "closed");
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
     html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
-        `Prices are checked weekly, on Sunday. A watchlist match gets a paper order of about ${inr(c.amount)} per stock, at the last closing price.` : "Tap the power button to start. Orders are placed on Sundays only."}</div>`}
+        `Prices are checked weekly, on Sunday. Matches are queued, and the bot places paper orders of about ${inr(c.amount)} per stock on the next trading day, at market price (that day's open).` : "Tap the power button to start."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
+      (waiting.length ? `<h3 class="group">Queued for next trading day</h3>` + waiting.map(p => `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b><b>${p.units} × about ${inr(p.price)}</b></div>
+        <div class="muted">${kindName(p)} · queued ${day(p.queued)}</div></div>`).join("") : "") +
       (open.length ? `<h3 class="group">Open paper positions</h3>` : `<div class="empty">No open paper positions.</div>`) +
       open.sort((a, b) => b.date.localeCompare(a.date)).map(p => {
         const x = bySym.get(p.s), now = x?.close;
         return `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b>${now ? gain(x, now * p.units, p.price * p.units) : "No price"}</div>
           <div class="muted">${kindName(p)} · ${day(p.date)} · ${p.units} × ${inr(p.price)}${now ? ` · now ${inr(now)}` : ""}</div>
-          <div class="muted">${p.kind === "etf" ? "Sells when rated costly and in profit" : `Stop ${inr(p.stop)} · ${p.trail ? `Trail EMA 9 low${x?.e9lo ? " " + inr(x.e9lo) : ""}` : `Target ${inr(p.target)}`}`}</div></div>`;
-      }).join("") + `<p class="muted">Simulated at the last closing price. Stop-loss and target are checked once a week, so an exit can be well past the level. Charges and taxes are excluded.</p>`;
+          <div class="muted">${p.status === "closing" ? `Sell queued for next trading day · ${esc(p.reason)}` : p.kind === "etf" ? "Sells when rated costly and in profit" : `Stop ${inr(p.stop)} · ${p.trail ? `Trail EMA 9 low${x?.e9lo ? " " + inr(x.e9lo) : ""}` : `Target ${inr(p.target)}`}`}</div></div>`;
+      }).join("") + `<p class="muted">Simulated at the opening price of the next trading day. Stop-loss and target are checked once a week, so an exit can be well past the level. Charges and taxes are excluded.</p>`;
   } else if (orderTab === "live") html = `<div class="livebox"><b>Accepted live orders</b>${accepted.map(liveCard).join("") || `<div class="empty">No accepted orders.</div>`}</div>`;
   else {
-    const orders = all.flatMap(p => [{p, side:"BUY", date:p.date, price:p.price},
+    const orders = all.flatMap(p => [...(p.status === "pending" ? [] : [{p, side:"BUY", date:p.date, price:p.price}]),
       ...(p.status === "closed" ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price}] : [])])
       .sort((a, b) => b.date.localeCompare(a.date) || a.p.s.localeCompare(b.p.s));
     html = orders.map(o => `<div class="card" data-paper="${esc(o.p.id)}" role="button" tabindex="0"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>

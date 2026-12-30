@@ -1,0 +1,26 @@
+name: Fill queued paper orders
+on:
+  schedule:
+    - cron: "45 4 * * 1-5"      # weekdays 10:15 AM IST, after NSE has opened
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-alerts
+  cancel-in-progress: false
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install --upgrade yfinance pandas
+      - name: Fill queued orders
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python fill.py

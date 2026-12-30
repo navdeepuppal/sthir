@@ -29,10 +29,11 @@ refreshes prices and sends the report.
   are shown at the bottom of the page. It runs with each data update; a share with a missing figure fails.
 - **Portfolio** shows profit and loss with **Book profit** or **Book loss**, ordered by action score (0-100):
   the rating score when in profit; when in loss, the size of the loss (20% or more = 100).
-- **Menu > Bot** paper-trades the watchlist on Sundays when switched on (`bot.py`). It buys cheap ETFs and breakout
-  stocks, one open position per symbol. ETFs are sold when costly and in profit. Stocks are sold at the stop
+- **Menu > Bot** paper-trades the watchlist when switched on. Conditions are checked on Sunday (`bot.py`) and matches are
+  queued; they are filled at the opening price of the next trading day (`fill.py`, weekdays about 10:15 IST). It buys cheap ETFs and breakout
+  stocks, one position per symbol, except that a cheap ETF more than 5% under its average is bought again. ETFs are sold when costly and in profit. Stocks are sold at the stop
   (entry − 2 × weekly ATR) or the target (2 × that risk above entry), checked weekly on closing prices. Broker settings
-  can replace the target with a trail: sell on a close below the weekly EMA 9 of lows. **Run now** there places paper orders
+  can replace the target with a trail: sell on a close below the weekly EMA 9 of lows. **Run now** there queues paper orders
   at once, without asking (no Telegram message). The amount
   per order (₹10,000), ATR multiple and target are in broker settings. Results go to Telegram. The Live tab queues each new order for **Accept**. With a Kite API key saved (broker settings > Set up Kite), Accept
   works on weekdays 9:15-3:30 IST: choose market or limit, then confirm the order in Kite (Kite Publisher). Stop-losses are
@@ -45,7 +46,8 @@ refreshes prices and sends the report.
 
 ## Updating market data
 
-One schedule: Sunday about 9 AM IST. It refreshes prices, publishes the site, then sends the Telegram report.
+Prices refresh once a week, Sunday about 9 AM IST: the site is published, then the Telegram report is sent.
+A second schedule runs on weekday mornings only to fill queued paper orders.
 A push that changes only the page reuses the last prices. For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
 
 RSI, EMAs, MACD, Bollinger Bands and ATR use weekly bars from up to ten years of history, and the % beside a price is
