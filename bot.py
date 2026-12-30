@@ -13,6 +13,7 @@ from send_weekly_report import SUPABASE_URL, read_row, send_report
 IST = timezone(timedelta(hours=5, minutes=30))
 CONFIG_ID = "bot-config"
 DEFAULTS = {"on": False, "amount": 10000, "atr_mult": 2.0, "target_r": 2.0, "exit": "target"}
+DIP = 5         # a held ETF is bought again once it is this % below its average price
 NEAR_HIGH = 2   # % below the all-time high that still counts as a breakout (same as the app)
 STALE = 5       # days; older prices place no orders
 
@@ -57,12 +58,10 @@ def plan(data, marks, trades, today):
             lines.append(f"SELL {pos['s']} {pos['units']} × ₹{close:,.2f} · {reason} · "
                          f"{'+' if pnl >= 0 else '−'}₹{abs(pnl):,.2f}")
 
-    # a symbol held now, including one just sold, is not bought again in the same run
-    taken = {p["s"] for p in open_positions}
     known = {t.get("id") for t in trades}
     for symbol, mark in sorted(marks.items()):
         stock = stocks.get(symbol)
-        if not mark[0] or not stock or symbol in taken or stock["d"] < day:
+        if not mark[0] or not stock or stock["d"] < day:
             continue
         if stock["k"] == "etf" and stock["status"] == "CHEAP":
             kind = "etf"
@@ -70,6 +69,15 @@ def plan(data, marks, trades, today):
             kind = "breakout"
         else:
             continue
+        # A held ETF is averaged once it is DIP % under the average; nothing else is bought twice.
+        # "Held" includes a position sold earlier in this same run.
+        held = [p for p in open_positions if p["s"] == symbol]
+        if held:
+            if kind != "etf" or any(p["kind"] != "etf" for p in held):
+                continue
+            average = sum(p["price"] * p["units"] for p in held) / sum(p["units"] for p in held)
+            if stock["close"] >= average * (1 - DIP / 100):
+                continue
         ident = f"bot-{day}-{symbol}"
         if ident in known:
             continue

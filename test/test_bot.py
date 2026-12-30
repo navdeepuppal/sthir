@@ -44,6 +44,17 @@ class BotTests(unittest.TestCase):
         first, _, _ = run(stocks)
         self.assertEqual(run(stocks, first)[0], [])
 
+    def test_averages_a_cheap_etf_only_below_five_percent(self):
+        held = [position("ETF", "etf")]
+        for close, expected in ((96.0, []), (95.0, []), (94.9, ["ETF"])):
+            changed, _, _ = run([quote("ETF", "etf", "CHEAP", close)], held)
+            self.assertEqual([r["s"] for r in changed], expected, close)
+        two = held + [position("ETF", "etf", id="bot-older", price=90.0)]   # average 95
+        self.assertEqual(run([quote("ETF", "etf", "CHEAP", 91.0)], two)[0], [])
+        self.assertEqual(len(run([quote("ETF", "etf", "CHEAP", 90.0)], two)[0]), 1)
+        self.assertEqual(run([quote("ETF", "etf", "FAIR", 80.0)], held)[0], [])
+        self.assertEqual(run([quote("BO", close=92.0, bo=0, atr=5.0)], [position("BO")])[0], [])
+
     def test_no_order_without_atr_or_when_too_expensive(self):
         changed, _, skipped = run([quote("NOATR", bo=0), quote("MRF", "etf", "CHEAP", 20000.0)])
         self.assertEqual(changed, [])

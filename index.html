@@ -406,19 +406,25 @@ function details(x) {
     line("Score (0 cheap, 100 costly)", x.score);
 }
 
-const DIP = 3;   // % below your average price that brings a bought stock back to the top
-const liveTrades = () => trades.filter(t => !t.del && t.type !== "sell" && t.qty > 0);
-const sales = () => trades.filter(t => !t.del && t.type === "sell");
+const DIP = 5;   // % below your average price that brings a bought stock back to the top
+// Bot orders count as holdings only once accepted as live orders; paper trades never do.
+// p.sold = units of a bot order already booked by hand.
+const botLeft = p => p.units - (p.sold || 0);
+const botLots = () => trades.filter(p => p.type === "bot" && !p.del && p.live_buy && !p.live_sell && botLeft(p) > 1e-6)
+  .map(p => ({id: p.id, s: p.s, price: p.price, qty: botLeft(p), date: p.date, stop_price: p.stop, bot: true}));
+const liveTrades = () => [...trades.filter(t => !t.del && t.type !== "sell" && t.qty > 0), ...botLots()];
+const sales = () => [...trades.filter(t => !t.del && t.type === "sell"),
+  ...trades.filter(p => p.type === "bot" && !p.del && p.live_buy && p.live_sell && botLeft(p) > 1e-6)
+    .map(p => ({s: p.s, price: p.exit_price, qty: botLeft(p), cost: botLeft(p) * p.price, date: p.exit_date}))];
 function position(s) {
   const list = liveTrades().filter(t => t.s === s);
   if (!list.length) return null;
   const qty = list.reduce((a, t) => a + t.qty, 0), cost = list.reduce((a, t) => a + t.qty * t.price, 0);
-  return {list, qty, cost, avg: cost / qty, last: list.map(t => t.date).sort().pop()};
+  return {list, qty, cost, avg: cost / qty};
 }
 function backAgain(x, p) {
   const below = (1 - x.close / p.avg) * 100;
   if (below >= DIP) return `${below.toFixed(1)}% below your average`;
-  if (x.status === "CHEAP" && x.up && x.up > p.last) return "New swing down";
   return "";
 }
 const signed = (x, v) => (v < 0 ? "−" : "+") + price(x, Math.abs(v));
@@ -465,7 +471,7 @@ function renderList(enter) {
 }
 
 // Each symbol is listed once: cheap first, then breakout, then the rest. Bought ones go to the bottom
-// until they come back (below your average, or a new swing down).
+// until they fall 5% below your average.
 const GROUPS = [["CHEAP", "Cheap"], ["ATH", "Breakout"], ["FAIR", "Fair"], ["COSTLY", "Costly"], ["TAKEN", "Trades already taken"]];
 function place(x) {
   const held = position(x.s), why = held ? backAgain(x, held) : "";
@@ -592,8 +598,8 @@ function renderTrades() {
     ${expanded ? `<div class="portfolio-expand">
       ${actionTag(action(s))}
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
-      ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
-        <button class="link red" data-del="${esc(t.id)}">Delete</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, t.stop_price)}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
+      ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${t.bot ? `<span class="tag why">Bot live</span> ` : ""}${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
+        <button class="link red" data-del="${esc(t.id)}">${t.bot ? "Remove" : "Delete"}</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, t.stop_price)}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
       ${x && (p.list.length === 1 || x.close > p.avg) ? sellButton(s, x.close - p.avg) : ""}
       <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div>
     </div>` : ""}</div>`;
@@ -605,7 +611,8 @@ function renderTrades() {
     realized[currency].value += t.qty * t.price - t.cost;
   });
   if (!Object.keys(realized).length) realized.in = {kind:{k:"stock"}, value:0};
-  $("trades").innerHTML = Object.entries(realized).map(([, item]) => `<div class="card booked"><div class="muted">Booked profit / loss${item.kind.k === "us" ? " · US" : ""}</div>
+  $("trades").innerHTML = `<p class="muted">Only the bot's live orders (the ones you accept) are added here. Paper trades are not. Check Kite that an accepted order was filled.</p>` +
+    Object.entries(realized).map(([, item]) => `<div class="card booked"><div class="muted">Booked profit / loss${item.kind.k === "us" ? " · US" : ""}</div>
     <div class="line"><b class="${item.value >= 0 ? "up" : "down"}">${signed(item.kind, item.value)}</b></div></div>`).join("") +
     Object.entries(totals).map(([c, t]) => `<div class="card total"><div class="muted">${c === "us" ? "US" : "India"} total</div>
     <div class="line"><b>${price(t.kind.k === "us" ? t.kind : {k: "stock"}, t.value)}</b><b>${gain(t.kind.k === "us" ? t.kind : {k: "stock"}, t.value, t.cost)}</b></div>
@@ -623,6 +630,8 @@ function renderTrades() {
 // ---- Bot: paper orders are placed by bot.py on Sundays; this page shows them ----
 const BOT_DEFAULTS = {on:false, amount:10000, atr_mult:2, target_r:2, exit:"target"};
 let botTab = "paper", orderTab = "paper", pendingOpen = false;
+let noticeGone = false, noticeTimer = 0;
+const resetNotice = () => { clearTimeout(noticeTimer); noticeTimer = 0; noticeGone = false; };
 const botConfig = () => ({...BOT_DEFAULTS, ...trades.find(t => t.id === "bot-config")});
 const botPositions = () => trades.filter(t => t.type === "bot" && !t.del);
 function saveBotConfig(change) {
@@ -732,12 +741,15 @@ function botPlan() {
     records.push({...p, status:"closed", exit_price:x.close, exit_date:date, reason, u:now});
     lines.push(`SELL ${p.s} ${p.units} × ${inr(x.close)} · ${reason}`);
   }
-  const taken = new Set(open.map(p => p.s)), known = new Set(trades.map(t => t.id));
+  const known = new Set(trades.map(t => t.id));
   for (const s of [...watch].sort()) {
     const x = bySym.get(s), id = `bot-${date}-${s}`;
-    if (!x || taken.has(s) || known.has(id) || x.d < date) continue;
+    if (!x || known.has(id) || x.d < date) continue;
     const kind = x.k === "etf" && x.status === "CHEAP" ? "etf" : x.k === "stock" && isBreakout(x) ? "breakout" : "";
     if (!kind) continue;
+    const held = open.filter(p => p.s === s);   // a held ETF is averaged once it is DIP % under the average; nothing else is bought twice
+    if (held.length && !(kind === "etf" && held.every(p => p.kind === "etf") &&
+        x.close < held.reduce((a, p) => a + p.price * p.units, 0) / held.reduce((a, p) => a + p.units, 0) * (1 - DIP / 100))) continue;
     const units = Math.floor(c.amount / x.close);
     if (units < 1) { skipped.push(`${s}: one unit costs more than ${inr(c.amount)}`); continue; }
     const record = {id, type:"bot", s, kind, status:"open", price:x.close, units, qty:0, date, u:now};
@@ -846,8 +858,8 @@ function renderBot() {
     const open = all.filter(p => p.status === "open"), closed = all.filter(p => p.status === "closed");
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
-    html = `<div class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
-        `Orders are placed on Sundays, about ${inr(c.amount)} each.` : "Tap the power button to start. Orders are placed on Sundays only."}</div>
+    html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
+        `Orders are placed on Sundays, about ${inr(c.amount)} each.` : "Tap the power button to start. Orders are placed on Sundays only."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (open.length ? `<h3 class="group">Open paper positions</h3>` : `<div class="empty">No open paper positions.</div>`) +
       open.sort((a, b) => b.date.localeCompare(a.date)).map(p => {
@@ -866,6 +878,8 @@ function renderBot() {
       `<div class="empty">No paper orders yet.</div>`;
   }
   $("botBody").innerHTML = html;
+  if (c.on && botTab === "paper" && !$("bot").hidden && !noticeGone && !noticeTimer)
+    noticeTimer = setTimeout(() => { noticeGone = true; $("botNotice")?.remove(); }, 5000);
 }
 
 // ---- ETF List: rows from the Google Sheet, rating from this app's data ----
@@ -1048,6 +1062,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); 
 
 function showPage(page) {
   const list = page === "stocks", home = list || page === "sell" || page === "rec";
+  resetNotice();
   $("mine").hidden = !list;
   for (const id of ["sell", "rec", "trades", "etfs", "good", "bot"]) $(id).hidden = id !== page;
   $("tabs").hidden = !home;
@@ -1159,7 +1174,11 @@ function saveSale() {
   let remaining = qty, cost = 0;
   const plan = lots.map(lot => { const taken = Math.min(remaining, lot.qty); remaining -= taken; cost += taken * lot.price; return [lot, taken]; });
   if (sellLoss ? salePrice * qty >= cost : salePrice * qty <= cost) return toast(`Selling price must be ${sellLoss ? "below" : "above"} your cost to book a ${sellLoss ? "loss" : "profit"}`);
-  plan.forEach(([lot, taken]) => { if (taken > 0) { lot.qty = lot.qty - taken < 1e-6 ? 0 : lot.qty - taken; lot.u = Date.now(); } });
+  plan.forEach(([lot, taken]) => {
+    if (!(taken > 0)) return;
+    if (lot.bot) { const order = trades.find(t => t.id === lot.id); order.sold = (order.sold || 0) + taken; order.u = Date.now(); }
+    else { lot.qty = lot.qty - taken < 1e-6 ? 0 : lot.qty - taken; lot.u = Date.now(); }
+  });
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     type: "sell", s: sellSymbol, price: salePrice, qty, cost, date: today(), u: Date.now()});
   keepTrades(); changed(); sheet(false); renderTrades(); renderList();
@@ -1191,8 +1210,10 @@ document.addEventListener("click", e => {
   if (b.id === "sellCancel") sheet(false);
   if (b.id === "tradeSave") saveTrade();
   if (b.id === "sellSave") saveSale();
-  if (b.dataset.del && confirm("Delete this trade?")) {
-      trades = trades.map(t => t.id === b.dataset.del ? {...t, del:true, u:Date.now()} : t);
+  const isBot = b.dataset.del && trades.some(t => t.id === b.dataset.del && t.type === "bot");
+  if (b.dataset.del && confirm(isBot ? "Remove this bot order from your portfolio? Use this if it did not fill in Kite." : "Delete this trade?")) {
+      // a bot order stays in the bot's history; it only stops counting as a holding
+      trades = trades.map(t => t.id === b.dataset.del ? {...t, ...(isBot ? {live_buy:false} : {del:true}), u:Date.now()} : t);
       keepTrades(); changed(); renderList(); renderTrades();
   }
   if (op) {   // toggle in place so the panel can animate
@@ -1215,7 +1236,7 @@ document.addEventListener("click", e => {
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
   if (b.dataset.bot) { botTab = b.dataset.bot; renderBot(); }
   if (b.dataset.orders) { orderTab = b.dataset.orders; renderBot(); }
-  if (b.id === "botPower") { const on = !botConfig().on; saveBotConfig({on}); toast(on ? "Paper bot is on" : "Paper bot is off"); }
+  if (b.id === "botPower") { const on = !botConfig().on; resetNotice(); saveBotConfig({on}); toast(on ? "Paper bot is on" : "Paper bot is off"); }
   if (b.id === "botSettings") openBroker();
   if (b.id === "pendingToggle") { pendingOpen = !pendingOpen; renderBot(); }
   if (b.id === "brokerDone") sheet(false);

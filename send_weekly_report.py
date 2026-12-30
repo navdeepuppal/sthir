@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 
 RANK = {"CHEAP": 0, "FAIR": 1, "COSTLY": 2}
 SUPABASE_URL = "https://htdliyrsgalmipuumcmz.supabase.co/rest/v1/"
-DIP = 3  # % below average price that makes a bought stock a buy again (same as the app)
+DIP = 5  # % below average price that makes a bought stock a buy again (same as the app)
 
 
 def read_row(table, key):
@@ -38,11 +38,13 @@ def buy_list(data, marks, trades):
         if not mark[0] or not stock:
             continue
         held = [t for t in trades if t["s"] == symbol and not t.get("del") and t.get("type") != "sell" and t["qty"] > 0]
+        # accepted live bot orders are holdings too, as in the app
+        held += [{"qty": t["units"] - t.get("sold", 0), "price": t["price"]} for t in trades
+                 if t["s"] == symbol and t.get("type") == "bot" and not t.get("del") and t.get("live_buy")
+                 and not t.get("live_sell") and t["units"] - t.get("sold", 0) > 0]
         if held:
             average = sum(t["qty"] * t["price"] for t in held) / sum(t["qty"] for t in held)
-            last = max(t["date"] for t in held)
-            buy = (1 - stock["close"] / average) * 100 >= DIP or (
-                stock["status"] == "CHEAP" and stock.get("up", "") > last)
+            buy = (1 - stock["close"] / average) * 100 >= DIP
         else:
             buy = stock["status"] == "CHEAP"
         if buy:
