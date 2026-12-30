@@ -850,7 +850,7 @@ function renderBot() {
   const amountOf = (v, kind) => `<b class="${v >= 0 ? "up" : "down"}">${signed(kind, v)}</b>`;
   const stock = {k:"stock"};
   let html = "";
-  if (botTab === "live") html = `<div class="livebox"><button class="pending" id="pendingToggle" aria-expanded="${pendingOpen}"><b>Pending live orders (${queued.length})</b><span>${pendingOpen ? "▲" : "▼"}</span></button>
+  if (botTab === "live") html = `<p class="muted">Prices and conditions are checked on Sunday. Orders of about ${inr(c.amount)} per stock are then queued for the trading day, for you to accept.</p><div class="livebox"><button class="pending" id="pendingToggle" aria-expanded="${pendingOpen}"><b>Pending live orders (${queued.length})</b><span>${pendingOpen ? "▲" : "▼"}</span></button>
       ${!pendingOpen ? "" : `<div class="muted">${connected ? "Accept works while NSE is open. The order is placed only when you confirm it in Kite." : "Add your Kite key in broker settings before accepting."}</div>
       ${queued.map(liveCard).join("") || `<div class="empty">Nothing waiting for approval.</div>`}`}</div>` +
     (accepted.length ? `<h3 class="group">Accepted orders</h3>${accepted.map(liveCard).join("")}` : `<div class="empty">No accepted orders yet.</div>`);
@@ -859,7 +859,7 @@ function renderBot() {
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
     html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
-        `Orders are placed on Sundays, about ${inr(c.amount)} each.` : "Tap the power button to start. Orders are placed on Sundays only."}</div>`}
+        `Prices are checked weekly, on Sunday. A watchlist match gets a paper order of about ${inr(c.amount)} per stock, at the last closing price.` : "Tap the power button to start. Orders are placed on Sundays only."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (open.length ? `<h3 class="group">Open paper positions</h3>` : `<div class="empty">No open paper positions.</div>`) +
       open.sort((a, b) => b.date.localeCompare(a.date)).map(p => {
