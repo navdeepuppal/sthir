@@ -31,6 +31,7 @@ jobs:
           path: |
             data.json
             screen_cache.json
+            history_cache.pkl
           key: market-${{ github.run_id }}
           restore-keys: market-
       # A push that only changes the page is published with the last prices, in seconds
@@ -56,6 +57,7 @@ jobs:
           path: |
             data.json
             screen_cache.json
+            history_cache.pkl
           key: market-${{ github.run_id }}
       - name: Save symbol list and alert status
         if: steps.plan.outputs.fetch == 'true'

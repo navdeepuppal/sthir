@@ -419,7 +419,7 @@ function row(x, i, held, why, rocket) {
   <button class="row" data-open="${esc(x.s)}" aria-expanded="${open === x.s}">
     ${rocket ? `<span class="badge rocket"><span class="icon-r">🚀</span>HIGH</span>` : badge(x.status)}
     <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span>${rocket ? "" : `<span class="meter"><i style="left:${x.score}%"></i></span>`}${why ? `<span class="tag why">${why}</span>` : ""}${tag(x)}${held ? `<span class="muted">Avg ${price(x, held.avg)} · ${gain(x, x.close * held.qty, held.cost)}</span>` : ""}</span>
-    <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span><span class="muted">Weekly RSI ${x.rsi}</span></span>
+    <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}% wk</span><span class="muted">Weekly RSI ${x.rsi}</span></span>
   </button>
   <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade</button>`}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
 }
@@ -479,7 +479,7 @@ function renderRec() {
   const mcap = o => `M.cap ₹${o.mcap.toLocaleString("en-IN")} Cr`;
   const pick = (o, why) => `<div class="pick"><div class="top">
       <span class="grow"><span class="name">${esc(o.x.n)}</span><span class="muted">${esc(o.x.s)}${label(o.x)}</span><span class="muted">${why}</span></span>
-      <span class="num"><span class="name">${price(o.x, o.x.close)}</span><span class="muted ${o.x.chg >= 0 ? "up" : "down"}">${o.x.chg >= 0 ? "+" : ""}${o.x.chg}%</span></span></div>
+      <span class="num"><span class="name">${price(o.x, o.x.close)}</span><span class="muted ${o.x.chg >= 0 ? "up" : "down"}">${o.x.chg >= 0 ? "+" : ""}${o.x.chg}% wk</span></span></div>
       <div class="actions"><button class="link" data-add="${esc(o.x.s)}">＋ Add to watchlist</button>${chartLink(o.x.s, "link chart")}</div></div>`;
   const box = (cls, title, note, list, why) => `<div class="box ${cls}"><h3>${title}</h3><div class="muted">${note}</div>
     ${list.map(o => pick(o, why(o))).join("") || `<div class="pick muted">None right now.</div>`}</div>`;
@@ -497,7 +497,7 @@ function renderGood() {
     const x = bySym.get(s);
     return `<div class="etf"><div class="top">
       <span class="grow"><span class="name">${esc(x?.n || s)}</span><span class="muted">${esc(s)}${x ? "" : " · no data right now"}</span></span>
-      <span class="num"><span class="name">${x ? price(x, x.close) : ""}</span>${x ? `<span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}%</span>` : ""}</span></div>
+      <span class="num"><span class="name">${x ? price(x, x.close) : ""}</span>${x ? `<span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}% wk</span>` : ""}</span></div>
       ${x && signals(x).length ? `<div>${signalTags(signals(x))}</div>` : ""}${figures}
       <div class="actions">${watch.includes(s) ? `<button class="link red" data-remove="${esc(s)}">Remove</button>` : `<button class="link" data-add="${esc(s)}">＋ Add to watchlist</button>`}${chartLink(s, "link chart")}</div></div>`;
   };
@@ -772,7 +772,7 @@ function etfList() {
   const base = sheetLive || (data?.sheet || []).map(([sheet, , cat]) => ({sheet, cat}));
   return base.map((r, i) => {
     const s = renamed.get(r.sheet) || r.sheet, x = bySym.get(s), out = {...r, s, x, i, filled: {}};
-    const own = x ? {price: x.close, d1: x.chg, d30: x.chg30, vol: x.vol, val: x.vol == null ? null : x.close * x.vol} : {};
+    const own = x ? {price: x.close, d1: x.chg1, d30: x.chg30, vol: x.vol, val: x.vol == null ? null : x.close * x.vol} : {};
     for (const k in own) if (out[k] == null && own[k] != null) { out[k] = own[k]; out.filled[k] = !!sheetLive; }
     return out;
   });
