@@ -104,6 +104,9 @@ h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#989
 .state b{display:block}.state.active{background:#0f3319}.state.pending{background:#3a2a10}.state.error{background:#3d1311}
 ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .btn:disabled{opacity:.5}
+.livebox{background:#2b1620;border:1px solid #6b2d45;border-radius:16px;padding:12px 14px;margin:12px 0}
+.livebox .card{background:#3b2030}
+#bot .count{flex:none;background:#48484a}
 #botPower.on{background:#30d158;color:#000}
 #bot .bottom{position:fixed;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;box-shadow:0 0 0 1px #3a3a3c}
 #bot.ordering #botBody{padding-bottom:64px}
@@ -182,14 +185,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </section>
 <section id="bot" hidden>
   <div class="tabs" role="tablist">
-    <button class="tab on" role="tab" aria-selected="true" data-bot="paper">Paper Trade</button>
-    <button class="tab" role="tab" aria-selected="false" data-bot="live">Live</button>
-    <button class="tab" role="tab" aria-selected="false" data-bot="orders">Orders</button>
+    <button class="tab on" role="tab" aria-selected="true" data-bot="paper">Paper Trade<span class="count" hidden></span></button>
+    <button class="tab" role="tab" aria-selected="false" data-bot="live">Live<span class="count" hidden></span></button>
+    <button class="tab" role="tab" aria-selected="false" data-bot="orders">Orders<span class="count" hidden></span></button>
   </div>
   <div id="botBody"></div>
   <nav class="bottom tabs" id="orderNav" aria-label="Order type" hidden>
-    <button class="tab on" data-orders="paper" aria-pressed="true">Paper</button>
-    <button class="tab" data-orders="live" aria-pressed="false">Live</button>
+    <button class="tab on" data-orders="paper" aria-pressed="true">Paper<span class="count" hidden></span></button>
+    <button class="tab" data-orders="live" aria-pressed="false">Live<span class="count" hidden></span></button>
   </nav>
 </section>
 <section id="sell" hidden></section>
@@ -271,9 +274,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <h3>Paper trading</h3>
   <label for="bAmount">Amount per order (₹)</label><input id="bAmount" type="number" inputmode="decimal" step="any" min="1">
   <label for="bAtr">Breakout stop-loss: entry − this × weekly ATR</label><input id="bAtr" type="number" inputmode="decimal" step="any" min="0">
-  <label for="bTarget">Breakout target: this × the risk above entry</label><input id="bTarget" type="number" inputmode="decimal" step="any" min="0">
+  <label for="bExit">Breakout profit exit</label>
+  <select id="bExit"><option value="target">Fixed target</option><option value="ema9low">Trail weekly EMA 9 of lows</option></select>
+  <div id="bTargetBox"><label for="bTarget">Target: this × the risk above entry</label><input id="bTarget" type="number" inputmode="decimal" step="any" min="0"></div>
   <p class="muted">Applies to new orders only.</p>
   <button class="btn" id="bSave">Save</button>
+  <button class="btn soft" id="bRun">Run now</button>
+  <div id="bPreview" role="status"></div>
   <h3>Live broker</h3>
   <div class="state pending"><b>Not connected</b>Live orders are locked. Brokers accept API orders only from a registered static IP, which GitHub Actions does not have. This site also has no login, so broker keys must not be entered here.</div>
 </div>
@@ -584,7 +591,7 @@ function renderTrades() {
 }
 
 // ---- Bot: paper orders are placed by bot.py on Sundays; this page shows them ----
-const BOT_DEFAULTS = {on:false, amount:10000, atr_mult:2, target_r:2};
+const BOT_DEFAULTS = {on:false, amount:10000, atr_mult:2, target_r:2, exit:"target"};
 let botTab = "paper", orderTab = "paper";
 const botConfig = () => ({...BOT_DEFAULTS, ...trades.find(t => t.id === "bot-config")});
 const botPositions = () => trades.filter(t => t.type === "bot" && !t.del);
@@ -596,12 +603,85 @@ function saveBotConfig(change) {
 function openBroker() {
   const c = botConfig();
   $("bAmount").value = c.amount; $("bAtr").value = c.atr_mult; $("bTarget").value = c.target_r;
+  $("bExit").value = c.exit; $("bTargetBox").hidden = c.exit !== "target"; $("bPreview").innerHTML = "";
   sheet(true, "brokerSheet");
 }
-function saveBroker() {
+function saveBroker(stay) {
   const amount = Number($("bAmount").value), atr_mult = Number($("bAtr").value), target_r = Number($("bTarget").value);
   if (!(amount > 0 && atr_mult > 0 && target_r > 0)) return toast("Enter values above zero");
-  saveBotConfig({amount, atr_mult, target_r}); sheet(false); toast("Saved");
+  saveBotConfig({amount, atr_mult, target_r, exit: $("bExit").value});
+  if (!stay) { sheet(false); toast("Saved"); }
+  return true;
+}
+// "Run now": the rules of plan() in bot.py, so keep the two the same.
+function botPlan() {
+  const c = botConfig(), now = Date.now(), date = data.market_date, records = [], lines = [], skipped = [];
+  const open = botPositions().filter(p => p.status === "open");
+  for (const p of open) {
+    const x = bySym.get(p.s);
+    if (!x || x.d <= p.date) continue;
+    let reason = "";
+    if (p.kind === "breakout") {
+      if (x.close <= p.stop) reason = "Stop-loss";
+      else if (p.trail) { if (x.e9lo && x.close < x.e9lo) reason = "EMA 9 low trail"; }
+      else if (x.close >= p.target) reason = "Target";
+    } else if (x.status === "COSTLY" && x.close > p.price) reason = "Sell opportunity";
+    if (!reason) continue;
+    records.push({...p, status:"closed", exit_price:x.close, exit_date:date, reason, u:now});
+    lines.push(`SELL ${p.s} ${p.units} × ${inr(x.close)} · ${reason}`);
+  }
+  const taken = new Set(open.map(p => p.s)), known = new Set(trades.map(t => t.id));
+  for (const s of [...watch].sort()) {
+    const x = bySym.get(s), id = `bot-${date}-${s}`;
+    if (!x || taken.has(s) || known.has(id) || x.d < date) continue;
+    const kind = x.k === "etf" && x.status === "CHEAP" ? "etf" : x.k === "stock" && isBreakout(x) ? "breakout" : "";
+    if (!kind) continue;
+    const units = Math.floor(c.amount / x.close);
+    if (units < 1) { skipped.push(`${s}: one unit costs more than ${inr(c.amount)}`); continue; }
+    const record = {id, type:"bot", s, kind, status:"open", price:x.close, units, qty:0, date, u:now};
+    let text = `BUY ${s} ${units} × ${inr(x.close)}`;
+    if (kind === "breakout") {
+      const risk = c.atr_mult * x.atr;
+      if (!x.atr || x.close - risk <= 0) { skipped.push(`${s}: no usable weekly ATR for a stop-loss`); continue; }
+      record.stop = +(x.close - risk).toFixed(2);
+      text += ` · stop ${inr(record.stop)}`;
+      if (c.exit === "ema9low") record.trail = true;
+      else { record.target = +(x.close + c.target_r * risk).toFixed(2); text += ` · target ${inr(record.target)}`; }
+    }
+    records.push(record); lines.push(text);
+  }
+  return {records, lines, skipped};
+}
+async function runBot() {
+  if (!saveBroker(true)) return;
+  $("bRun").disabled = true;
+  $("bPreview").innerHTML = `<p class="muted">Checking…</p>`;
+  await syncNow();   // so an order already placed on another device is not repeated
+  $("bRun").disabled = false;
+  const note = text => { $("bPreview").innerHTML = `<div class="state pending">${text}</div>`; };
+  if (syncFailed) return note("Could not reach storage, so nothing was checked.");
+  if (!data) return note("No price data.");
+  if ((new Date(today()) - new Date(data.market_date)) / 864e5 > 5) return note("Prices are too old to place orders.");
+  const {records, lines, skipped} = botPlan();
+  if (records.length) {   // placed at once, with no confirmation
+    const ids = new Set(records.map(r => r.id));
+    trades = [...trades.filter(t => !ids.has(t.id)), ...records];
+    keepTrades(); changed(); renderBot();
+  }
+  $("bPreview").innerHTML = `<div class="state ${lines.length ? "active" : ""}"><b>${lines.length ? `${lines.length} paper order${lines.length > 1 ? "s" : ""} placed` : "No orders right now"}</b><span class="muted">Prices of ${day(data.market_date)}</span>
+    ${lines.map(l => `<p>${esc(l)}</p>`).join("")}${skipped.map(l => `<p class="muted">Skipped ${esc(l)}</p>`).join("")}</div>`;
+}
+// Live queue: each bot order waits here for Accept. A sell is queued only if its buy was accepted.
+const liveOrders = () => botPositions().flatMap(p => {
+  const buy = {p, side:"BUY", date:p.date, price:p.price, accepted:!!p.live_buy};
+  const sell = p.status === "closed" && p.live_buy ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price, accepted:!!p.live_sell}] : [];
+  const fresh = p.status === "open" && (new Date(today()) - new Date(p.date)) / 864e5 <= 7;
+  return [...(buy.accepted || fresh ? [buy] : []), ...sell];
+}).sort((a, b) => b.date.localeCompare(a.date) || a.p.s.localeCompare(b.p.s));
+function acceptOrder(id, side) {
+  const key = side === "BUY" ? "live_buy" : "live_sell";
+  trades = trades.map(t => t.id === id ? {...t, [key]:true, u:Date.now()} : t);
+  keepTrades(); changed(); renderBot(); toast("Accepted. Not sent: no broker is connected.");
 }
 function renderBot() {
   const c = botConfig(), all = botPositions();
@@ -612,12 +692,23 @@ function renderBot() {
   document.querySelectorAll("[data-orders]").forEach(t => { t.classList.toggle("on", t.dataset.orders === orderTab); t.setAttribute("aria-pressed", t.dataset.orders === orderTab); });
   $("orderNav").hidden = botTab !== "orders";
   $("bot").classList.toggle("ordering", botTab === "orders");
-  const locked = `<div class="state pending"><b>Live trading is not connected</b>No real orders are placed. See broker settings for why.</div>`;
+  const live = liveOrders(), queued = live.filter(o => !o.accepted), accepted = live.filter(o => o.accepted);
+  const paperOrders = all.length + all.filter(p => p.status === "closed").length;
+  const setCount = (selector, n) => { const e = document.querySelector(selector + " .count"); e.textContent = n; e.hidden = !n; };
+  setCount('[data-bot="paper"]', all.filter(p => p.status === "open").length);
+  setCount('[data-bot="live"]', queued.length);
+  setCount('[data-bot="orders"]', paperOrders + accepted.length);
+  setCount('[data-orders="paper"]', paperOrders);
+  setCount('[data-orders="live"]', accepted.length);
+  const liveCard = o => `<div class="card"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>
+    <div class="muted">${day(o.date)} · ${o.accepted ? "Accepted · not sent to a broker" : "Waiting for your approval"}</div>
+    ${o.accepted ? "" : `<button class="btn" data-accept="${esc(o.p.id)}" data-side="${o.side}">Accept</button>`}${chartLink(o.p.s, "link")}</div>`;
   const kindName = p => p.kind === "etf" ? "Cheap ETF" : "Breakout";
   const amountOf = (v, kind) => `<b class="${v >= 0 ? "up" : "down"}">${signed(kind, v)}</b>`;
   const stock = {k:"stock"};
   let html = "";
-  if (botTab === "live") html = locked;
+  if (botTab === "live") html = `<div class="livebox"><b>Live order queue</b><div class="muted">No broker is connected, so accepting does not place an order. Place it yourself in your broker app.</div>
+      ${queued.map(liveCard).join("") || `<div class="empty">Nothing waiting for approval.</div>`}</div>`;
   else if (botTab === "paper") {
     const open = all.filter(p => p.status === "open"), closed = all.filter(p => p.status === "closed");
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
@@ -630,9 +721,9 @@ function renderBot() {
         const x = bySym.get(p.s), now = x?.close;
         return `<div class="card"><div class="line"><b>${esc(p.s)}</b>${now ? gain(x, now * p.units, p.price * p.units) : "No price"}</div>
           <div class="muted">${kindName(p)} · ${day(p.date)} · ${p.units} × ${inr(p.price)}${now ? ` · now ${inr(now)}` : ""}</div>
-          <div class="muted">${p.kind === "etf" ? "Sells when rated costly and in profit" : `Stop ${inr(p.stop)} · Target ${inr(p.target)}`}</div></div>`;
+          <div class="muted">${p.kind === "etf" ? "Sells when rated costly and in profit" : `Stop ${inr(p.stop)} · ${p.trail ? `Trail EMA 9 low${x?.e9lo ? " " + inr(x.e9lo) : ""}` : `Target ${inr(p.target)}`}`}</div></div>`;
       }).join("") + `<p class="muted">Simulated at the last closing price. Stop-loss and target are checked once a week, so an exit can be well past the level. Charges and taxes are excluded.</p>`;
-  } else if (orderTab === "live") html = `<div class="empty">No live orders.<br>Live trading is not connected.</div>`;
+  } else if (orderTab === "live") html = `<div class="livebox"><b>Accepted live orders</b>${accepted.map(liveCard).join("") || `<div class="empty">No accepted orders.</div>`}</div>`;
   else {
     const orders = all.flatMap(p => [{p, side:"BUY", date:p.date, price:p.price},
       ...(p.status === "closed" ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price}] : [])])
@@ -990,6 +1081,8 @@ document.addEventListener("click", e => {
   if (b.id === "botSettings") openBroker();
   if (b.id === "brokerDone") sheet(false);
   if (b.id === "bSave") saveBroker();
+  if (b.id === "bRun") runBot();
+  if (b.dataset.accept) acceptOrder(b.dataset.accept, b.dataset.side);
   if (b.id === "alerts") openAlerts();
   if (b.id === "alertsDone") sheet(false);
   if (b.id === "tgSave") saveTelegram();
@@ -999,6 +1092,7 @@ $("q").addEventListener("input", search);
 $("etfq").addEventListener("input", renderEtfs);
 $("goodq").addEventListener("input", renderGood);
 $("stopType").addEventListener("change", updateStopNote);
+$("bExit").addEventListener("change", () => { $("bTargetBox").hidden = $("bExit").value !== "target"; });
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}

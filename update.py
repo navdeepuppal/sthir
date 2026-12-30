@@ -349,6 +349,7 @@ def analyse(symbol, info, df):
     if len(close) >= 200:
         out.update(dma50=round(float(close.tail(50).mean()), 2), dma200=round(float(close.tail(200).mean()), 2))
     weekly_low = df["Low"].resample("W-FRI").min().reindex(weekly_close.index)
+    out["e9lo"] = round(float(weekly_low.ewm(span=9, adjust=False).mean().iloc[-1]), 2)   # trailing stop for the bot
     out["lo20"] = round(float(weekly_low.tail(20).min()), 2)   # recent 20-week swing low
     if atr := weekly_atr(df, weekly_close):
         out["atr"] = round(atr, 2)

@@ -12,7 +12,7 @@ from send_weekly_report import SUPABASE_URL, read_row, send_report
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CONFIG_ID = "bot-config"
-DEFAULTS = {"on": False, "amount": 10000, "atr_mult": 2.0, "target_r": 2.0}
+DEFAULTS = {"on": False, "amount": 10000, "atr_mult": 2.0, "target_r": 2.0, "exit": "target"}
 NEAR_HIGH = 2   # % below the all-time high that still counts as a breakout (same as the app)
 STALE = 5       # days; older prices place no orders
 
@@ -43,6 +43,9 @@ def plan(data, marks, trades, today):
         if pos["kind"] == "breakout":
             if close <= pos["stop"]:
                 reason = "Stop-loss"
+            elif pos.get("trail"):
+                if stock.get("e9lo") and close < stock["e9lo"]:
+                    reason = "EMA 9 low trail"
             elif close >= pos["target"]:
                 reason = "Target"
         elif stock["status"] == "COSTLY" and close > pos["price"]:
@@ -84,8 +87,14 @@ def plan(data, marks, trades, today):
                 skipped.append(f"{symbol}: no usable weekly ATR for a stop-loss")
                 continue
             risk = settings["atr_mult"] * atr
-            record.update(stop=round(price - risk, 2), target=round(price + settings["target_r"] * risk, 2))
-            text += f" · stop ₹{record['stop']:,.2f} · target ₹{record['target']:,.2f}"
+            record["stop"] = round(price - risk, 2)
+            text += f" · stop ₹{record['stop']:,.2f}"
+            if settings["exit"] == "ema9low":
+                record["trail"] = True
+                text += " · trail weekly EMA 9 low"
+            else:
+                record["target"] = round(price + settings["target_r"] * risk, 2)
+                text += f" · target ₹{record['target']:,.2f}"
         changed.append(record)
         lines.append(text)
     return changed, lines, skipped

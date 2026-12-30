@@ -49,6 +49,15 @@ class BotTests(unittest.TestCase):
         self.assertEqual(changed, [])
         self.assertEqual(len(skipped), 2)
 
+    def test_trailing_exit_replaces_the_target(self):
+        trail = {"id": "bot-config", "type": "bot-config", "exit": "ema9low"}
+        changed, _, _ = run([quote("BO", bo=0, atr=5.0)], [trail])
+        self.assertTrue(changed[0]["trail"])
+        self.assertNotIn("target", changed[0])
+        held = [position("UP", trail=True), position("DOWN", trail=True)]
+        closed, _, _ = run([quote("UP", close=200.0, e9lo=180.0), quote("DOWN", close=105.0, e9lo=108.0)], held)
+        self.assertEqual({r["s"]: r["reason"] for r in closed}, {"DOWN": "EMA 9 low trail"})
+
     def test_off_by_default_and_message_says_it_is_simulated(self):
         self.assertFalse(config([])["on"])
         self.assertIn("Nothing was sent to a broker", message([], [], "2027-01-01"))
