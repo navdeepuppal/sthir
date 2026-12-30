@@ -1,0 +1,58 @@
+import unittest
+from datetime import date
+
+from bot import config, message, plan
+
+SUNDAY = date(2027, 1, 3)
+
+
+def quote(symbol, kind="stock", status="FAIR", close=100.0, d="2027-01-01", **extra):
+    return {"s": symbol, "k": kind, "status": status, "close": close, "d": d, **extra}
+
+
+def run(stocks, trades=(), marks=None):
+    data = {"market_date": "2027-01-01", "stocks": stocks}
+    marks = marks if marks is not None else {s["s"]: [1, 1] for s in stocks}
+    return plan(data, marks, list(trades), SUNDAY)
+
+
+def position(symbol, kind="breakout", **extra):
+    return {"id": f"bot-old-{symbol}", "type": "bot", "s": symbol, "kind": kind, "status": "open",
+            "price": 100.0, "units": 10, "qty": 0, "date": "2026-12-25", "stop": 90.0, "target": 120.0, **extra}
+
+
+class BotTests(unittest.TestCase):
+    def test_buys_only_cheap_etfs_and_breakout_stocks_in_the_watchlist(self):
+        stocks = [quote("ETF", "etf", "CHEAP"), quote("DEARETF", "etf"), quote("BO", bo=1, atr=5.0),
+                  quote("CHEAPSTOCK", status="CHEAP"), quote("REMOVED", "etf", "CHEAP")]
+        marks = {s["s"]: [0 if s["s"] == "REMOVED" else 1, 1] for s in stocks}
+        changed, _, _ = run(stocks, marks=marks)
+        self.assertEqual([r["s"] for r in changed], ["BO", "ETF"])
+        self.assertEqual((changed[0]["stop"], changed[0]["target"], changed[0]["units"]), (90.0, 120.0, 100))
+        self.assertTrue(all(r["qty"] == 0 for r in changed))
+
+    def test_exits_at_stop_target_or_sell_opportunity(self):
+        stocks = [quote("LOW", close=89.0), quote("HIGH", close=121.0), quote("ETF", "etf", "COSTLY", 110.0),
+                  quote("LOSSETF", "etf", "COSTLY", 95.0)]
+        held = [position("LOW"), position("HIGH"), position("ETF", "etf"), position("LOSSETF", "etf")]
+        changed, _, _ = run(stocks, held)
+        self.assertEqual({r["s"]: r["reason"] for r in changed},
+                         {"LOW": "Stop-loss", "HIGH": "Target", "ETF": "Sell opportunity"})
+
+    def test_a_second_run_places_nothing_more(self):
+        stocks = [quote("BO", bo=0, atr=5.0)]
+        first, _, _ = run(stocks)
+        self.assertEqual(run(stocks, first)[0], [])
+
+    def test_no_order_without_atr_or_when_too_expensive(self):
+        changed, _, skipped = run([quote("NOATR", bo=0), quote("MRF", "etf", "CHEAP", 20000.0)])
+        self.assertEqual(changed, [])
+        self.assertEqual(len(skipped), 2)
+
+    def test_off_by_default_and_message_says_it_is_simulated(self):
+        self.assertFalse(config([])["on"])
+        self.assertIn("Nothing was sent to a broker", message([], [], "2027-01-01"))
+
+
+if __name__ == "__main__":
+    unittest.main()

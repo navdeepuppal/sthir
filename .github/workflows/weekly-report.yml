@@ -29,3 +29,8 @@ jobs:
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python send_weekly_report.py
+      - name: Run the Sunday paper bot
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule') }}
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python bot.py
