@@ -269,6 +269,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <p class="muted" id="sellAvailable"></p>
   <button class="btn" id="sellSave">Book profits</button>
 </div>
+<div class="sheet" id="paperSheet" role="dialog" aria-modal="true" aria-label="Paper trade">
+  <header><h2 id="pTitle">Paper trade</h2><button class="link" id="pCancel">Cancel</button></header>
+  <p class="muted" id="pInfo"></p>
+  <label for="pPrice">Entry price</label><input id="pPrice" type="number" inputmode="decimal" step="any" min="0">
+  <p class="muted" id="pNote"></p>
+  <label for="pUnits">Quantity</label><input id="pUnits" type="number" inputmode="numeric" step="1" min="1">
+  <button class="btn" id="pSave">Save</button>
+  <button class="btn loss" id="pDelete">Delete trade</button>
+</div>
 <div class="sheet" id="brokerSheet" role="dialog" aria-modal="true" aria-label="Broker settings">
   <header><h2>Broker settings</h2><button class="link" id="brokerDone">Done</button></header>
   <h3>Paper trading</h3>
@@ -683,6 +692,35 @@ function acceptOrder(id, side) {
   trades = trades.map(t => t.id === id ? {...t, [key]:true, u:Date.now()} : t);
   keepTrades(); changed(); renderBot(); toast("Accepted. Not sent: no broker is connected.");
 }
+let paperId = "";
+function openPaper(id) {
+  const p = botPositions().find(t => t.id === id);
+  if (!p) return;
+  paperId = id;
+  $("pTitle").textContent = p.s;
+  $("pInfo").textContent = `${day(p.date)} · ${p.status === "open" ? "open" : "closed at " + inr(p.exit_price)}`;
+  $("pPrice").value = p.price; $("pUnits").value = p.units;
+  $("pNote").textContent = p.stop ? "The stop-loss and target move by the same amount." : "";
+  sheet(true, "paperSheet");
+}
+function savePaper() {
+  const price = Number($("pPrice").value), units = Number($("pUnits").value), p = botPositions().find(t => t.id === paperId);
+  if (!p) return sheet(false);
+  if (!(price > 0)) return toast("Enter a price above zero");
+  if (!(Number.isInteger(units) && units > 0)) return toast("Enter a whole quantity above zero");
+  const move = v => +(v + price - p.price).toFixed(2);   // keeps the same risk distance
+  if (p.stop && move(p.stop) <= 0) return toast("That price puts the stop-loss below zero");
+  const next = {...p, price, units, u:Date.now()};
+  if (p.stop) next.stop = move(p.stop);
+  if (p.target) next.target = move(p.target);
+  trades = trades.map(t => t.id === p.id ? next : t);
+  keepTrades(); changed(); sheet(false); renderBot(); toast("Trade saved");
+}
+function deletePaper() {
+  if (!confirm("Delete this paper trade?")) return;
+  trades = trades.map(t => t.id === paperId ? {...t, del:true, u:Date.now()} : t);
+  keepTrades(); changed(); sheet(false); renderBot(); toast("Trade deleted");
+}
 function renderBot() {
   const c = botConfig(), all = botPositions();
   $("botPower").classList.toggle("on", c.on);
@@ -719,7 +757,7 @@ function renderBot() {
       (open.length ? `<h3 class="group">Open paper positions</h3>` : `<div class="empty">No open paper positions.</div>`) +
       open.sort((a, b) => b.date.localeCompare(a.date)).map(p => {
         const x = bySym.get(p.s), now = x?.close;
-        return `<div class="card"><div class="line"><b>${esc(p.s)}</b>${now ? gain(x, now * p.units, p.price * p.units) : "No price"}</div>
+        return `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b>${now ? gain(x, now * p.units, p.price * p.units) : "No price"}</div>
           <div class="muted">${kindName(p)} · ${day(p.date)} · ${p.units} × ${inr(p.price)}${now ? ` · now ${inr(now)}` : ""}</div>
           <div class="muted">${p.kind === "etf" ? "Sells when rated costly and in profit" : `Stop ${inr(p.stop)} · ${p.trail ? `Trail EMA 9 low${x?.e9lo ? " " + inr(x.e9lo) : ""}` : `Target ${inr(p.target)}`}`}</div></div>`;
       }).join("") + `<p class="muted">Simulated at the last closing price. Stop-loss and target are checked once a week, so an exit can be well past the level. Charges and taxes are excluded.</p>`;
@@ -728,7 +766,7 @@ function renderBot() {
     const orders = all.flatMap(p => [{p, side:"BUY", date:p.date, price:p.price},
       ...(p.status === "closed" ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price}] : [])])
       .sort((a, b) => b.date.localeCompare(a.date) || a.p.s.localeCompare(b.p.s));
-    html = orders.map(o => `<div class="card"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>
+    html = orders.map(o => `<div class="card" data-paper="${esc(o.p.id)}" role="button" tabindex="0"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>
       <div class="muted">${day(o.date)} · ${o.side === "BUY" ? kindName(o.p) : `${esc(o.p.reason)} · ${signed(stock, (o.price - o.p.price) * o.p.units)}`}</div></div>`).join("") ||
       `<div class="empty">No paper orders yet.</div>`;
   }
@@ -1034,7 +1072,12 @@ function saveSale() {
 }
 
 document.addEventListener("click", e => {
+  const paper = e.target.closest("[data-paper]");
+  if (paper) return openPaper(paper.dataset.paper);
   const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "pCancel") sheet(false);
+  if (b.id === "pSave") savePaper();
+  if (b.id === "pDelete") deletePaper();
   const {add, remove, open: op, filter: f} = b.dataset;
   if (b.dataset.cat) etfCat = b.dataset.cat;
   if (b.dataset.tradeopen) {
