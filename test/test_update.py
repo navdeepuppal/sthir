@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pandas as pd
 
 from screen import yahoo_unavailable
+import update
 from update import DELISTED_ETFS, analyse, breakout, indicators, is_cheap_week, downloaded_frame, sheet_rows
 
 
@@ -83,3 +84,40 @@ class BreakoutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WeeklyHistoryTests(unittest.TestCase):
+    def frame(self, index, close):
+        return pd.DataFrame({"Close": close, "High": close, "Low": close, "Volume": 1e6}, index=index)
+
+    def test_long_history_is_used_and_recent_weeks_follow_daily_prices(self):
+        days = pd.bdate_range("2026-01-05", "2026-12-30")
+        weeks = pd.date_range("2018-01-01", "2026-12-28", freq="W-MON")   # Yahoo labels weeks by Monday
+        daily = self.frame(days, pd.Series(200.0, days))
+        history = self.frame(weeks, pd.Series(100.0, weeks))
+        bars = update.weekly_bars(daily, history)
+        self.assertGreater(len(bars), 400)
+        self.assertEqual(bars["Close"].iloc[-1], 200.0)
+        self.assertEqual(bars["Close"].iloc[0], 100.0)
+        self.assertTrue(bars.index.is_unique)
+
+    def test_saved_history_is_reused_until_prices_are_restated(self):
+        import tempfile, os
+        from datetime import date
+        days = pd.bdate_range("2026-01-05", "2026-12-30")
+        weeks = pd.date_range("2018-01-01", "2026-12-28", freq="W-MON")
+        daily = self.frame(days, pd.Series(100.0, days))
+        calls = []
+
+        def fetch(symbols):
+            calls.append(list(symbols))
+            return {s: self.frame(weeks, pd.Series(100.0, weeks)) for s in symbols}
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "h.pkl")
+            run = lambda frame: update.load_history(["X"], {"X": frame}, path, fetch, date(2026, 12, 30))
+            run(daily)
+            run(daily)
+            self.assertEqual(len(calls), 1)
+            run(self.frame(days, pd.Series(50.0, days)))   # a 1:1 bonus halves all prices
+            self.assertEqual(len(calls), 2)

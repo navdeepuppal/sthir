@@ -1,0 +1,22 @@
+name: Keep the price cache
+# GitHub deletes a cache unused for 7 days. Reading it midweek lets Sunday reuse it.
+on:
+  schedule:
+    - cron: "30 3 * * 3"      # Wednesday 9:00 AM IST
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data.json
+            screen_cache.json
+            history_cache.pkl
+          key: market-${{ github.run_id }}
+          restore-keys: market-

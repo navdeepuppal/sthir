@@ -48,4 +48,6 @@ refreshes prices and sends the report.
 One schedule: Sunday about 9 AM IST. It refreshes prices, publishes the site, then sends the Telegram report.
 A push that changes only the page reuses the last prices. For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
 
-RSI, EMAs, MACD and Bollinger Bands in the stock details and ratings use weekly bars. Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.
+RSI, EMAs, MACD, Bollinger Bands and ATR use weekly bars from up to ten years of history, and the % beside a price is
+the change this week. Compare on TradingView's **1W** chart with dividend adjustment off. The price is as of the fetch
+time, not live. Yahoo Finance access via `yfinance` is unofficial and can change or stop. The rating is a technical indicator, not an assessment of company value.

@@ -229,6 +229,70 @@ def download(symbols):
     return frames
 
 
+def weekly_history(symbols):
+    """Ten years of weekly bars. RSI and EMAs depend on all earlier prices, so one year
+    of history gives figures that differ from TradingView."""
+    frames = {}
+    for _ in range(2):
+        missing = [s for s in symbols if s not in frames]
+        for i in range(0, len(missing), 200):
+            chunk = missing[i:i + 200]
+            try:
+                raw = yf.download([ticker(s) for s in chunk], period="10y", interval="1wk",
+                                  auto_adjust=False, group_by="ticker", threads=True, progress=False)
+                for s in chunk:
+                    df = downloaded_frame(raw, ticker(s))
+                    if df is not None:
+                        frames[s] = df
+            except Exception as e:
+                print("weekly chunk failed:", str(e).splitlines()[0])
+    print(f"weekly history: {len(frames)}/{len(symbols)}")
+    return frames
+
+
+def weekly_bars(df, history=None):
+    """Weeks ending Friday. Recent weeks come from the daily prices, so the last candle
+    always agrees with the price shown; older weeks come from the weekly history."""
+    fold = lambda f: f[["High", "Low", "Close"]].astype(float).resample("W-FRI").agg(
+        {"High": "max", "Low": "min", "Close": "last"}).dropna(subset=["Close"])
+    recent = fold(df)
+    if history is None:
+        return recent
+    older = fold(history)
+    return recent.iloc[1:].combine_first(older).dropna(subset=["Close"])   # first daily week may be partial
+
+
+HISTORY = "history_cache.pkl"   # kept between runs by the workflow
+KEEP_DAYS = 180                 # must stay well inside the one year of daily prices
+
+
+def still_matches(df, history):
+    """False after a split or bonus, when Yahoo restates old prices and the saved ones are wrong."""
+    old, new = weekly_bars(history)["Close"], weekly_bars(df)["Close"].iloc[1:-1]
+    common = new.index.intersection(old.index[:-1])   # a saved last week may have been unfinished
+    return len(common) > 0 and float((old[common] / new[common] - 1).abs().max()) < 0.02
+
+
+def load_history(symbols, frames, path=HISTORY, fetch=None, today=None):
+    """Weekly history from the last runs. Only new, old or restated symbols are downloaded,
+    so a normal Sunday adds almost no time."""
+    today = today or datetime.now(IST).date()
+    try:
+        saved = pd.read_pickle(path)
+    except Exception:
+        saved = {}
+    keep = {s: v for s, v in saved.items() if s in frames and (today - v[0]).days <= KEEP_DAYS
+            and still_matches(frames[s], v[1])}
+    wanted = [s for s in symbols if s not in keep]
+    print(f"weekly history: {len(symbols) - len(wanted)} from cache, {len(wanted)} to download")
+    if wanted:
+        got = (fetch or weekly_history)(wanted + [old for new, old in RENAMED.items() if new in wanted])
+        join_renamed(got)
+        keep.update({s: (today, got[s][["High", "Low", "Close"]]) for s in wanted if s in got})
+    pd.to_pickle(keep, path)
+    return {s: keep[s][1] for s in symbols if s in keep}
+
+
 def all_time_highs(symbols):
     """Monthly highs of each share's whole Yahoo history (monthly bars keep the download small).
     A share that cannot be fetched gets no figure, so it is never shown as a breakout."""
@@ -282,10 +346,9 @@ def indicators(close):
                          "bbl": mid - 2 * sd, "bbu": mid + 2 * sd})
 
 
-def weekly_atr(df, weekly_close, period=14):
+def weekly_atr(bars, period=14):
     """Average true range of weekly bars (Wilder smoothing), or None without enough weeks."""
-    high = df["High"].resample("W-FRI").max().reindex(weekly_close.index)
-    low = df["Low"].resample("W-FRI").min().reindex(weekly_close.index)
+    high, low, weekly_close = bars["High"], bars["Low"], bars["Close"]
     previous = weekly_close.shift(1)
     spread = pd.concat([high - low, (high - previous).abs(), (low - previous).abs()], axis=1).max(axis=1)
     if len(spread) <= period:
@@ -314,12 +377,13 @@ def rate(r, cheap=False):
     return round(float(score), 1), status
 
 
-def analyse(symbol, info, df):
+def analyse(symbol, info, df, history=None):
     name, kind, underlying = info
     close = df["Close"].astype(float)
     if len(close) < 60:
         return None
-    weekly_close = close.resample("W-FRI").last().dropna()
+    bars = weekly_bars(df, history)
+    weekly_close = bars["Close"]
     if len(weekly_close) < 12:
         return None
     weekly = indicators(weekly_close)
@@ -335,7 +399,8 @@ def analyse(symbol, info, df):
     turnover = (close * df["Volume"]).tail(20).mean()
     swing_up = weekly.index[weekly.rsi >= 60]
     out = {"up": swing_up[-1].strftime("%Y-%m-%d") if len(swing_up) else "", "s": symbol, "n": name, "d": close.index[-1].strftime("%Y-%m-%d"),
-           "chg": round(float((close.iloc[-1] / close.iloc[-2] - 1) * 100), 2),
+           "chg": round(float((weekly_close.iloc[-1] / weekly_close.iloc[-2] - 1) * 100), 2),   # this week
+           "chg1": round(float((close.iloc[-1] / close.iloc[-2] - 1) * 100), 2),   # one day, for the ETF list
            "score": score, "status": status, "score_w": score_w, "status_w": status_w,
            "rsi_w": round(float(week_prev.rsi), 1), "e9_w": round(float(week_now.e9), 2),
            "e11_w": round(float(week_now.e11), 2),
@@ -348,10 +413,10 @@ def analyse(symbol, info, df):
                    vol=int(volume) if volume == volume else 0)
     if len(close) >= 200:
         out.update(dma50=round(float(close.tail(50).mean()), 2), dma200=round(float(close.tail(200).mean()), 2))
-    weekly_low = df["Low"].resample("W-FRI").min().reindex(weekly_close.index)
+    weekly_low = bars["Low"]
     out["e9lo"] = round(float(weekly_low.ewm(span=9, adjust=False).mean().iloc[-1]), 2)   # trailing stop for the bot
     out["lo20"] = round(float(weekly_low.tail(20).min()), 2)   # recent 20-week swing low
-    if atr := weekly_atr(df, weekly_close):
+    if atr := weekly_atr(bars):
         out["atr"] = round(atr, 2)
     for k in week_now.index:
         if k != "close":
@@ -385,8 +450,14 @@ def main():
     join_renamed(frames)
     if len(frames) < 0.6 * len(names):
         sys.exit(f"Only {len(frames)} of {len(names)} downloaded; keeping the previous data.")
+    # after join_renamed, a renamed fund's daily prices already include its old symbol
+    history = load_history([s for s in frames if s in names], frames)
+    lap("weekly history")
     now = datetime.now(IST)
-    stocks = [a for s, df in frames.items() if (a := analyse(s, names[s], df))]
+    # no weekly history means no figures, rather than inaccurate ones
+    stocks = [a for s, df in frames.items() if s in history and (a := analyse(s, names[s], df, history[s]))]
+    if len(stocks) < 0.5 * len(names):
+        sys.exit(f"Only {len(stocks)} of {len(names)} have figures; keeping the previous data.")
     if not stocks:
         sys.exit("No usable data.")
     lap("indicators")
