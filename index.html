@@ -296,7 +296,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
-  <button data-page="bot">🤖 Bot</button>
+  <button data-page="bot">Bot 🤖</button>
   <hr>
   <button data-page="good">Financially Strong Stocks</button>
   <button data-page="etfs">ETF List</button>
@@ -732,12 +732,10 @@ function renderBot() {
   $("orderNav").hidden = botTab !== "orders";
   $("bot").classList.toggle("ordering", botTab === "orders");
   const live = liveOrders(), queued = live.filter(o => !o.accepted), accepted = live.filter(o => o.accepted);
-  const paperOrders = all.length + all.filter(p => p.status === "closed").length;
   const setCount = (selector, n) => { const e = document.querySelector(selector + " .count"); e.textContent = n; e.hidden = !n; };
   setCount('[data-bot="paper"]', all.filter(p => p.status === "open").length);
   setCount('[data-bot="live"]', accepted.length);
-  setCount('[data-bot="orders"]', paperOrders + accepted.length);
-  setCount('[data-orders="paper"]', paperOrders);
+  setCount('[data-bot="orders"]', accepted.length);
   setCount('[data-orders="live"]', accepted.length);
   const liveCard = o => `<div class="card"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>
     <div class="muted">${day(o.date)} · ${o.accepted ? "Accepted · not sent to a broker" : "Waiting for your approval"}</div>
