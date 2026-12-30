@@ -106,6 +106,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .btn:disabled{opacity:.5}
 .livebox{background:#2b1620;border:1px solid #6b2d45;border-radius:16px;padding:12px 14px;margin:12px 0}
 .livebox .card{background:#3b2030}
+.pending{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;border:0;background:none;padding:0;text-align:left}
 #bot .count{flex:none;background:#48484a}
 #botPower.on{background:#30d158;color:#000}
 #bot .bottom{position:fixed;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;box-shadow:0 0 0 1px #3a3a3c}
@@ -601,7 +602,7 @@ function renderTrades() {
 
 // ---- Bot: paper orders are placed by bot.py on Sundays; this page shows them ----
 const BOT_DEFAULTS = {on:false, amount:10000, atr_mult:2, target_r:2, exit:"target"};
-let botTab = "paper", orderTab = "paper";
+let botTab = "paper", orderTab = "paper", pendingOpen = false;
 const botConfig = () => ({...BOT_DEFAULTS, ...trades.find(t => t.id === "bot-config")});
 const botPositions = () => trades.filter(t => t.type === "bot" && !t.del);
 function saveBotConfig(change) {
@@ -734,7 +735,7 @@ function renderBot() {
   const paperOrders = all.length + all.filter(p => p.status === "closed").length;
   const setCount = (selector, n) => { const e = document.querySelector(selector + " .count"); e.textContent = n; e.hidden = !n; };
   setCount('[data-bot="paper"]', all.filter(p => p.status === "open").length);
-  setCount('[data-bot="live"]', queued.length);
+  setCount('[data-bot="live"]', accepted.length);
   setCount('[data-bot="orders"]', paperOrders + accepted.length);
   setCount('[data-orders="paper"]', paperOrders);
   setCount('[data-orders="live"]', accepted.length);
@@ -745,8 +746,10 @@ function renderBot() {
   const amountOf = (v, kind) => `<b class="${v >= 0 ? "up" : "down"}">${signed(kind, v)}</b>`;
   const stock = {k:"stock"};
   let html = "";
-  if (botTab === "live") html = `<div class="livebox"><b>Live order queue</b><div class="muted">No broker is connected, so accepting does not place an order. Place it yourself in your broker app.</div>
-      ${queued.map(liveCard).join("") || `<div class="empty">Nothing waiting for approval.</div>`}</div>`;
+  if (botTab === "live") html = `<div class="livebox"><button class="pending" id="pendingToggle" aria-expanded="${pendingOpen}"><b>Pending live orders (${queued.length})</b><span>${pendingOpen ? "▲" : "▼"}</span></button>
+      ${!pendingOpen ? "" : `<div class="muted">No broker is connected, so accepting does not place an order. Place it yourself in your broker app.</div>
+      ${queued.map(liveCard).join("") || `<div class="empty">Nothing waiting for approval.</div>`}`}</div>` +
+    (accepted.length ? `<h3 class="group">Accepted orders</h3>${accepted.map(liveCard).join("")}` : `<div class="empty">No accepted orders yet.</div>`);
   else if (botTab === "paper") {
     const open = all.filter(p => p.status === "open"), closed = all.filter(p => p.status === "closed");
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
@@ -966,7 +969,7 @@ function showPage(page) {
     renderList(true);
   }
   if (page === "good") renderGood();
-  if (page === "bot") { botTab = "paper"; renderBot(); }
+  if (page === "bot") { botTab = "paper"; pendingOpen = false; renderBot(); }
   if (page === "rec") renderRec();
   if (page === "etfs") loadSheet();
   $("title").innerHTML = ({bot: "Bot", trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR<small>Simplifying Every Trade</small>";
@@ -1122,6 +1125,7 @@ document.addEventListener("click", e => {
   if (b.dataset.orders) { orderTab = b.dataset.orders; renderBot(); }
   if (b.id === "botPower") { const on = !botConfig().on; saveBotConfig({on}); toast(on ? "Paper bot is on" : "Paper bot is off"); }
   if (b.id === "botSettings") openBroker();
+  if (b.id === "pendingToggle") { pendingOpen = !pendingOpen; renderBot(); }
   if (b.id === "brokerDone") sheet(false);
   if (b.id === "bSave") saveBroker();
   if (b.id === "bRun") runBot();
