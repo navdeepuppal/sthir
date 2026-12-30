@@ -881,7 +881,7 @@ function renderBot() {
   }
   $("botBody").innerHTML = html;
   if (c.on && botTab === "paper" && !$("bot").hidden && !noticeGone && !noticeTimer)
-    noticeTimer = setTimeout(() => { noticeGone = true; $("botNotice")?.remove(); }, 5000);
+    noticeTimer = setTimeout(() => { noticeGone = true; $("botNotice")?.remove(); }, 10000);
 }
 
 // ---- ETF List: rows from the Google Sheet, rating from this app's data ----
