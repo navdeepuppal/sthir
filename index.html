@@ -107,7 +107,7 @@ h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(
 .state{border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--c1c1c1e)}
 .state b{display:block}.state.active{background:var(--c0f3319)}.state.pending{background:var(--c3a2a10)}.state.error{background:var(--c3d1311)}
 ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
-.btn:disabled{opacity:.5}
+.btn:disabled,.icon:disabled{opacity:.5}
 .livebox{background:var(--c2b1620);border:1px solid var(--c6b2d45);border-radius:16px;padding:12px 14px;margin:12px 0}
 .livebox .card{background:var(--c3b2030)}
 button.pending{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;border:0;background:none;padding:0;text-align:left}
@@ -884,7 +884,10 @@ function renderBot() {
       <div class="muted">${day(o.date)} · ${o.side === "BUY" ? kindName(o.p) : `${esc(o.p.reason)} · ${signed(stock, (o.price - o.p.price) * o.p.units)}`}</div></div>`).join("") ||
       `<div class="empty">No paper orders yet.</div>`;
   }
-  $("botBody").innerHTML = html;
+  // until the saved state is read, "off" would only be a guess
+  $("botPower").disabled = $("botSettings").disabled = !synced;
+  $("botBody").innerHTML = synced ? html : `<div class="state">${syncFailed ?
+    "<b>Could not reach storage</b>Your saved bot state is unchanged. Reload to try again." : "<b>Loading your saved bot…</b>"}</div>`;
   if (c.on && botTab === "paper" && !$("bot").hidden && !noticeGone && !noticeTimer)
     noticeTimer = setTimeout(() => { noticeGone = true; $("botNotice")?.remove(); }, 10000);
 }
@@ -1011,18 +1014,20 @@ const mergeTrades = (a, b) => {   // newest version of each trade wins
   [...a, ...b].forEach(t => { if (!all.has(t.id) || (all.get(t.id).u || 0) <= (t.u || 0)) all.set(t.id, t); });
   return [...all.values()].sort((x, y) => x.id.localeCompare(y.id));
 };
-let queue = Promise.resolve(), syncTimer, syncFailed = false;
+let queue = Promise.resolve(), syncTimer, syncFailed = false, synced = false;   // synced: saved state has been read
 async function doSync() {
   const remote = await rpc("sync_state", {p_marks: marks, p_trades: trades});
   Object.entries(remote.marks).forEach(([s, v]) => { if (!marks[s] || v[1] >= marks[s][1]) marks[s] = v; });
   watch = [...watch.filter(s => marks[s]?.[0]), ...Object.keys(marks).filter(s => marks[s][0] && !watch.includes(s))];
   trades = mergeTrades(trades, remote.trades);
+  synced = true;
   keep(); keepMarks(); keepTrades(); migrate(); renderList(); search(); renderTrades(); renderEtfs(); renderBot();
 }
 function syncNow() {   // one request at a time
   queue = queue.then(doSync).then(() => { syncFailed = false; }, () => {
     if (!syncFailed) toast("Not synced. Changes are kept on this device.");
     syncFailed = true;
+    renderBot();
   });
   return queue;
 }
@@ -1281,6 +1286,7 @@ $("bExit").addEventListener("change", () => { $("bTargetBox").hidden = $("bExit"
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
+syncNow();   // read the saved state at once, without waiting for the price file
 load().then(syncNow);
 </script>
 </body>
