@@ -321,7 +321,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
-  <button data-page="bot">Sthir Bot 🤖</button>
+  <button data-page="bot">STHIR BOT 🤖</button>
   <hr>
   <button data-page="good">Financially Strong Stocks</button>
   <button data-page="etfs">ETF List</button>
@@ -863,7 +863,7 @@ function renderBot() {
     const open = all.filter(p => ["open", "closing"].includes(p.status)), waiting = all.filter(p => p.status === "pending"), closed = all.filter(p => p.status === "closed");
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
-    html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "Sthir Bot is on" : "Sthir Bot is off"}</b>${c.on ?
+    html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "STHIR BOT is on" : "STHIR BOT is off"}</b>${c.on ?
         "Bot picks cheap ETFs and breakout stocks from your watchlist every Sunday." : "Tap the power button to start."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (waiting.length ? `<h3 class="group">Queued for next trading day</h3>` + waiting.map(p => `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b><b>${p.units} × about ${inr(p.price)}</b></div>
@@ -1096,7 +1096,7 @@ function showPage(page) {
   if (page === "bot") { botTab = "paper"; pendingOpen = false; renderBot(); }
   if (page === "rec") renderRec();
   if (page === "etfs") loadSheet();
-  $("title").innerHTML = ({bot: "Sthir Bot", trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR<small>Simplifying Every Trade</small>";
+  $("title").innerHTML = ({bot: "STHIR BOT", trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR<small>Simplifying Every Trade</small>";
   scrollTo(0, 0);
 }
 function openAlerts() { sheet(true, "alertsSheet"); showTelegram(); }
@@ -1254,7 +1254,7 @@ document.addEventListener("click", e => {
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
   if (b.dataset.bot) { botTab = b.dataset.bot; renderBot(); }
   if (b.dataset.orders) { orderTab = b.dataset.orders; renderBot(); }
-  if (b.id === "botPower") { const on = !botConfig().on; resetNotice(); saveBotConfig({on}); toast(on ? "Sthir Bot is on" : "Sthir Bot is off"); }
+  if (b.id === "botPower") { const on = !botConfig().on; resetNotice(); saveBotConfig({on}); toast(on ? "STHIR BOT is on" : "STHIR BOT is off"); }
   if (b.id === "botSettings") openBroker();
   if (b.id === "pendingToggle") { pendingOpen = !pendingOpen; renderBot(); }
   if (b.id === "brokerDone") sheet(false);
