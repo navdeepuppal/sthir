@@ -110,7 +110,7 @@ ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .btn:disabled{opacity:.5}
 .livebox{background:var(--c2b1620);border:1px solid var(--c6b2d45);border-radius:16px;padding:12px 14px;margin:12px 0}
 .livebox .card{background:var(--c3b2030)}
-.pending{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;border:0;background:none;padding:0;text-align:left}
+button.pending{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;border:0;background:none;padding:0;text-align:left}
 #bot .count{flex:none;background:var(--c48484a)}
 #botPower.on{background:var(--c30d158);color:var(--c000)}
 #bot .bottom{position:fixed;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;box-shadow:0 0 0 1px var(--c3a3a3c)}
@@ -176,7 +176,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
 <div class="tabs" id="tabs" role="tablist">
-  <button class="tab on" role="tab" aria-selected="true" data-tab="stocks">Watchlist</button>
+  <button class="tab on" role="tab" aria-selected="true" data-tab="stocks">Smart Watchlist</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="sell">Exit Signals<span class="count" id="count" hidden></span></button>
   <button class="tab" role="tab" aria-selected="false" data-tab="rec">Recommended</button>
 </div>

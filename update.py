@@ -67,7 +67,13 @@ REITS = {
 }
 # New symbol -> old symbol, so price history carries over a rename.
 RENAMED = {"SBINIFTY50": "SETFNIF50", "SBIGOLD": "SETFGOLD", "SBINEXT50": "SETFNN50",
-           "SBIBANKNIF": "SETFNIFBK", "SBIIT": "SBIETFIT", "SBIQUALITY": "SBIETFQLTY"}
+           "SBIBANKNIF": "SETFNIFBK", "SBIIT": "SBIETFIT", "SBIQUALITY": "SBIETFQLTY",
+           # UTI, December 2025
+           "NIFTYBETA": "UTINIFTETF", "NEXT50BETA": "UTINEXT50", "GOLDBETA": "GOLDSHARE",
+           "BANKBETA": "UTIBANKETF", "SILVERBETA": "SILVERETF",
+           # Axis, July 2026
+           "SILVERAXIS": "AXISILVER", "HEALTHAXIS": "AXISHCETF", "GOLDAXIS": "AXISGOLD",
+           "BNKETFAXIS": "AXISBNKETF"}
 
 # The ETF List page: the symbols of the user's Google Sheet, in its order.
 # A letter after ":" is the category: B Banking, I IT, P Pharma, M Broad Market.
