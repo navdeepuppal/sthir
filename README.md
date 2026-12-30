@@ -34,9 +34,9 @@ refreshes prices and sends the report.
   (entry − 2 × weekly ATR) or the target (2 × that risk above entry), checked weekly on closing prices. Broker settings
   can replace the target with a trail: sell on a close below the weekly EMA 9 of lows. **Run now** there places paper orders
   at once, without asking (no Telegram message). The amount
-  per order (₹10,000), ATR multiple and target are in broker settings. Results go to Telegram. **Live trading is not
-  connected**: the Live tab queues each new order for **Accept**, which only records your approval. No real order is
-  ever sent. US ETFs are not traded.
+  per order (₹10,000), ATR multiple and target are in broker settings. Results go to Telegram. The Live tab queues each new order for **Accept**. With a Kite API key saved (broker settings > Set up Kite), Accept
+  works on weekdays 9:15-3:30 IST: choose market or limit, then confirm the order in Kite (Kite Publisher). Stop-losses are
+  not placed in Kite. Fully automatic orders are not supported. US ETFs are not traded.
 - The weekly report (Sunday about 9 AM IST) lists the "Cheap now" stocks. To send it at once:
   **Actions > Send weekly watchlist report > Run workflow**.
 - The site has no login: anyone who opens it can see and change the watchlist and trades.

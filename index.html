@@ -292,7 +292,27 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="btn soft" id="bRun">Run now</button>
   <div id="bPreview" role="status"></div>
   <h3>Live broker</h3>
-  <div class="state pending"><b>Not connected</b>Live orders are locked. Brokers accept API orders only from a registered static IP, which GitHub Actions does not have. This site also has no login, so broker keys must not be entered here.</div>
+  <div class="state" id="kiteState"></div>
+  <button class="btn" id="bKite">Set up Kite</button>
+</div>
+<div class="sheet" id="orderSheet" role="dialog" aria-modal="true" aria-label="Confirm order">
+  <header><h2 id="oTitle">Confirm order</h2><button class="link" id="oCancel">Cancel</button></header>
+  <p class="muted" id="oInfo"></p>
+  <div class="tabs">
+    <button class="tab on" data-otype="MARKET" aria-pressed="true">Market</button>
+    <button class="tab" data-otype="LIMIT" aria-pressed="false">Limit</button>
+  </div>
+  <p id="oNote"></p>
+  <div id="oByLimit" hidden><label for="oPrice">Limit price (₹)</label><input id="oPrice" type="number" inputmode="decimal" step="any" min="0"></div>
+  <button class="btn" id="oConfirm">Confirm</button>
+</div>
+<div class="sheet" id="kiteSheet" role="dialog" aria-modal="true" aria-label="Kite setup">
+  <header><h2>Kite setup</h2><button class="link" id="kDone">Done</button></header>
+  <p class="muted">Uses Kite Publisher: Accept asks for market or limit, then opens Kite, where you log in and confirm.</p>
+  <label for="kKey">Kite API key</label><input id="kKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="muted">From your app at developers.kite.trade. Never enter the API secret or your password: this site has no login.</p>
+  <button class="btn" id="kSave">Save key</button>
+  <button class="btn loss" id="kForget" hidden>Forget details</button>
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
@@ -614,7 +634,79 @@ function openBroker() {
   const c = botConfig();
   $("bAmount").value = c.amount; $("bAtr").value = c.atr_mult; $("bTarget").value = c.target_r;
   $("bExit").value = c.exit; $("bTargetBox").hidden = c.exit !== "target"; $("bPreview").innerHTML = "";
+  showKite(c);
   sheet(true, "brokerSheet");
+}
+function showKite(c) {
+  $("kiteState").className = "state " + (c.kite_key ? "active" : "pending");
+  $("kiteState").innerHTML = c.kite_key ? "<b>Kite key saved</b>Accept opens the order in Kite for you to confirm." : "<b>Not set up</b>Accept needs your Kite API key.";
+  $("bKite").textContent = c.kite_key ? "Kite details" : "Set up Kite";
+}
+function openKite() {
+  const key = botConfig().kite_key || "";
+  $("kKey").value = key; $("kForget").hidden = !key;
+  sheet(true, "kiteSheet");
+}
+function saveKite() {
+  const kite_key = $("kKey").value.trim();
+  if (!/^[a-z0-9]{6,40}$/i.test(kite_key)) return toast("That does not look like a Kite API key");
+  saveBotConfig({kite_key}); sheet(false); toast("Kite key saved");
+}
+function forgetKite() { saveBotConfig({kite_key:""}); sheet(false); toast("Kite details removed"); }
+// NSE price steps. ETFs trade in paise; shares in bigger steps as the price rises.
+function tick(o) {
+  if (o.p.kind === "etf") return 0.01;
+  const v = o.price;
+  return v < 250 ? 0.01 : v <= 1000 ? 0.05 : v <= 5000 ? 0.1 : v <= 10000 ? 0.5 : v <= 20000 ? 1 : 5;
+}
+function marketOpen() {
+  const t = new Date(new Date().toLocaleString("en-US", {timeZone:"Asia/Kolkata"})), m = t.getHours() * 60 + t.getMinutes();
+  return t.getDay() % 6 !== 0 && m >= 555 && m < 930;
+}
+let pendingOrder = null, orderType = "MARKET";
+function setOrderType(type) {
+  orderType = type;
+  document.querySelectorAll("[data-otype]").forEach(t => { t.classList.toggle("on", t.dataset.otype === type); t.setAttribute("aria-pressed", t.dataset.otype === type); });
+  $("oByLimit").hidden = type !== "LIMIT";
+  $("oNote").textContent = type === "MARKET" ? "The order will be placed as a market order." : "The order will be placed only at your price or better.";
+}
+// Accept: checks first, then asks for market or limit. NSE holidays are not known here; Kite rejects those.
+function askOrder(id, side) {
+  const order = liveOrders().find(o => o.p.id === id && o.side === side);
+  if (!order) return;
+  if (!botConfig().kite_key) return toast("Add your broker details first: Bot settings → Set up Kite");
+  if (!marketOpen()) return toast("NSE is closed. Accept on a weekday, 9:15 am to 3:30 pm IST.");
+  pendingOrder = order;
+  const now = bySym.get(order.p.s)?.close ?? order.price;
+  $("oTitle").textContent = `${order.side} ${order.p.s}`;
+  $("oInfo").textContent = `${order.p.units} units · last fetched price ${inr(now)}`;
+  $("oPrice").value = now;
+  setOrderType("MARKET");
+  sheet(true, "orderSheet");
+}
+function confirmOrder() {
+  const o = pendingOrder;
+  if (!o) return sheet(false);
+  if (!marketOpen()) { sheet(false); return toast("NSE has closed, so nothing was sent."); }
+  let limit = null;
+  if (orderType === "LIMIT") {
+    const price = Number($("oPrice").value), step = tick({...o, price});
+    if (!(price > 0)) return toast("Enter a limit price above zero");
+    limit = +(Math.round(price / step) * step).toFixed(2);
+  }
+  openKiteOrder(o, limit);
+  pendingOrder = null; sheet(false);
+  acceptOrder(o.p.id, o.side);
+}
+function openKiteOrder(o, limit) {   // Kite shows the order; nothing is placed until you confirm it there
+  const form = document.createElement("form");
+  const order = {variety: "regular", tradingsymbol: o.p.s, exchange: "NSE", transaction_type: o.side,
+    order_type: limit ? "LIMIT" : "MARKET", ...(limit ? {price: limit} : {}), quantity: o.p.units, product: "CNC", readonly: false};
+  form.method = "post"; form.action = "https://kite.zerodha.com/connect/basket"; form.target = "_blank";
+  for (const [name, value] of [["api_key", botConfig().kite_key], ["data", JSON.stringify([order])]]) {
+    const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value; form.append(input);
+  }
+  document.body.append(form); form.submit(); form.remove();
 }
 function saveBroker(stay) {
   const amount = Number($("bAmount").value), atr_mult = Number($("bAtr").value), target_r = Number($("bTarget").value);
@@ -691,7 +783,7 @@ const liveOrders = () => botPositions().flatMap(p => {
 function acceptOrder(id, side) {
   const key = side === "BUY" ? "live_buy" : "live_sell";
   trades = trades.map(t => t.id === id ? {...t, [key]:true, u:Date.now()} : t);
-  keepTrades(); changed(); renderBot(); toast("Accepted. Not sent: no broker is connected.");
+  keepTrades(); changed(); renderBot(); toast("Confirm the order in Kite");
 }
 let paperId = "";
 function openPaper(id) {
@@ -737,15 +829,17 @@ function renderBot() {
   setCount('[data-bot="live"]', accepted.length);
   setCount('[data-bot="orders"]', accepted.length);
   setCount('[data-orders="live"]', accepted.length);
+  const connected = !!c.kite_key;
   const liveCard = o => `<div class="card"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>
-    <div class="muted">${day(o.date)} · ${o.accepted ? "Accepted · not sent to a broker" : "Waiting for your approval"}</div>
+    <div class="muted">${day(o.date)} · ${o.accepted ? "Accepted · check Kite for its status" : "Waiting for your approval"}</div>
+    ${o.accepted && connected ? `<button class="btn soft" data-accept="${esc(o.p.id)}" data-side="${o.side}">Send to Kite again</button>` : ""}
     ${o.accepted ? "" : `<button class="btn" data-accept="${esc(o.p.id)}" data-side="${o.side}">Accept</button>`}${chartLink(o.p.s, "link")}</div>`;
   const kindName = p => p.kind === "etf" ? "Cheap ETF" : "Breakout";
   const amountOf = (v, kind) => `<b class="${v >= 0 ? "up" : "down"}">${signed(kind, v)}</b>`;
   const stock = {k:"stock"};
   let html = "";
   if (botTab === "live") html = `<div class="livebox"><button class="pending" id="pendingToggle" aria-expanded="${pendingOpen}"><b>Pending live orders (${queued.length})</b><span>${pendingOpen ? "▲" : "▼"}</span></button>
-      ${!pendingOpen ? "" : `<div class="muted">No broker is connected, so accepting does not place an order. Place it yourself in your broker app.</div>
+      ${!pendingOpen ? "" : `<div class="muted">${connected ? "Accept works while NSE is open. The order is placed only when you confirm it in Kite." : "Add your Kite key in broker settings before accepting."}</div>
       ${queued.map(liveCard).join("") || `<div class="empty">Nothing waiting for approval.</div>`}`}</div>` +
     (accepted.length ? `<h3 class="group">Accepted orders</h3>${accepted.map(liveCard).join("")}` : `<div class="empty">No accepted orders yet.</div>`);
   else if (botTab === "paper") {
@@ -1127,7 +1221,14 @@ document.addEventListener("click", e => {
   if (b.id === "brokerDone") sheet(false);
   if (b.id === "bSave") saveBroker();
   if (b.id === "bRun") runBot();
-  if (b.dataset.accept) acceptOrder(b.dataset.accept, b.dataset.side);
+  if (b.id === "bKite") openKite();
+  if (b.id === "kSave") saveKite();
+  if (b.id === "kForget" && confirm("Forget the saved Kite key?")) forgetKite();
+  if (b.id === "kDone") sheet(false);
+  if (b.dataset.accept) askOrder(b.dataset.accept, b.dataset.side);
+  if (b.dataset.otype) setOrderType(b.dataset.otype);
+  if (b.id === "oConfirm") confirmOrder();
+  if (b.id === "oCancel") sheet(false);
   if (b.id === "alerts") openAlerts();
   if (b.id === "alertsDone") sheet(false);
   if (b.id === "tgSave") saveTelegram();
