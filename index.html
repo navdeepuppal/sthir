@@ -103,6 +103,9 @@ h1.long{font-size:21px}
 .state b{display:block}.state.active{background:#0f3319}.state.pending{background:#3a2a10}.state.error{background:#3d1311}
 ol{margin:4px 0;padding-left:20px;font-size:14px}ol li{margin:6px 0}
 .btn:disabled{opacity:.5}
+#botPower.on{background:#30d158;color:#000}
+#bot .bottom{position:fixed;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;box-shadow:0 0 0 1px #3a3a3c}
+#bot.ordering #botBody{padding-bottom:64px}
 .btn.loss{background:#3d1311;color:#ff8a80}
 .tabs{display:flex;background:#1c1c1e;border-radius:12px;padding:3px;margin-top:14px}
 .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;border-radius:10px;padding:8px 4px;font-weight:600;white-space:nowrap}
@@ -157,6 +160,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <header>
   <button class="icon" id="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 id="title" class="long">STHIR - Simplifying Every Trade</h1>
+  <button class="icon" id="botPower" aria-label="Turn bot on" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></svg></button>
+  <button class="icon" id="botSettings" aria-label="Broker settings" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
   <button class="icon" id="alerts" aria-label="Telegram alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
 </header>
 <div class="muted" id="stamp">Loading data…</div>
@@ -173,6 +178,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="muted" id="listInfo"></div>
 <div id="rows"></div>
 <p class="muted">Tap a row for details or to add a trade.</p>
+</section>
+<section id="bot" hidden>
+  <div class="tabs" role="tablist">
+    <button class="tab on" role="tab" aria-selected="true" data-bot="paper">Paper Trade</button>
+    <button class="tab" role="tab" aria-selected="false" data-bot="live">Live</button>
+    <button class="tab" role="tab" aria-selected="false" data-bot="orders">Orders</button>
+  </div>
+  <div id="botBody"></div>
+  <nav class="bottom tabs" id="orderNav" aria-label="Order type" hidden>
+    <button class="tab on" data-orders="paper" aria-pressed="true">Paper</button>
+    <button class="tab" data-orders="live" aria-pressed="false">Live</button>
+  </nav>
 </section>
 <section id="sell" hidden></section>
 <section id="rec" hidden></section>
@@ -248,8 +265,20 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <p class="muted" id="sellAvailable"></p>
   <button class="btn" id="sellSave">Book profits</button>
 </div>
+<div class="sheet" id="brokerSheet" role="dialog" aria-modal="true" aria-label="Broker settings">
+  <header><h2>Broker settings</h2><button class="link" id="brokerDone">Done</button></header>
+  <h3>Paper trading</h3>
+  <label for="bAmount">Amount per order (₹)</label><input id="bAmount" type="number" inputmode="decimal" step="any" min="1">
+  <label for="bAtr">Breakout stop-loss: entry − this × weekly ATR</label><input id="bAtr" type="number" inputmode="decimal" step="any" min="0">
+  <label for="bTarget">Breakout target: this × the risk above entry</label><input id="bTarget" type="number" inputmode="decimal" step="any" min="0">
+  <p class="muted">Applies to new orders only.</p>
+  <button class="btn" id="bSave">Save</button>
+  <h3>Live broker</h3>
+  <div class="state pending"><b>Not connected</b>Live orders are locked. Brokers accept API orders only from a registered static IP, which GitHub Actions does not have. This site also has no login, so broker keys must not be entered here.</div>
+</div>
 <nav class="drawer" id="drawer" aria-label="Menu">
-  <button data-page="stocks" class="on">STHIR - Simplifying Every Trade</button>
+  <button data-page="stocks" class="on">Dashboard</button>
+  <button data-page="bot">🤖 Bot</button>
   <hr>
   <button data-page="good">Financially Strong Stocks</button>
   <button data-page="etfs">ETF List</button>
@@ -318,7 +347,7 @@ async function load() {
     $("warn").textContent = "This data is more than 10 days old. Check that the update workflow is still running.";
     $("warn").hidden = age <= 10;
   }
-  migrate(); renderList(); search(); renderTrades(); renderEtfs();
+  migrate(); renderList(); search(); renderTrades(); renderEtfs(); renderBot();
 }
 
 function tag(x) {
@@ -553,6 +582,67 @@ function renderTrades() {
     `<p class="muted">LTP is the latest fetched price, not a live quote. P&L excludes charges and taxes.</p>`;
 }
 
+// ---- Bot: paper orders are placed by bot.py on Sundays; this page shows them ----
+const BOT_DEFAULTS = {on:false, amount:10000, atr_mult:2, target_r:2};
+let botTab = "paper", orderTab = "paper";
+const botConfig = () => ({...BOT_DEFAULTS, ...trades.find(t => t.id === "bot-config")});
+const botPositions = () => trades.filter(t => t.type === "bot" && !t.del);
+function saveBotConfig(change) {
+  const next = {...botConfig(), ...change, id:"bot-config", type:"bot-config", s:"", qty:0, price:0, date:today(), u:Date.now()};
+  trades = [...trades.filter(t => t.id !== "bot-config"), next];
+  keepTrades(); changed(); renderBot();
+}
+function openBroker() {
+  const c = botConfig();
+  $("bAmount").value = c.amount; $("bAtr").value = c.atr_mult; $("bTarget").value = c.target_r;
+  sheet(true, "brokerSheet");
+}
+function saveBroker() {
+  const amount = Number($("bAmount").value), atr_mult = Number($("bAtr").value), target_r = Number($("bTarget").value);
+  if (!(amount > 0 && atr_mult > 0 && target_r > 0)) return toast("Enter values above zero");
+  saveBotConfig({amount, atr_mult, target_r}); sheet(false); toast("Saved");
+}
+function renderBot() {
+  const c = botConfig(), all = botPositions();
+  $("botPower").classList.toggle("on", c.on);
+  $("botPower").setAttribute("aria-pressed", c.on);
+  $("botPower").setAttribute("aria-label", c.on ? "Turn bot off" : "Turn bot on");
+  document.querySelectorAll("[data-bot]").forEach(t => { t.classList.toggle("on", t.dataset.bot === botTab); t.setAttribute("aria-selected", t.dataset.bot === botTab); });
+  document.querySelectorAll("[data-orders]").forEach(t => { t.classList.toggle("on", t.dataset.orders === orderTab); t.setAttribute("aria-pressed", t.dataset.orders === orderTab); });
+  $("orderNav").hidden = botTab !== "orders";
+  $("bot").classList.toggle("ordering", botTab === "orders");
+  const locked = `<div class="state pending"><b>Live trading is not connected</b>No real orders are placed. See broker settings for why.</div>`;
+  const kindName = p => p.kind === "etf" ? "Cheap ETF" : "Breakout";
+  const amountOf = (v, kind) => `<b class="${v >= 0 ? "up" : "down"}">${signed(kind, v)}</b>`;
+  const stock = {k:"stock"};
+  let html = "";
+  if (botTab === "live") html = locked;
+  else if (botTab === "paper") {
+    const open = all.filter(p => p.status === "open"), closed = all.filter(p => p.status === "closed");
+    const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
+    const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
+    html = `<div class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
+        `Orders are placed on Sundays, about ${inr(c.amount)} each.` : "Tap the power button to start. Orders are placed on Sundays only."}</div>
+      <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
+      (open.length ? `<h3 class="group">Open paper positions</h3>` : `<div class="empty">No open paper positions.</div>`) +
+      open.sort((a, b) => b.date.localeCompare(a.date)).map(p => {
+        const x = bySym.get(p.s), now = x?.close;
+        return `<div class="card"><div class="line"><b>${esc(p.s)}</b>${now ? gain(x, now * p.units, p.price * p.units) : "No price"}</div>
+          <div class="muted">${kindName(p)} · ${day(p.date)} · ${p.units} × ${inr(p.price)}${now ? ` · now ${inr(now)}` : ""}</div>
+          <div class="muted">${p.kind === "etf" ? "Sells when rated costly and in profit" : `Stop ${inr(p.stop)} · Target ${inr(p.target)}`}</div></div>`;
+      }).join("") + `<p class="muted">Simulated at the last closing price. Stop-loss and target are checked once a week, so an exit can be well past the level. Charges and taxes are excluded.</p>`;
+  } else if (orderTab === "live") html = `<div class="empty">No live orders.<br>Live trading is not connected.</div>`;
+  else {
+    const orders = all.flatMap(p => [{p, side:"BUY", date:p.date, price:p.price},
+      ...(p.status === "closed" ? [{p, side:"SELL", date:p.exit_date, price:p.exit_price}] : [])])
+      .sort((a, b) => b.date.localeCompare(a.date) || a.p.s.localeCompare(b.p.s));
+    html = orders.map(o => `<div class="card"><div class="line"><b><span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${esc(o.p.s)}</b><b>${o.p.units} × ${inr(o.price)}</b></div>
+      <div class="muted">${day(o.date)} · ${o.side === "BUY" ? kindName(o.p) : `${esc(o.p.reason)} · ${signed(stock, (o.price - o.p.price) * o.p.units)}`}</div></div>`).join("") ||
+      `<div class="empty">No paper orders yet.</div>`;
+  }
+  $("botBody").innerHTML = html;
+}
+
 // ---- ETF List: rows from the Google Sheet, rating from this app's data ----
 const SHEET = "https://docs.google.com/spreadsheets/d/1_YxCZs77SAa2kuIxzJhQRsQ8Q5whkGyaoe_5OUdediA/gviz/tq?tqx=out:csv&gid=0";
 let sheetLive = null, sheetAt = "", etfCat = "All";
@@ -672,7 +762,7 @@ async function doSync() {
   Object.entries(remote.marks).forEach(([s, v]) => { if (!marks[s] || v[1] >= marks[s][1]) marks[s] = v; });
   watch = [...watch.filter(s => marks[s]?.[0]), ...Object.keys(marks).filter(s => marks[s][0] && !watch.includes(s))];
   trades = mergeTrades(trades, remote.trades);
-  keep(); keepMarks(); keepTrades(); migrate(); renderList(); search(); renderTrades(); renderEtfs();
+  keep(); keepMarks(); keepTrades(); migrate(); renderList(); search(); renderTrades(); renderEtfs(); renderBot();
 }
 function syncNow() {   // one request at a time
   queue = queue.then(doSync).then(() => { syncFailed = false; }, () => {
@@ -734,8 +824,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); 
 function showPage(page) {
   const list = page === "stocks", home = list || page === "sell" || page === "rec";
   $("mine").hidden = !list;
-  for (const id of ["sell", "rec", "trades", "etfs", "good"]) $(id).hidden = id !== page;
+  for (const id of ["sell", "rec", "trades", "etfs", "good", "bot"]) $(id).hidden = id !== page;
   $("tabs").hidden = !home;
+  $("alerts").hidden = page === "bot";
+  $("botPower").hidden = $("botSettings").hidden = page !== "bot";
   document.querySelectorAll("[data-tab]").forEach(t => { t.classList.toggle("on", t.dataset.tab === page); t.setAttribute("aria-selected", t.dataset.tab === page); });
   document.querySelectorAll(".drawer [data-page]").forEach(t => t.classList.toggle("on", t.dataset.page === (home ? "stocks" : page)));
   if (list) {
@@ -744,9 +836,10 @@ function showPage(page) {
     renderList(true);
   }
   if (page === "good") renderGood();
+  if (page === "bot") { botTab = "paper"; renderBot(); }
   if (page === "rec") renderRec();
   if (page === "etfs") loadSheet();
-  $("title").textContent = ({trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR - Simplifying Every Trade";
+  $("title").textContent = ({bot: "Bot", trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR - Simplifying Every Trade";
   $("title").classList.toggle("long", page === "good" || page === "stocks" || page === "rec" || page === "sell");
   scrollTo(0, 0);
 }
@@ -891,6 +984,12 @@ document.addEventListener("click", e => {
   }
   if (f) { filter = f; renderList(true); }
   if (b.parentNode?.id === "toast" && undo) { undo(); undo = null; $("toast").classList.remove("show"); }
+  if (b.dataset.bot) { botTab = b.dataset.bot; renderBot(); }
+  if (b.dataset.orders) { orderTab = b.dataset.orders; renderBot(); }
+  if (b.id === "botPower") { const on = !botConfig().on; saveBotConfig({on}); toast(on ? "Paper bot is on" : "Paper bot is off"); }
+  if (b.id === "botSettings") openBroker();
+  if (b.id === "brokerDone") sheet(false);
+  if (b.id === "bSave") saveBroker();
   if (b.id === "alerts") openAlerts();
   if (b.id === "alertsDone") sheet(false);
   if (b.id === "tgSave") saveTelegram();

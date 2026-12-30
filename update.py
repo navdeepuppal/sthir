@@ -282,6 +282,18 @@ def indicators(close):
                          "bbl": mid - 2 * sd, "bbu": mid + 2 * sd})
 
 
+def weekly_atr(df, weekly_close, period=14):
+    """Average true range of weekly bars (Wilder smoothing), or None without enough weeks."""
+    high = df["High"].resample("W-FRI").max().reindex(weekly_close.index)
+    low = df["Low"].resample("W-FRI").min().reindex(weekly_close.index)
+    previous = weekly_close.shift(1)
+    spread = pd.concat([high - low, (high - previous).abs(), (low - previous).abs()], axis=1).max(axis=1)
+    if len(spread) <= period:
+        return None
+    value = float(spread.iloc[1:].ewm(alpha=1 / period, adjust=False).mean().iloc[-1])
+    return value if math.isfinite(value) and value > 0 else None
+
+
 def is_cheap_week(r):
     """A stock is CHEAP only when all weekly confirmation conditions are met."""
     return bool(r.rsi < 40 and r.close < r.e9 and r.close < r.e11)
@@ -338,6 +350,8 @@ def analyse(symbol, info, df):
         out.update(dma50=round(float(close.tail(50).mean()), 2), dma200=round(float(close.tail(200).mean()), 2))
     weekly_low = df["Low"].resample("W-FRI").min().reindex(weekly_close.index)
     out["lo20"] = round(float(weekly_low.tail(20).min()), 2)   # recent 20-week swing low
+    if atr := weekly_atr(df, weekly_close):
+        out["atr"] = round(atr, 2)
     for k in week_now.index:
         if k != "close":
             out[k] = round(float(week_now[k]), 1 if k == "rsi" else 2)
