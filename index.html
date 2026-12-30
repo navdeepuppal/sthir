@@ -350,7 +350,7 @@ async function load() {
     $("warn").hidden = false;
   } else {
     const t = new Date(data.fetched_at).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-    $("stamp").textContent = `${data.intraday ? "Intraday prices" : "Closing prices"} of ${day(data.market_date)} · fetched ${t} IST`;
+    $("stamp").textContent = `Fetched ${t} IST`;
     const age = (Date.now() - new Date(data.market_date + "T15:30:00+05:30")) / 864e5;
     $("warn").textContent = "This data is more than 10 days old. Check that the update workflow is still running.";
     $("warn").hidden = age <= 10;
