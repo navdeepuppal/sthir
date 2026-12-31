@@ -37,7 +37,7 @@ class BotTests(unittest.TestCase):
         held = [position("LOW"), position("HIGH"), position("ETF", "etf"), position("LOSSETF", "etf")]
         changed, _, _ = run(stocks, held)
         self.assertEqual({r["s"]: r["reason"] for r in changed},
-                         {"LOW": "Stop-loss", "HIGH": "Target", "ETF": "Sell opportunity"})
+                         {"LOW": "Stop-loss", "HIGH": "Target", "ETF": "In profit and costly"})
 
     def test_a_second_run_places_nothing_more(self):
         stocks = [quote("BO", bo=0, atr=5.0)]

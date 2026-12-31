@@ -52,7 +52,7 @@ def plan(data, marks, trades, today):
             elif close >= pos["target"]:
                 reason = "Target"
         elif stock["status"] == "COSTLY" and close > pos["price"]:
-            reason = "Sell opportunity"
+            reason = "In profit and costly"
         if reason:
             changed.append({**pos, "status": "closing", "exit_price": close, "exit_date": day,
                             "queued": today.isoformat(), "reason": reason, "u": stamp})

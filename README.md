@@ -17,12 +17,12 @@ refreshes prices and sends the report.
 - **STHIR - Simplifying Every Trade > Watchlist** holds anything you add (stock, ETF, REIT or index), grouped as cheap, breakout, fair and
   costly. A breakout is a stock within 2% of its all-time high, or one that lately closed above an older high; the
   newest is listed first. Tap one for details or to add a trade.
-- **STHIR - Simplifying Every Trade > Recommended** suggests up to 3 breakouts, 3 cheap ETFs and 3 strong companies with the lowest
+- **STHIR - Simplifying Every Trade > Screener** shows up to 3 breakouts, 3 cheap ETFs and 3 strong companies with the lowest
   price score, leaving out what you already follow.
-- **STHIR - Simplifying Every Trade > Exit Signals** lists held symbols that are costly and in profit; tap one to see each
+- **STHIR - Simplifying Every Trade > Exit Screen** lists held symbols that are costly and in profit; tap one to see each
   trade's gain and days held, and book profit. It also lists a stock when a saved stop-loss is triggered.
 - When adding a stock trade, enter a per-trade stop-loss as a percentage below the buy price or as a stop price. A
-  triggered stop-loss appears under Exit Signals; Telegram alerts are checked after each successful
+  triggered stop-loss appears under Exit Screen; Telegram alerts are checked after each successful
   market-data update. The app does not place trades automatically.
 - The STHIR notification button opens Telegram setup.
 - **Menu > Financially Strong Stocks** lists shares passing the screen in `screen.py`. Its screening conditions

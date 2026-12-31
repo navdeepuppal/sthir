@@ -55,8 +55,8 @@ def buy_list(data, marks, trades):
 def build_report(data, marks, trades):
     day = datetime.fromisoformat(data["market_date"]).strftime("%d %b %Y")
     lines = [stock_line(stock) for stock in buy_list(data, marks, trades)[:40]]
-    return "\n".join([f"Cheap now (prices of {day})", "", *(lines or ["Nothing to buy right now."]),
-                      "", "Technical signals only, not investment advice."])
+    return "\n".join([f"Cheap now (prices of {day})", "", *(lines or ["No matches right now."]),
+                      "", "Screener results for information only, not a recommendation or investment advice."])
 
 
 def send_report(text, token, chat_id):

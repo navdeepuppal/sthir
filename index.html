@@ -179,8 +179,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="warn" id="warn" hidden></div>
 <div class="tabs" id="tabs" role="tablist">
   <button class="tab on" role="tab" aria-selected="true" data-tab="stocks">Smart Watchlist</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="sell">Exit Signals<span class="count" id="count" hidden></span></button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="rec">Recommended</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="sell">Exit Screen<span class="count" id="count" hidden></span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="rec">Screener</button>
 </div>
 <section id="mine">
 <input id="q" type="search" placeholder="Search stock, ETF, REIT or index" autocomplete="off" aria-label="Search to add">
@@ -533,10 +533,10 @@ function renderRec() {
   const box = (cls, title, note, list, why) => `<div class="box ${cls}"><h3>${title}</h3><div class="muted">${note}</div>
     ${list.map(o => pick(o, why(o))).join("") || `<div class="pick muted">None right now.</div>`}</div>`;
   $("rec").innerHTML = !data ? "" :
-    box("bo", "Breakout Recommendations", "Strong companies just past an old all-time high, biggest first", r.breakouts, o => `${broke(o.x)} · ${mcap(o)}`) +
-    box("etfs", "Cheap ETFs", "Rated cheap, actively traded", r.etfs, o => `Weekly RSI ${o.x.rsi} · score ${o.x.score}`) +
-    box("value", "Quality Stocks at Low Prices", "Strong companies with the lowest price score (0 cheap, 100 costly)", r.value, o => `${o.x.status} · score ${o.x.score} · ${mcap(o)}`) +
-    `<p class="muted">Picked by fixed rules from ${data.intraday ? "intraday" : "closing"} prices of ${day(data.market_date)}. Not investment advice.</p>`;
+    box("bo", "Breakout Screen", "Screened companies just past an old all-time high, largest first", r.breakouts, o => `${broke(o.x)} · ${mcap(o)}`) +
+    box("etfs", "ETF Screen", "Low price score and actively traded", r.etfs, o => `Weekly RSI ${o.x.rsi} · score ${o.x.score}`) +
+    box("value", "Low Price Score Screen", "Screened companies with the lowest price score (0 low, 100 high)", r.value, o => `${o.x.status} · score ${o.x.score} · ${mcap(o)}`) +
+    `<p class="muted">Screener results from fixed rules on ${data.intraday ? "intraday" : "closing"} prices of ${day(data.market_date)}. For information only, not a recommendation or investment advice.</p>`;
 }
 
 function renderGood() {
@@ -580,7 +580,7 @@ function renderSell() {   // held, costly now, and worth more than paid
         ${stopTriggered(t, x) ? `<button class="btn loss" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Sell at stop-loss</button>` :
           pct > 0 ? `<button class="btn" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Book profit</button>` : ""}</div>`;
     }).join("") + chartLink(s, "link")}</div>`).join("") ||
-    `<div class="empty">Nothing to sell right now.<br>A stock shows here when a stop-loss is triggered or it is costly and in profit.</div>`;
+    `<div class="empty">No matches right now.<br>Your holdings show here when a stop-loss is triggered or they are costly and in profit.</div>`;
 }
 
 const FULL_LOSS = 20;   // a loss of this % or more gets the top action score
@@ -749,7 +749,7 @@ function botPlan() {
       if (x.close <= p.stop) reason = "Stop-loss";
       else if (p.trail) { if (x.e9lo && x.close < x.e9lo) reason = "EMA 9 low trail"; }
       else if (x.close >= p.target) reason = "Target";
-    } else if (x.status === "COSTLY" && x.close > p.price) reason = "Sell opportunity";
+    } else if (x.status === "COSTLY" && x.close > p.price) reason = "In profit and costly";
     if (!reason) continue;
     records.push({...p, status:"closing", exit_price:x.close, exit_date:date, queued:today(), reason, u:now});
     lines.push(`SELL ${p.s} ${p.units} × ${inr(x.close)} · ${reason}`);
@@ -886,7 +886,7 @@ function renderBot() {
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
     html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "STHIR BOT is on" : "STHIR BOT is off"}</b>${c.on ?
-        "Every Sunday the bot picks cheap ETFs and breakout stocks from your watchlist." : "Tap the power button to start."}</div>`}
+        "Every Sunday the bot screens your watchlist for cheap ETFs and breakout stocks." : "Tap the power button to start."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (waiting.length ? `<h3 class="group">Queued for next trading day</h3>` + waiting.map(p => `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b><b>${p.units} × about ${inr(p.price)}</b></div>
         <div class="muted">${kindName(p)} · queued ${day(p.queued)}</div></div>`).join("") : "") +
