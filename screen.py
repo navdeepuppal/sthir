@@ -75,6 +75,17 @@ def passes(r):
             and r["profit"] > MIN_PROFIT_GROWTH and r["de"] < MAX_DEBT_EQUITY)
 
 
+def earnings_per_share(ticker):
+    """Last 12 months' earnings per share, or None. The app divides the price by it to get P/E."""
+    try:
+        eps = float(ticker.info["trailingEps"])
+    except Exception as e:
+        if yahoo_unavailable(e):
+            raise YahooUnavailableError("Yahoo fundamentals API is unavailable") from e
+        return None
+    return round(eps, 2) if math.isfinite(eps) else None
+
+
 def check(symbol):
     """The figures of a share that passes, else None. Raises if Yahoo cannot be read."""
     t = yf.Ticker(symbol + ".NS")
@@ -93,7 +104,8 @@ def check(symbol):
     if not passes(r):
         return None
     return {"s": symbol, "mcap": round(cap / CRORE), "roce": round(r["roce"], 1),
-            "sales": round(r["sales"], 1), "profit": round(r["profit"], 1), "de": round(r["de"], 2)}
+            "sales": round(r["sales"], 1), "profit": round(r["profit"], 1), "de": round(r["de"], 2),
+            "eps": earnings_per_share(t)}
 
 
 def load_cache(path, today):
@@ -102,7 +114,8 @@ def load_cache(path, today):
         with open(path, encoding="utf-8") as f:
             saved = json.load(f)
         oldest = (today - timedelta(days=CACHE_DAYS)).isoformat()
-        return {s: v for s, v in saved.items() if v[0] > oldest}
+        # a passing share saved before P/E was added is read again
+        return {s: v for s, v in saved.items() if v[0] > oldest and (v[1] is None or "eps" in v[1])}
     except (OSError, ValueError, TypeError, AttributeError, IndexError, KeyError):
         return {}
 

@@ -511,17 +511,22 @@ function renderWatch() {
     (data ? `<div class="empty">Nothing in this group right now.</div>` : "");
 }
 
-// Up to 3 ideas of each kind, only ones not already in the watchlist.
+// P/E at the latest price; none for a loss-making company or before the figure is fetched.
+const peOf = p => p.eps > 0 && bySym.has(p.s) ? bySym.get(p.s).close / p.eps : null;
+// Up to 3 results of each screen, only ones not already in the watchlist.
 function recommendations() {
   const fresh = s => !watch.includes(s) && !position(s);
   const strong = (data?.screen?.passed || []).filter(p => fresh(p.s) && bySym.has(p.s))
-    .map(p => ({x: bySym.get(p.s), mcap: p.mcap}));
+    .map(p => ({...p, x: bySym.get(p.s), pe: peOf(p)}));
+  const top = (key, order) => strong.filter(o => o[key] != null).sort(order).slice(0, 3);
+  const lowPe = top("pe", (a, b) => a.pe - b.pe), roce = top("roce", (a, b) => b.roce - a.roce),
+    growth = top("profit", (a, b) => b.profit - a.profit);
   const breakouts = strong.filter(o => o.x.bo != null && isBreakout(o.x)).sort((a, b) => b.mcap - a.mcap).slice(0, 3);
   const etfs = (data?.stocks || []).filter(x => isEtf(x) && x.status === "CHEAP" && x.liq && fresh(x.s) && !/liquid| REIT$/i.test(`${x.s} ${x.n}`))
     .sort((a, b) => a.score - b.score).slice(0, 3).map(x => ({x}));
   const value = strong.filter(o => o.x.status !== "COSTLY" && !isBreakout(o.x))
     .sort((a, b) => a.x.score - b.x.score).slice(0, 3);
-  return {breakouts, etfs, value};
+  return {breakouts, etfs, value, lowPe, roce, growth};
 }
 function renderRec() {
   const r = recommendations();
@@ -536,6 +541,9 @@ function renderRec() {
     box("bo", "Breakout Screen", "Screened companies just past an old all-time high, largest first", r.breakouts, o => `${broke(o.x)} · ${mcap(o)}`) +
     box("etfs", "ETF Screen", "Low price score and actively traded", r.etfs, o => `Weekly RSI ${o.x.rsi} · score ${o.x.score}`) +
     box("value", "Low Price Score Screen", "Screened companies with the lowest price score (0 low, 100 high)", r.value, o => `${o.x.status} · score ${o.x.score} · ${mcap(o)}`) +
+    box("bo", "Low P/E Screen", "Financially strong companies with the lowest price to earnings ratio", r.lowPe, o => `P/E ${o.pe.toFixed(1)} · ROCE ${o.roce}% · ${mcap(o)}`) +
+    box("etfs", "High ROCE Screen", "Financially strong companies earning the most on capital employed", r.roce, o => `ROCE ${o.roce}%${o.pe ? ` · P/E ${o.pe.toFixed(1)}` : ""} · ${mcap(o)}`) +
+    box("value", "Profit Growth Screen", "Financially strong companies with the fastest 3-year profit growth", r.growth, o => `Profit ${o.profit}% a year${o.pe ? ` · P/E ${o.pe.toFixed(1)}` : ""} · ${mcap(o)}`) +
     `<p class="muted">Screener results from fixed rules on ${data.intraday ? "intraday" : "closing"} prices of ${day(data.market_date)}. For information only, not a recommendation or investment advice.</p>`;
 }
 
@@ -551,7 +559,7 @@ function renderGood() {
       <div class="actions">${watch.includes(s) ? `<button class="link red" data-remove="${esc(s)}">Remove</button>` : `<button class="link" data-add="${esc(s)}">＋ Add to watchlist</button>`}${chartLink(s, "link chart")}</div></div>`;
   };
   const dl = p => `<dl class="three"><div><dt>M.cap ₹ Cr</dt><dd>${p.mcap.toLocaleString("en-IN")}</dd></div><div><dt>ROCE</dt><dd>${p.roce}%</dd></div>
-    <div><dt>Sales 3Y</dt><dd>${p.sales}%</dd></div><div><dt>Profit 3Y</dt><dd>${p.profit}%</dd></div><div><dt>Debt/equity</dt><dd>${p.de}</dd></div></dl>`;
+    <div><dt>Sales 3Y</dt><dd>${p.sales}%</dd></div><div><dt>Profit 3Y</dt><dd>${p.profit}%</dd></div><div><dt>Debt/equity</dt><dd>${p.de}</dd></div><div><dt>P/E</dt><dd>${peOf(p)?.toFixed(1) ?? "N/A"}</dd></div></dl>`;
   const passed = (found?.passed || []).filter(p => match(p.s));
   $("goodInfo").textContent = !found ? "No results yet. They appear after the next weekly update." :
     `${found.passed.length} stocks pass the screen.${found.failed ? ` ${found.failed} could not be checked.` : ""}`;
