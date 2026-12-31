@@ -491,7 +491,11 @@ function row(x, i, held, why, rocket) {
   <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade to STHIR</button>`}${botConfig().kite_key && !["index", "us"].includes(x.k) ? `<button class="btn soft" data-order="${esc(x.s)}">Place order at broker</button>` : ""}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
 }
 
-const noData = s => `<div class="item"><div class="row"><span class="grow"><span class="name">${esc(s)}</span><span class="muted">No data available right now</span></span><button class="link red" data-remove="${esc(s)}">Remove</button></div></div>`;
+// Watched symbols with no rating: shown with their last price when the data has one.
+const noData = s => {
+  const [, name, , close, date] = (data?.skipped || []).find(k => k[0] === s) || [];
+  return `<div class="item"><div class="row"><span class="grow"><span class="name">${esc(name || s)}</span><span class="muted">${esc(s)} · ${name ? "Not rated: not enough price history" : "No data available right now"}</span>${close ? `<span class="muted">${inr(close)} · price of ${day(date)}</span>` : ""}${chartLink(s, "link")}</span><button class="link red" data-remove="${esc(s)}">Remove</button></div></div>`;
+};
 const chipRow = items => items.map(([k, t]) => `<button class="chip${filter === k ? " on" : ""}" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join("");
 
 function renderList(enter) {
@@ -1033,7 +1037,7 @@ function search() {
     <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${label(x)}</div></span>
     <span class="link">${watch.includes(x.s) ? "Added" : "Add"}</span></button>`).join("") +
     (data.skipped || []).filter(([s, n, u]) => `${s} ${n} ${u}`.toLowerCase().includes(q)).slice(0, hits.length ? 2 : 6)
-      .map(([s, n]) => `<div class="hit"><span class="grow"><span class="name">${esc(n)}</span><span class="muted">${esc(s)} · not rated yet: not enough price history</span></span></div>`).join("") ||
+      .map(([s, n]) => `<button class="hit" data-add="${esc(s)}"><span class="grow"><div class="name">${esc(n)}</div><div class="muted">${esc(s)} · not rated: not enough price history</div></span><span class="link">${watch.includes(s) ? "Added" : "Add"}</span></button>`).join("") ||
     `<div class="empty">No match found.</div>`;
 }
 
