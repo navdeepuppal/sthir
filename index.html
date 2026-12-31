@@ -162,6 +162,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .actions>*{white-space:nowrap}
 .etf .num .name{font-size:15px}
 @media (max-width:340px){.etf .grow .name{font-size:14px}.etf .top{gap:8px}}
+#tabs .tab{font-size:12px;white-space:nowrap;padding-inline:2px}
+#goodq,#etfq{margin-top:12px}
 </style>
 </head>
 <body>
@@ -205,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <section id="trades" hidden></section>
 <section id="good" hidden>
   <input id="goodq" type="search" placeholder="Filter stocks" autocomplete="off" aria-label="Filter stocks">
-  <p class="muted">Add a stock to see it in your watchlist.</p>
+  <p class="muted">Tap “Add to watchlist” to start tracking a stock.</p>
   <div class="muted" id="goodInfo"></div>
   <div id="goodRows"></div>
   <div class="muted" id="goodConditions"></div>
@@ -239,7 +241,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <input id="tgToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
     <label for="tgChat">Chat ID</label>
     <input id="tgChat" type="text" inputmode="numeric" autocomplete="off" placeholder="Leave empty to find it">
-    <p class="muted">Send “hi” to your bot first, then save.</p>
+    <p class="muted">Send “hi” to your bot in Telegram, then tap Save.</p>
     <button class="btn" id="tgSave">Save</button>
   </div>
 </div>
@@ -319,7 +321,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 <div class="sheet" id="kiteSheet" role="dialog" aria-modal="true" aria-label="Kite setup">
   <header><h2>Kite setup</h2><button class="link" id="kDone">Done</button></header>
-  <p class="muted">Uses Kite Publisher: Accept asks for market or limit, then opens Kite, where you log in and confirm.</p>
+  <p class="muted">When you accept an order, choose Market or Limit. Kite then opens for you to log in and confirm.</p>
   <label for="kKey">Kite API key</label><input id="kKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
   <p class="muted">From your app at developers.kite.trade. Never enter the API secret or your password: this site has no login.</p>
   <button class="btn" id="kSave">Save key</button>
@@ -387,13 +389,13 @@ async function load() {
   if (d) { data = d; bySym = new Map(d.stocks.map(x => [x.s, x])); GOOD = (d.screen?.passed || []).map(p => p.s); }
   if (!data) {
     $("stamp").textContent = "No market data available";
-    $("warn").textContent = "Data could not be loaded. Run the “Update stock data” workflow once, then reload.";
+    $("warn").textContent = "Price data is unavailable right now. Please reload in a few minutes.";
     $("warn").hidden = false;
   } else {
     const t = new Date(data.fetched_at).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"});
-    $("stamp").textContent = `Fetched ${t} IST`;
+    $("stamp").textContent = `Prices updated ${t} IST`;
     const age = (Date.now() - new Date(data.market_date + "T15:30:00+05:30")) / 864e5;
-    $("warn").textContent = "This data is more than 10 days old. Check that the update workflow is still running.";
+    $("warn").textContent = "Prices are more than 10 days old, so please treat them as out of date.";
     $("warn").hidden = age <= 10;
   }
   migrate(); renderList(); search(); renderTrades(); renderEtfs(); renderBot();
@@ -500,7 +502,7 @@ function renderWatch() {
   $("chips").hidden = !found.length;
   $("chips").innerHTML = chipRow([["ALL", `All ${found.length}`], ...GROUPS.slice(0, 4).map(([k, t]) => [k, `${icon[k]}${t} ${count(k)}`])]);
   $("listInfo").textContent = "";
-  if (!watch.length) { $("rows").innerHTML = `<div class="empty">Nothing added yet.<br>Search above to add a stock, ETF, REIT or index.</div>`; return; }
+  if (!watch.length) { $("rows").innerHTML = `<div class="empty">Your watchlist is empty.<br>Search above to add a stock, ETF, REIT or index.</div>`; return; }
   let n = 0;
   $("rows").innerHTML = GROUPS.filter(([k]) => filter === "ALL" || filter === k).map(([k, title]) => {
     const list = found.filter(o => o.group === k);
@@ -533,7 +535,7 @@ function renderRec() {
   $("rec").innerHTML = !data ? "" :
     box("bo", "Breakout Recommendations", "Strong companies just past an old all-time high, biggest first", r.breakouts, o => `${broke(o.x)} · ${mcap(o)}`) +
     box("etfs", "Cheap ETFs", "Rated cheap, actively traded", r.etfs, o => `Weekly RSI ${o.x.rsi} · score ${o.x.score}`) +
-    box("value", "Good Stocks at Low Price", "Strong companies with the lowest price score (0 cheap, 100 costly)", r.value, o => `${o.x.status} · score ${o.x.score} · ${mcap(o)}`) +
+    box("value", "Quality Stocks at Low Prices", "Strong companies with the lowest price score (0 cheap, 100 costly)", r.value, o => `${o.x.status} · score ${o.x.score} · ${mcap(o)}`) +
     `<p class="muted">Picked by fixed rules from ${data.intraday ? "intraday" : "closing"} prices of ${day(data.market_date)}. Not investment advice.</p>`;
 }
 
@@ -551,12 +553,12 @@ function renderGood() {
   const dl = p => `<dl class="three"><div><dt>M.cap ₹ Cr</dt><dd>${p.mcap.toLocaleString("en-IN")}</dd></div><div><dt>ROCE</dt><dd>${p.roce}%</dd></div>
     <div><dt>Sales 3Y</dt><dd>${p.sales}%</dd></div><div><dt>Profit 3Y</dt><dd>${p.profit}%</dd></div><div><dt>Debt/equity</dt><dd>${p.de}</dd></div></dl>`;
   const passed = (found?.passed || []).filter(p => match(p.s));
-  $("goodInfo").textContent = !found ? "No screen results yet. Run the “Update stock data” workflow." :
+  $("goodInfo").textContent = !found ? "No results yet. They appear after the next weekly update." :
     `${found.passed.length} stocks pass the screen.${found.failed ? ` ${found.failed} could not be checked.` : ""}`;
   $("goodRows").innerHTML = passed.map(p => item(p.s, dl(p))).join("");
   $("goodConditions").innerHTML = found ? `<h3 class="group">Screening conditions</h3><ol>${found.conditions.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
     <p>All must be met. Checked on prices of ${day(data.market_date)}.</p>` :
-    `<h3 class="group">Screening conditions</h3><p>The conditions appear after the next “Update stock data” run.</p>`;
+    `<h3 class="group">Screening conditions</h3><p>The conditions appear after the next weekly update.</p>`;
 }
 
 let sellOpen = null, tradeOpen = null;
@@ -622,7 +624,7 @@ function renderTrades() {
     realized[currency].value += t.qty * t.price - t.cost;
   });
   if (!Object.keys(realized).length) realized.in = {kind:{k:"stock"}, value:0};
-  $("trades").innerHTML = `<p class="muted">Only the bot's live orders (the ones you accept) are added here. Paper trades are not. Check Kite that an accepted order was filled.</p>` +
+  $("trades").innerHTML = `<p class="muted">Shows the trades you add and the live bot orders you accept. Paper trades are not included. Please confirm fills in Kite.</p>` +
     Object.entries(realized).map(([, item]) => `<div class="card booked"><div class="muted">Booked profit / loss${item.kind.k === "us" ? " · US" : ""}</div>
     <div class="line"><b class="${item.value >= 0 ? "up" : "down"}">${signed(item.kind, item.value)}</b></div></div>`).join("") +
     Object.entries(totals).map(([c, t]) => `<div class="card total"><div class="muted">${c === "us" ? "US" : "India"} total</div>
@@ -635,7 +637,7 @@ function renderTrades() {
       return `<div class="card"><div class="line"><b>${esc(t.s)} · ${t.price * t.qty >= t.cost ? "Profit" : "Loss"} booked</b><b class="${t.price * t.qty >= t.cost ? "up" : "down"}">${signed(kind, t.price * t.qty - t.cost)}</b></div>
         <div class="muted">${day(t.date)} · Sold ${t.qty} × ${price(kind, t.price)} · Cost ${price(kind, t.cost)}</div></div>`;
     }).join("") +
-    `<p class="muted">LTP is the latest fetched price, not a live quote. P&L excludes charges and taxes.</p>`;
+    `<p class="muted">LTP is the last updated price, not a live quote. P&L excludes charges and taxes.</p>`;
 }
 
 // ---- Bot: bot.py queues paper orders on Sundays and fill.py places them the next trading day ----
@@ -694,12 +696,12 @@ function setOrderType(type) {
 function askOrder(id, side) {
   const order = liveOrders().find(o => o.p.id === id && o.side === side);
   if (!order) return;
-  if (!botConfig().kite_key) return toast("Add your broker details first: Bot settings → Set up Kite");
+  if (!botConfig().kite_key) return toast("Set up Kite first, in Broker settings.");
   if (!marketOpen()) return toast("NSE is closed. Accept on a weekday, 9:15 am to 3:30 pm IST.");
   pendingOrder = order;
   const now = bySym.get(order.p.s)?.close ?? order.price;
   $("oTitle").textContent = `${order.side} ${order.p.s}`;
-  $("oInfo").textContent = `${order.p.units} units · last fetched price ${inr(now)}`;
+  $("oInfo").textContent = `${order.p.units} units · last updated price ${inr(now)}`;
   $("oPrice").value = now;
   setOrderType("MARKET");
   sheet(true, "orderSheet");
@@ -884,7 +886,7 @@ function renderBot() {
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
     html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "STHIR BOT is on" : "STHIR BOT is off"}</b>${c.on ?
-        "Bot picks cheap ETFs and breakout stocks from your watchlist every Sunday." : "Tap the power button to start."}</div>`}
+        "Every Sunday the bot picks cheap ETFs and breakout stocks from your watchlist." : "Tap the power button to start."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (waiting.length ? `<h3 class="group">Queued for next trading day</h3>` + waiting.map(p => `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b><b>${p.units} × about ${inr(p.price)}</b></div>
         <div class="muted">${kindName(p)} · queued ${day(p.queued)}</div></div>`).join("") : "") +
@@ -965,8 +967,8 @@ function renderEtfs() {
   const star = (r, k) => r.filled[k] ? "*" : "";
   const pct = (r, k) => r[k] == null ? "N/A" : `<span class="${r[k] >= 0 ? "up" : "down"}">${r[k] >= 0 ? "+" : ""}${r[k].toFixed(2)}%</span>${star(r, k)}`;
   const big = v => v == null ? "N/A" : v >= 1e7 ? (v / 1e7).toLocaleString("en-IN", {maximumFractionDigits: v >= 1e9 ? 0 : 2}) + " Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + " L" : Math.round(v).toLocaleString("en-IN");
-  $("etfInfo").textContent = `${list.length} ETFs · ` + (sheetLive ? `read from your Google Sheet at ${sheetAt}. * = gap filled from app data.` :
-    "the Google Sheet could not be read, so these are the app's own end-of-day figures.");
+  $("etfInfo").textContent = `${list.length} ETFs · ` + (sheetLive ? `updated at ${sheetAt}. * = filled from STHIR price data.` :
+    "showing end-of-day figures, as the live list is unavailable.");
   $("etfRows").innerHTML = list.map(r => `<div class="etf"><div class="top">
       ${r.x ? badge(r.x.status) : `<span class="badge muted">No rating</span>`}
       <span class="grow"><span class="name">${esc(r.sheet)}</span><span class="muted">${esc(r.x?.n && r.x.n !== r.sheet ? r.x.n : r.cat)}</span></span>
@@ -991,7 +993,7 @@ function search() {
     <span class="grow"><div class="name">${esc(x.n)}</div><div class="muted">${esc(x.s)}${label(x)}</div></span>
     <span class="link">${watch.includes(x.s) ? "Added" : "Add"}</span></button>`).join("") +
     (data.skipped || []).filter(([s, n, u]) => `${s} ${n} ${u}`.toLowerCase().includes(q)).slice(0, hits.length ? 2 : 6)
-      .map(([s, n]) => `<div class="hit"><span class="grow"><span class="name">${esc(n)}</span><span class="muted">${esc(s)} · no rating: not enough price history from Yahoo</span></span></div>`).join("") ||
+      .map(([s, n]) => `<div class="hit"><span class="grow"><span class="name">${esc(n)}</span><span class="muted">${esc(s)} · not rated yet: not enough price history</span></span></div>`).join("") ||
     `<div class="empty">No match found.</div>`;
 }
 
@@ -1061,7 +1063,7 @@ async function showTelegram() {
     const saved = await rpc("telegram_status");
     $("tgForm").hidden = saved;
     $("tgState").className = "state " + (saved ? "active" : "");
-    $("tgState").innerHTML = saved ? "<b>✅ Saved</b>Weekly report every Sunday about 9 AM IST." : "<b>Not set up yet</b>Enter your bot details once, for all devices.";
+    $("tgState").innerHTML = saved ? "<b>✅ Connected</b>Your Telegram alerts are on." : "<b>Not set up yet</b>Add your Telegram bot once and it works on all devices.";
   } catch { $("tgState").className = "state error"; $("tgState").textContent = "Could not reach storage."; }
 }
 async function telegram(token, method, params) {
@@ -1081,7 +1083,7 @@ async function saveTelegram() {
       if (!msg) throw new Error("Send “hi” to your bot, then try again");
       chat = String(msg.chat.id);
     }
-    await telegram(token, "sendMessage", {chat_id: chat, text: "✅ Connected to your watchlist."});
+    await telegram(token, "sendMessage", {chat_id: chat, text: "✅ STHIR alerts are connected."});
     await rpc("save_telegram", {p_token: token, p_chat_id: chat});
     $("tgToken").value = ""; $("tgChat").value = "";
     toast("Saved. A test message was sent.");
