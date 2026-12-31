@@ -335,12 +335,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
-  <button data-page="bot">STHIR BOT 🤖</button>
+  <button data-page="bot">Bot 🤖</button>
   <hr>
-  <button data-page="good">Financially Strong Stocks</button>
+  <button data-page="good">Screened List</button>
   <button data-page="etfs">ETF List</button>
   <hr>
-  <button data-page="trades">Portfolio - Live Trades</button>
+  <button data-page="trades">Portfolio</button>
 </nav>
 <span id="addedLive" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
@@ -639,7 +639,7 @@ function renderTrades() {
     realized[currency].value += t.qty * t.price - t.cost;
   });
   if (!Object.keys(realized).length) realized.in = {kind:{k:"stock"}, value:0};
-  $("trades").innerHTML = `<p class="muted">Shows the trades you add and the live bot orders you accept. Paper trades are not included. Please confirm fills in Kite.</p>` +
+  $("trades").innerHTML = `<p class="muted">This portfolio has only the stocks you add manually from the Smart Watchlist and the live trades taken by the bot. The bot's paper trades are not included.</p>` +
     Object.entries(realized).map(([, item]) => `<div class="card booked"><div class="muted">Booked profit / loss${item.kind.k === "us" ? " · US" : ""}</div>
     <div class="line"><b class="${item.value >= 0 ? "up" : "down"}">${signed(item.kind, item.value)}</b></div></div>`).join("") +
     Object.entries(totals).map(([c, t]) => `<div class="card total"><div class="muted">${c === "us" ? "US" : "India"} total</div>
@@ -822,10 +822,10 @@ async function runBot() {
 async function toggleBot() {
   const on = !botConfig().on;
   resetNotice(); saveBotConfig({on});
-  toast(on ? "STHIR BOT is on" : "STHIR BOT is off");
+  toast(on ? "Bot is on" : "Bot is off");
   if (!on) return;
   const {problem, lines} = await placeOrders();
-  if (botConfig().on) toast(problem || `STHIR BOT is on. ${queuedText(lines.length)}.`);
+  if (botConfig().on) toast(problem || `Bot is on. ${queuedText(lines.length)}.`);
 }
 // Live queue: each bot order waits here for Accept. A sell is queued only if its buy was accepted.
 const liveOrders = () => botPositions().flatMap(p => {
@@ -900,7 +900,7 @@ function renderBot() {
     const open = all.filter(p => ["open", "closing"].includes(p.status)), waiting = all.filter(p => p.status === "pending"), closed = all.filter(p => p.status === "closed");
     const booked = closed.reduce((a, p) => a + (p.exit_price - p.price) * p.units, 0);
     const running = open.reduce((a, p) => a + ((bySym.get(p.s)?.close ?? p.price) - p.price) * p.units, 0);
-    html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "STHIR BOT is on" : "STHIR BOT is off"}</b>${c.on ?
+    html = `${c.on && noticeGone ? "" : `<div id="botNotice" class="state ${c.on ? "active" : ""}"><b>${c.on ? "Bot is on" : "Bot is off"}</b>${c.on ?
         "Every Sunday the bot screens your watchlist for cheap ETFs and breakout stocks." : "Tap the power button to start."}</div>`}
       <div class="card total"><div class="line"><span>Open P&amp;L</span>${amountOf(running, stock)}</div><div class="line"><span>Booked P&amp;L</span>${amountOf(booked, stock)}</div></div>` +
       (waiting.length ? `<h3 class="group">Queued for next trading day</h3>` + waiting.map(p => `<div class="card" data-paper="${esc(p.id)}" role="button" tabindex="0"><div class="line"><b>${esc(p.s)}</b><b>${p.units} × about ${inr(p.price)}</b></div>
@@ -1138,7 +1138,7 @@ function showPage(page) {
   if (page === "bot") { botTab = "paper"; pendingOpen = false; renderBot(); }
   if (page === "rec") renderRec();
   if (page === "etfs") loadSheet();
-  $("title").innerHTML = ({bot: "STHIR BOT", trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR<small>Simplifying Every Trade</small>";
+  $("title").innerHTML = ({bot: "Bot", trades: "Portfolio", etfs: "ETF List", good: "Screened List"})[page] || "STHIR<small>Simplifying Every Trade</small>";
   scrollTo(0, 0);
 }
 // "Added" pops over the Smart Watchlist tab for 2 seconds.

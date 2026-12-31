@@ -25,11 +25,11 @@ refreshes prices and sends the report.
   triggered stop-loss appears under Exit Signals; Telegram alerts are checked after each successful
   market-data update. The app does not place trades automatically.
 - The STHIR notification button opens Telegram setup.
-- **Menu > Financially Strong Stocks** lists shares passing the screen in `screen.py`. Its screening conditions
+- **Menu > Screened List** lists shares passing the screen in `screen.py`. Its screening conditions
   are shown at the bottom of the page. It runs with each data update; a share with a missing figure fails.
 - **Portfolio** shows profit and loss with **Book profit** or **Book loss**, ordered by action score (0-100):
   the rating score when in profit; when in loss, the size of the loss (20% or more = 100).
-- **Menu > STHIR BOT** paper-trades the watchlist when switched on. Conditions are checked on Sunday (`bot.py`) and matches are
+- **Menu > Bot** paper-trades the watchlist when switched on. Conditions are checked on Sunday (`bot.py`) and matches are
   queued; they are filled at the opening price of the next trading day (`fill.py`, weekdays after 9:15 IST, with retries). It buys cheap ETFs and breakout
   stocks, one position per symbol, except that a cheap ETF more than 5% under its average is bought again. ETFs are sold when costly and in profit. Stocks are sold at the stop
   (entry − 2 × weekly ATR) or the target (2 × that risk above entry), checked weekly on closing prices. Broker settings
