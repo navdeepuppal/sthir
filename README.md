@@ -47,7 +47,7 @@ refreshes prices and sends the report.
 ## Updating market data
 
 Prices refresh once a week, Sunday about 9 AM IST: the site is published, then the Telegram report is sent.
-A second schedule runs on weekday mornings only to fill queued paper orders.
+On weekday mornings a short check runs; queued paper orders are filled only if there are any.
 A push that changes only the page reuses the last prices. For fresh prices at any other time: **Actions > Update stock data > Run workflow**. GitHub may start late.
 
 RSI, EMAs, MACD, Bollinger Bands and ATR use weekly bars from up to ten years of history, and the % beside a price is

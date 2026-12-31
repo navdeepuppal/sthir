@@ -1,13 +1,11 @@
 name: Fill queued paper orders
 on:
   schedule:
-    # Weekdays after NSE opens. GitHub can start a scheduled run late or skip it, so there are
-    # several tries; each one only fills what is still queued.
+    # Each weekday this only checks, in a few seconds, whether any order is queued. The fill job
+    # runs only if one is: normally Monday, or the first trading day of the week.
     - cron: "50 3 * * 1-5"      # 9:20 AM IST
-    - cron: "20 4 * * 1-5"      # 9:50 AM IST
-    - cron: "50 4 * * 1-5"      # 10:20 AM IST
+    - cron: "50 4 * * 1-5"      # 10:20 AM IST (in case GitHub skips the first)
     - cron: "50 6 * * 1-5"      # 12:20 PM IST
-    - cron: "50 10 * * 1-5"     # 4:20 PM IST
   workflow_dispatch: {}
 
 permissions:
@@ -18,7 +16,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      queued: ${{ steps.look.outputs.queued }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: look
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python3 -c 'import fill; print("queued=" + str(fill.has_queued()).lower())' >> "$GITHUB_OUTPUT"
+
   fill:
+    needs: check
+    if: needs.check.outputs.queued == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

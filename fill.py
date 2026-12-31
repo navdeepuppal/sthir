@@ -3,14 +3,15 @@ import math
 import os
 from datetime import datetime
 
-import yfinance as yf
 
 from bot import IST, fill, save
 from send_weekly_report import read_row, send_report
-from update import downloaded_frame, ticker
 
 
 def opening_prices(symbols, today):
+    import yfinance as yf
+    from update import downloaded_frame, ticker
+
     raw = yf.download([ticker(s) for s in symbols], period="5d", interval="1d",
                       auto_adjust=False, group_by="ticker", progress=False)
     opens = {}
@@ -23,6 +24,17 @@ def opening_prices(symbols, today):
     return opens
 
 
+def queued_orders(trades):
+    return sorted({t["s"] for t in trades if t.get("type") == "bot" and not t.get("del")
+                   and t.get("status") in ("pending", "closing")})
+
+
+def has_queued():
+    """Quick check used by the workflow before anything is installed."""
+    state = read_row("app_state", os.environ["SUPABASE_SECRET_KEY"]) or {}
+    return bool(queued_orders(state.get("trades", [])))
+
+
 def main():
     today = datetime.now(IST).date()
     key = os.environ.get("SUPABASE_SECRET_KEY", "")
@@ -30,8 +42,7 @@ def main():
         raise RuntimeError("Add the SUPABASE_SECRET_KEY repository Actions secret.")
     state = read_row("app_state", key) or {}
     trades, marks = state.get("trades", []), state.get("marks", {})
-    waiting = sorted({t["s"] for t in trades if t.get("type") == "bot" and not t.get("del")
-                      and t.get("status") in ("pending", "closing")})
+    waiting = queued_orders(trades)
     if not waiting:
         print("No queued orders.")
         return
