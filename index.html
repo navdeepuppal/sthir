@@ -144,8 +144,10 @@ select{width:100%;font:inherit;color:inherit;background:var(--c1c1c1e);border:0;
 .chip,.tab,.link{min-height:44px}
 a.link{display:inline-flex;align-items:center}
 .icon{width:44px;height:44px}
-#goodConditions{font-size:12px;margin-top:24px;padding-bottom:8px}
-#goodConditions ol{margin:6px 0;padding-left:18px}
+#goodConditions{margin-top:12px}
+#goodConditions p{margin:4px 0}
+#goodConditions ul{margin:4px 0;padding-left:18px}
+#goodConditions li{margin:0}
 .sheet,.drawer{overscroll-behavior:contain;overflow-y:auto}
 .shade{touch-action:none}
 main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -210,11 +212,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <section id="rec" hidden></section>
 <section id="trades" hidden></section>
 <section id="good" hidden>
+  <div class="muted" id="goodConditions"></div>
   <input id="goodq" type="search" placeholder="Filter stocks" autocomplete="off" aria-label="Filter stocks">
   <p class="muted">Tap “Add to watchlist” to start tracking a stock.</p>
   <div class="muted" id="goodInfo"></div>
   <div id="goodRows"></div>
-  <div class="muted" id="goodConditions"></div>
 </section>
 <section id="etfs" hidden>
   <input id="etfq" type="search" placeholder="Filter ETFs" autocomplete="off" aria-label="Filter ETFs">
@@ -569,11 +571,12 @@ function renderGood() {
     <div><dt>Sales 3Y</dt><dd>${p.sales}%</dd></div><div><dt>Profit 3Y</dt><dd>${p.profit}%</dd></div><div><dt>Debt/equity</dt><dd>${p.de}</dd></div><div><dt>P/E</dt><dd>${peOf(p)?.toFixed(1) ?? "N/A"}</dd></div></dl>`;
   const passed = (found?.passed || []).filter(p => match(p.s));
   $("goodInfo").textContent = !found ? "No results yet. They appear after the next weekly update." :
-    `${found.passed.length} stocks pass the screen.${found.failed ? ` ${found.failed} could not be checked.` : ""}`;
+    `${found.passed.length} stock${found.passed.length === 1 ? " passes" : "s pass"} the screen.${found.failed ? ` ${found.failed} could not be checked.` : ""}`;
   $("goodRows").innerHTML = passed.map(p => item(p.s, dl(p))).join("");
-  $("goodConditions").innerHTML = found ? `<h3 class="group">Screening conditions</h3><ol>${found.conditions.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
-    <p>All must be met. Checked on prices of ${day(data.market_date)}.</p>` :
-    `<h3 class="group">Screening conditions</h3><p>The conditions appear after the next weekly update.</p>`;
+  $("goodConditions").innerHTML = found ? `<p>Financially strong stocks. To be listed, a stock must meet all of these filters:</p>
+    <ul>${found.conditions.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+    <p>Checked on prices of ${day(data.market_date)}.</p>`
+    : `<p>Financially strong stocks. The filters appear after the next weekly update.</p>`;
 }
 
 let sellOpen = null, tradeOpen = null;
