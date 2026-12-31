@@ -1,7 +1,13 @@
 name: Fill queued paper orders
 on:
   schedule:
-    - cron: "45 4 * * 1-5"      # weekdays 10:15 AM IST, after NSE has opened
+    # Weekdays after NSE opens. GitHub can start a scheduled run late or skip it, so there are
+    # several tries; each one only fills what is still queued.
+    - cron: "50 3 * * 1-5"      # 9:20 AM IST
+    - cron: "20 4 * * 1-5"      # 9:50 AM IST
+    - cron: "50 4 * * 1-5"      # 10:20 AM IST
+    - cron: "50 6 * * 1-5"      # 12:20 PM IST
+    - cron: "50 10 * * 1-5"     # 4:20 PM IST
   workflow_dispatch: {}
 
 permissions:
