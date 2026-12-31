@@ -294,11 +294,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="sheet" id="paperSheet" role="dialog" aria-modal="true" aria-label="Paper trade">
   <header><h2 id="pTitle">Paper trade</h2><button class="link" id="pCancel">Cancel</button></header>
   <p class="muted" id="pInfo"></p>
-  <label for="pPrice">Entry price</label><input id="pPrice" type="number" inputmode="decimal" step="any" min="0">
-  <p class="muted" id="pNote"></p>
-  <label for="pUnits">Quantity</label><input id="pUnits" type="number" inputmode="numeric" step="1" min="1">
-  <button class="btn" id="pSave">Save</button>
-  <button class="btn loss" id="pDelete">Delete trade</button>
+  <div id="pMain">
+    <button class="btn" id="pSquare">Square off position</button>
+    <div id="pChart"></div>
+    <button class="link" id="pEdit">⚠️ Edit trade</button>
+  </div>
+  <div id="pEditBox" hidden>
+    <div class="warn">⚠️ Changes here alter your trade history. Deleting cannot be undone.</div>
+    <label for="pPrice">Entry price</label><input id="pPrice" type="number" inputmode="decimal" step="any" min="0">
+    <p class="muted" id="pNote"></p>
+    <label for="pUnits">Quantity</label><input id="pUnits" type="number" inputmode="numeric" step="1" min="1">
+    <button class="btn" id="pSave">Save trade</button>
+    <button class="btn loss" id="pDelete">Delete trade</button>
+  </div>
 </div>
 <div class="sheet" id="brokerSheet" role="dialog" aria-modal="true" aria-label="Broker settings">
   <header><h2>Broker settings</h2><button class="link" id="brokerDone">Done</button></header>
@@ -851,7 +859,20 @@ function openPaper(id) {
   $("pInfo").textContent = `${day(p.date)} · ${p.status === "closed" ? "closed at " + inr(p.exit_price) : p.status === "open" ? "open" : "queued"}`;
   $("pPrice").value = p.price; $("pUnits").value = p.units;
   $("pNote").textContent = p.stop ? "The stop-loss and target move by the same amount." : "";
+  $("pMain").hidden = false; $("pEditBox").hidden = true;
+  $("pSquare").hidden = !["open", "closing"].includes(p.status);
+  $("pChart").innerHTML = chartLink(p.s);
   sheet(true, "paperSheet");
+}
+// Books the position at the latest price shown.
+function squareOff() {
+  const p = botPositions().find(t => t.id === paperId), now = p && bySym.get(p.s)?.close;
+  if (!p || !["open", "closing"].includes(p.status)) return sheet(false);
+  if (!(now > 0)) return toast("No price available for this stock right now");
+  const pnl = (now - p.price) * p.units, sell = p.live_buy ? " A sell order will also wait under Live for you to accept." : "";
+  if (!confirm(`Square off ${p.units} ${p.s} at ${inr(now)}? ${pnl >= 0 ? "Profit" : "Loss"}: ${inr(Math.abs(pnl))}.${sell}`)) return;
+  trades = trades.map(t => t.id === p.id ? {...t, status:"closed", exit_price:now, exit_date:today(), reason:"Squared off", u:Date.now()} : t);
+  keepTrades(); changed(); sheet(false); renderBot(); toast("Position squared off");
 }
 function savePaper() {
   const price = Number($("pPrice").value), units = Number($("pUnits").value), p = botPositions().find(t => t.id === paperId);
@@ -1054,12 +1075,19 @@ const mergeTrades = (a, b) => {   // newest version of each trade wins
   [...a, ...b].forEach(t => { if (!all.has(t.id) || (all.get(t.id).u || 0) <= (t.u || 0)) all.set(t.id, t); });
   return [...all.values()].sort((x, y) => x.id.localeCompare(y.id));
 };
+// Finished bot trades (paper and live) are deleted after 60 days. Positions still held are kept.
+// The database applies the same rule, so an old copy on another device cannot bring them back.
+const KEEP_DAYS = 60;
+function expired(t) {
+  if (t.type !== "bot" || (new Date(today()) - new Date(t.exit_date || t.date)) / 864e5 <= KEEP_DAYS) return false;
+  return !!t.del || (t.status === "closed" && (!t.live_buy || !!t.live_sell || t.units - (t.sold || 0) <= 1e-6));
+}
 let queue = Promise.resolve(), syncTimer, syncFailed = false, synced = false;   // synced: saved state has been read
 async function doSync() {
   const remote = await rpc("sync_state", {p_marks: marks, p_trades: trades});
   Object.entries(remote.marks).forEach(([s, v]) => { if (!marks[s] || v[1] >= marks[s][1]) marks[s] = v; });
   watch = [...watch.filter(s => marks[s]?.[0]), ...Object.keys(marks).filter(s => marks[s][0] && !watch.includes(s))];
-  trades = mergeTrades(trades, remote.trades);
+  trades = mergeTrades(trades, remote.trades).filter(t => !expired(t));
   synced = true;
   keep(); keepMarks(); keepTrades(); migrate(); renderList(); search(); renderTrades(); renderEtfs(); renderBot();
 }
@@ -1287,6 +1315,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "pCancel") sheet(false);
   if (b.id === "pSave") savePaper();
+  if (b.id === "pSquare") squareOff();
+  if (b.id === "pEdit") { $("pMain").hidden = true; $("pEditBox").hidden = false; }
   if (b.id === "pDelete") deletePaper();
   const {add, remove, open: op, filter: f} = b.dataset;
   if (b.dataset.cat) etfCat = b.dataset.cat;
