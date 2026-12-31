@@ -228,6 +228,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="sheet" id="alertsSheet" role="dialog" aria-modal="true" aria-label="Telegram alerts">
   <header><h2>Telegram alerts</h2><button class="link" id="alertsDone">Done</button></header>
   <div class="state" id="tgState" role="status"></div>
+  <p class="muted">Alerts you get on Telegram:</p>
+  <ul class="muted" style="margin:4px 0 12px;padding-left:18px">
+    <li><b>Sunday, about 9 AM:</b> cheap stocks and ETFs in your watchlist, and the bot's queued orders (if the bot is on).</li>
+    <li><b>Weekdays, about 10:15 AM:</b> paper orders the bot has just placed, only when there are any.</li>
+    <li><b>Stop-loss hit:</b> sent once per trade, checked when prices update.</li>
+  </ul>
   <div id="tgForm">
     <label for="tgToken">Bot token (from @BotFather)</label>
     <input id="tgToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA…">
