@@ -19,6 +19,13 @@ def read_row(table, key):
     return rows[0] if rows else None
 
 
+def stop_of(trade, stock):
+    """An EMA 9 low stop follows the latest weekly figure, as in the app."""
+    if trade.get("stop_type") == "ema9low" and stock.get("e9lo"):
+        return stock["e9lo"]
+    return trade.get("stop_price")
+
+
 def triggered_trades(data, trades):
     prices = {stock["s"]: stock for stock in data["stocks"]}
     return [
@@ -30,8 +37,8 @@ def triggered_trades(data, trades):
         and not trade.get("stop_alert_sent")
         and trade.get("s") in prices
         and prices[trade["s"]].get("k") == "stock"
-        and isinstance(trade.get("stop_price"), (int, float))
-        and 0 < trade["stop_price"] >= prices[trade["s"]]["close"]
+        and isinstance(stop_of(trade, prices[trade["s"]]), (int, float))
+        and 0 < stop_of(trade, prices[trade["s"]]) >= prices[trade["s"]]["close"]
     ]
 
 
@@ -39,7 +46,7 @@ def alert_text(trade, stock, market_date):
     return (
         f"⚠️ Stop-loss triggered: {stock['s']} ({stock['n']})\n"
         f"Price: ₹{stock['close']:,.2f}\n"
-        f"Stop: ₹{trade['stop_price']:,.2f}\n"
+        f"Stop: ₹{stop_of(trade, stock):,.2f}\n"
         f"Market data: {market_date}\n"
         "Review your position; no trade was placed automatically."
     )

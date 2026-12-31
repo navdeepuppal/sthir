@@ -33,6 +33,11 @@ class StopLossAlertTests(unittest.TestCase):
 
         self.assertEqual([item[0]["id"] for item in found], ["hit"])
 
+    def test_ema9_low_stop_follows_the_latest_figure(self):
+        self.data["stocks"][1]["e9lo"] = 96
+        found = triggered_trades(self.data, [trade("SAFE", 80, stop_type="ema9low")])
+        self.assertEqual(len(found), 1)
+
     def test_successful_alert_is_marked_and_not_sent_again(self):
         state = {"marks": {}, "trades": [trade("HIT", 90)]}
         sent = []

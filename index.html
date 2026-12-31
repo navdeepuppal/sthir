@@ -267,6 +267,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="stopFields" hidden>
     <label for="stopType">Stop-loss</label>
     <select id="stopType" aria-label="Stop-loss type">
+      <option value="atr">Entry − 2 × weekly ATR</option>
+      <option value="ema9low">Weekly EMA 9 of lows (trailing)</option>
       <option value="percent">Percentage below buy price</option>
       <option value="price">Stop price</option>
     </select>
@@ -589,7 +591,7 @@ function renderSell() {   // held, costly now, and worth more than paid
     ${sellOpen !== s ? "" : [...(stops.length ? stops : p.list)].sort((a, b) => a.date.localeCompare(b.date)).map(t => {
       const pct = (x.close / t.price - 1) * 100, days = daysHeld(t.date);
       return `<div class="trade"><div class="line"><b class="${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% in ${days} day${days === 1 ? "" : "s"}</b><b class="${pct >= 0 ? "up" : "down"}">${signed(x, (x.close - t.price) * t.qty)}</b></div>
-        <div class="muted">${day(t.date)} · ${+t.qty.toFixed(4)} × ${price(x, t.price)} · now ${price(x, x.close)}${t.stop_price ? ` · stop ${price(x, t.stop_price)}` : ""}</div>
+        <div class="muted">${day(t.date)} · ${+t.qty.toFixed(4)} × ${price(x, t.price)} · now ${price(x, x.close)}${t.stop_price ? ` · stop ${price(x, stopOf(t, x))}` : ""}</div>
         ${stopTriggered(t, x) ? `<button class="btn loss" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Sell at stop-loss</button>` :
           pct > 0 ? `<button class="btn" data-sell="${esc(s)}" data-lot="${esc(t.id)}">Book profit</button>` : ""}</div>`;
     }).join("") + chartLink(s, "link")}</div>`).join("") ||
@@ -625,7 +627,7 @@ function renderTrades() {
       ${actionTag(action(s))}
       <div class="muted">Invested ${price(kind, p.cost)}${x ? ` · Now ${price(x, x.close * p.qty)}` : ""}</div>
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${t.bot ? `<span class="tag why">Bot live</span> ` : ""}${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
-        <button class="link red" data-del="${esc(t.id)}">${t.bot ? "Remove" : "Delete"}</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, t.stop_price)}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
+        <button class="link red" data-del="${esc(t.id)}">${t.bot ? "Remove" : "Delete"}</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, stopOf(t, x))}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
       ${x && (p.list.length === 1 || x.close > p.avg) ? sellButton(s, x.close - p.avg) : ""}
       <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div>
     </div>` : ""}</div>`;
@@ -1168,16 +1170,32 @@ function openTrade(s) {
   $("tAmt").value = "";
   $("amtNote").textContent = x ? `Saved with today's date, assuming you bought at ${price(x, x.close)} (price of ${day(x.d)}). Quantity and P&L are estimates.` : "No price available for this stock, so use price and quantity.";
   $("stopFields").hidden = x?.k !== "stock";
-  $("stopType").value = "percent"; $("stopValue").value = "";
-  updateStopNote();
+  $("stopType").value = x?.atr ? "atr" : "percent"; $("stopValue").value = "";
   setMode("qty");
+  updateStopNote();
   sheet(true, "tradeSheet");
 }
+const STOP_ATR = 2;
+// The buy price the form holds now; "Amount invested" uses the latest price.
+const entryPrice = () => tradeMode === "amt" ? bySym.get(tradeSymbol)?.close : Number($("tPrice").value);
+// Stop price for a new trade, or null when it cannot be worked out.
+function newStop(type, p, value) {
+  const x = bySym.get(tradeSymbol);
+  if (type === "atr") return x?.atr && p > 0 ? p - STOP_ATR * x.atr : null;
+  if (type === "ema9low") return x?.e9lo || null;
+  return type === "percent" ? p * (1 - value / 100) : value;
+}
 function updateStopNote() {
-  const isPercent = $("stopType").value === "percent";
-  $("stopValue").placeholder = isPercent ? "Enter percentage" : "Enter stop price";
-  $("stopNote").textContent = isPercent ? "Required for stocks. The stop price is calculated from this trade's buy price." :
+  const type = $("stopType").value, typed = type === "percent" || type === "price";
+  $("stopValue").hidden = !typed;
+  $("stopValue").placeholder = type === "percent" ? "Enter percentage" : "Enter stop price";
+  if (typed) return $("stopNote").textContent = type === "percent" ? "Required for stocks. The stop price is calculated from this trade's buy price." :
     "Required for stocks. Enter a price below this trade's buy price.";
+  const x = bySym.get(tradeSymbol), p = entryPrice(), stop = newStop(type, p);
+  $("stopNote").textContent = !x || !(stop > 0) ? "Not available for this stock right now. Choose another stop-loss type." :
+    stop >= p ? `${inr(stop)} is not below the buy price. Choose another stop-loss type.` :
+    type === "atr" ? `Stop ${inr(stop)} (weekly ATR ${inr(x.atr)}).` :
+    `Stop ${inr(stop)} now. It moves with the weekly EMA 9 of lows.`;
 }
 function saveTrade() {
   let p, q, date, extra = {};
@@ -1194,11 +1212,12 @@ function saveTrade() {
   }
   if (bySym.get(tradeSymbol)?.k === "stock") {
     const type = $("stopType").value, value = Number($("stopValue").value);
-    if (!(value > 0)) return toast("Enter a stop-loss percentage or price above zero");
-    const stopPrice = type === "percent" ? p * (1 - value / 100) : value;
+    const typed = type === "percent" || type === "price";
+    if (typed && !(value > 0)) return toast("Enter a stop-loss percentage or price above zero");
+    const stopPrice = newStop(type, p, value);
     if (type === "percent" && value >= 100) return toast("Stop-loss percentage must be below 100%");
     if (!(stopPrice > 0) || stopPrice >= p) return toast("Stop-loss price must be below the buy price");
-    extra = {...extra, stop_price: stopPrice, stop_type: type, stop_value: value};
+    extra = {...extra, stop_price: Math.round(stopPrice * 100) / 100, stop_type: type, ...(typed ? {stop_value: value} : {})};
   }
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now(), ...extra});
   keepTrades();
@@ -1213,8 +1232,13 @@ function setSellMode(mode) {
   document.querySelectorAll("[data-smode]").forEach(t => { t.classList.toggle("on", t.dataset.smode === mode); t.setAttribute("aria-pressed", t.dataset.smode === mode); });
   $("sByQty").hidden = mode !== "qty"; $("sByAmt").hidden = mode !== "amt";
 }
+// An EMA 9 low stop follows the latest weekly figure; the others stay where they were set.
+function stopOf(trade, x) {
+  return trade.stop_type === "ema9low" && x?.e9lo ? x.e9lo : trade.stop_price;
+}
 function stopTriggered(trade, x) {
-  return Number.isFinite(trade.stop_price) && trade.stop_price > 0 && x.close <= trade.stop_price;
+  const stop = stopOf(trade, x);
+  return Number.isFinite(stop) && stop > 0 && x.close <= stop;
 }
 // lotId: sell from that one buy only; without it, the oldest buys are sold first.
 function openSell(s, lotId) {
@@ -1331,6 +1355,8 @@ $("q").addEventListener("input", search);
 $("etfq").addEventListener("input", renderEtfs);
 $("goodq").addEventListener("input", renderGood);
 $("stopType").addEventListener("change", updateStopNote);
+$("tPrice").addEventListener("input", updateStopNote);
+document.querySelectorAll("[data-mode]").forEach(t => t.addEventListener("click", () => setTimeout(updateStopNote)));
 $("bExit").addEventListener("change", () => { $("bTargetBox").hidden = $("bExit").value !== "target"; });
 $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
