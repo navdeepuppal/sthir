@@ -34,3 +34,13 @@ jobs:
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python bot.py
+      - name: Delete finished bot trades older than 60 days
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule') }}
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        # the database applies the 60-day rule on every save, so an empty save is enough
+        run: >-
+          curl --fail-with-body --silent --show-error --output /dev/null
+          -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY"
+          -H "Content-Type: application/json" -d '{"p_marks":{},"p_trades":[]}'
+          https://htdliyrsgalmipuumcmz.supabase.co/rest/v1/rpc/sync_state
