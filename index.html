@@ -277,6 +277,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <input id="stopValue" type="number" inputmode="decimal" step="any" min="0" placeholder="Enter percentage">
     <p class="muted" id="stopNote"></p>
   </div>
+  <p class="muted" id="brokerNote" hidden>Kite opens for you to confirm. The trade is added to your portfolio now, so remove it if the order does not fill.</p>
   <button class="btn" id="tradeSave">Save trade</button>
 </div>
 <div class="sheet" id="sellSheet" role="dialog" aria-modal="true" aria-label="Sell">
@@ -487,7 +488,7 @@ function row(x, i, held, why, rocket) {
     <span class="grow"><span class="name">${esc(x.n)}</span><span class="muted">${esc(x.s)}${label(x)}${x.d !== data.market_date ? " · price of " + day(x.d) : ""}</span>${rocket ? "" : `<span class="meter"><i style="left:${x.score}%"></i></span>`}${why ? `<span class="tag why">${why}</span>` : ""}${tag(x)}${held ? `<span class="muted">Avg ${price(x, held.avg)} · ${gain(x, x.close * held.qty, held.cost)}</span>` : ""}</span>
     <span class="num"><span class="name">${price(x, x.close)}</span><span class="muted ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "+" : ""}${x.chg}% wk</span><span class="muted">Weekly RSI ${x.rsi}</span></span>
   </button>
-  <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade</button>`}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
+  <div class="fold"><div><div class="detail">${details(x)}${chartLink(x.s)}${x.k === "index" ? "" : `<button class="btn" data-trade="${esc(x.s)}">＋ Add trade to STHIR</button>`}${botConfig().kite_key && !["index", "us"].includes(x.k) ? `<button class="btn soft" data-order="${esc(x.s)}">Place order at broker</button>` : ""}<button class="link red" data-remove="${esc(x.s)}">Remove from watchlist</button></div></div></div></div>`;
 }
 
 const noData = s => `<div class="item"><div class="row"><span class="grow"><span class="name">${esc(s)}</span><span class="muted">No data available right now</span></span><button class="link red" data-remove="${esc(s)}">Remove</button></div></div>`;
@@ -640,7 +641,7 @@ function renderTrades() {
       ${p.list.sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="trade"><div class="line"><span>${t.bot ? `<span class="tag why">Bot live</span> ` : ""}${day(t.date)} · ${t.est ? `${price(kind, t.qty * t.price)} invested, at about ${price(kind, t.price)}` : `${t.qty} × ${price(kind, t.price)}`}</span>
         <button class="link red" data-del="${esc(t.id)}">${t.bot ? "Remove" : "Delete"}</button></div>${t.stop_price ? `<div class="muted">Stop-loss ${price(kind, stopOf(t, x))}${x && stopTriggered(t, x) ? " · triggered" : ""}</div>` : ""}${x ? gain(x, x.close * t.qty, t.price * t.qty) : ""}${x && p.list.length > 1 && x.close < t.price ? sellButton(s, x.close - t.price, t.id) : ""}</div>`).join("")}
       ${x && (p.list.length === 1 || x.close > p.avg) ? sellButton(s, x.close - p.avg) : ""}
-      <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade</button>` : ""}${chartLink(s, "link chart")}</div>
+      <div class="actions">${x ? `<button class="link" data-trade="${esc(s)}">＋ Add trade to STHIR</button>` : ""}${chartLink(s, "link chart")}</div>
     </div>` : ""}</div>`;
   });
   const realized = {};
@@ -698,9 +699,9 @@ function openKite() {
 function saveKite() {
   const kite_key = $("kKey").value.trim();
   if (!/^[a-z0-9]{6,40}$/i.test(kite_key)) return toast("That does not look like a Kite API key");
-  saveBotConfig({kite_key}); sheet(false); toast("Kite key saved");
+  saveBotConfig({kite_key}); renderList(); sheet(false); toast("Kite key saved");
 }
-function forgetKite() { saveBotConfig({kite_key:""}); sheet(false); toast("Kite details removed"); }
+function forgetKite() { saveBotConfig({kite_key:""}); renderList(); sheet(false); toast("Kite details removed"); }
 // NSE price steps. ETFs trade in paise; shares in bigger steps as the price rises.
 function tick(o) {
   if (o.p.kind === "etf") return 0.01;
@@ -1193,7 +1194,9 @@ function setMode(mode) {
   $("byQty").hidden = mode !== "qty"; $("byAmt").hidden = mode !== "amt";
 }
 const today = () => new Date().toLocaleDateString("en-CA");
+let tradeBroker = false;
 function openTrade(s) {
+  brokerMode(false);
   tradeSymbol = s;
   $("tradeTitle").textContent = "Buy " + s;
   $("tPrice").value = bySym.get(s)?.close ?? ""; $("tQty").value = ""; $("tDate").value = $("tDate").max = today();
@@ -1228,6 +1231,22 @@ function updateStopNote() {
     type === "atr" ? `Stop ${inr(stop)} (weekly ATR ${inr(x.atr)}).` :
     `Stop ${inr(stop)} now. It moves with the weekly EMA 9 of lows.`;
 }
+// "Place order at broker": the same form, then a limit order in Kite. Call after openTrade.
+function brokerMode(on) {
+  tradeBroker = on;
+  document.querySelector("#tradeSheet .tabs").hidden = on;   // Kite needs a whole quantity
+  $("tDate").hidden = document.querySelector('label[for="tDate"]').hidden = on;
+  document.querySelector('label[for="tPrice"]').textContent = on ? "Limit price" : "Buy price";
+  document.querySelector('label[for="tQty"]').textContent = on ? "Quantity" : "Quantity bought";
+  $("tradeSave").textContent = on ? "Place order at broker" : "Save trade";
+  $("brokerNote").hidden = !on;
+}
+function openOrder(s) {
+  if (!marketOpen()) return toast("NSE is closed. Place orders on a weekday, 9:15 am to 3:30 pm IST.");
+  openTrade(s); setMode("qty"); brokerMode(true);
+  $("tradeTitle").textContent = `Buy ${s}`;
+  $("tPrice").value = bySym.get(s)?.close ?? "";
+}
 function saveTrade() {
   let p, q, date, extra = {};
   if (tradeMode === "amt") {   // price and quantity are not asked: use the latest price
@@ -1250,11 +1269,19 @@ function saveTrade() {
     if (!(stopPrice > 0) || stopPrice >= p) return toast("Stop-loss price must be below the buy price");
     extra = {...extra, stop_price: Math.round(stopPrice * 100) / 100, stop_type: type, ...(typed ? {stop_value: value} : {})};
   }
+  if (tradeBroker) {
+    if (!marketOpen()) return toast("NSE has closed, so nothing was sent.");
+    if (!Number.isInteger(q)) return toast("Enter a whole quantity");
+    const step = tick({p: {kind: bySym.get(tradeSymbol)?.k}, price: p});
+    p = +(Math.round(p / step) * step).toFixed(2); date = today();
+    openKiteOrder({side:"BUY", p:{s: tradeSymbol, units: q}}, p);
+    extra = {...extra, broker: true};
+  }
   trades.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), s: tradeSymbol, price: p, qty: q, date, u: Date.now(), ...extra});
   keepTrades();
   changed();
   if (!watch.includes(tradeSymbol)) { watch.push(tradeSymbol); save(); }
-  sheet(false); open = null; renderList(); renderTrades(); toast("Trade saved");
+  sheet(false); open = null; renderList(); renderTrades(); toast(tradeBroker ? "Added to STHIR. Confirm the order in Kite." : "Trade saved");
 }
 
 let sellLot = null, sellMode = "qty", sellLoss = false;
@@ -1336,6 +1363,7 @@ document.addEventListener("click", e => {
   if (b.id === "tradeCancel") sheet(false);
   if (b.id === "sellCancel") sheet(false);
   if (b.id === "tradeSave") saveTrade();
+  if (b.dataset.order) openOrder(b.dataset.order);
   if (b.id === "sellSave") saveSale();
   const isBot = b.dataset.del && trades.some(t => t.id === b.dataset.del && t.type === "bot");
   if (b.dataset.del && confirm(isBot ? "Remove this bot order from your portfolio? Use this if it did not fill in Kite." : "Delete this trade?")) {
