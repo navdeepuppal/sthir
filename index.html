@@ -164,6 +164,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:340px){.etf .grow .name{font-size:14px}.etf .top{gap:8px}}
 #tabs .tab{font-size:12px;white-space:nowrap;padding-inline:2px}
 #goodq,#etfq{margin-top:12px}
+#tabs .tab{position:relative}
+#tabs .tab.flash::after{content:"✓ Added";position:absolute;left:50%;top:calc(100% + 6px);z-index:2;background:#30d158;color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:4px 10px;white-space:nowrap;pointer-events:none;animation:added 2s ease both}
+#tabs.pinned{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:3;box-shadow:0 4px 14px #0006}
+@keyframes added{0%{opacity:0;transform:translate(-50%,-8px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}25%,80%{transform:translate(-50%,0) scale(1);opacity:1}100%{opacity:0;transform:translate(-50%,-6px) scale(.95)}}
 </style>
 </head>
 <body>
@@ -178,9 +182,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
 <div class="tabs" id="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="false" data-tab="rec">Screener</button>
   <button class="tab on" role="tab" aria-selected="true" data-tab="stocks">Smart Watchlist</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="sell">Exit Screen<span class="count" id="count" hidden></span></button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="rec">Screener</button>
 </div>
 <section id="mine">
 <input id="q" type="search" placeholder="Search stock, ETF, REIT or index" autocomplete="off" aria-label="Search to add">
@@ -336,6 +340,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <hr>
   <button data-page="trades">Portfolio - Live Trades</button>
 </nav>
+<span id="addedLive" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
 <script>
 const KEY = "nse-watchlist";
@@ -1134,6 +1139,18 @@ function showPage(page) {
   $("title").innerHTML = ({bot: "STHIR BOT", trades: "Portfolio", etfs: "ETF List", good: "Financially Strong Stocks"})[page] || "STHIR<small>Simplifying Every Trade</small>";
   scrollTo(0, 0);
 }
+// "Added" pops over the Smart Watchlist tab for 2 seconds.
+let flashTimer;
+function flashAdded() {
+  const tab = document.querySelector('#tabs [data-tab="stocks"]');
+  clearTimeout(flashTimer);
+  tab.classList.remove("flash"); void tab.offsetWidth;   // restart the animation on a second add
+  tab.classList.add("flash");
+  $("tabs").classList.add("pinned");   // stays in view while the message shows
+  flashTimer = setTimeout(() => { tab.classList.remove("flash"); $("tabs").classList.remove("pinned"); }, 2000);
+  toastLive("Added to Smart Watchlist");
+}
+const toastLive = text => { $("addedLive").textContent = ""; setTimeout(() => $("addedLive").textContent = text, 50); };
 function openAlerts() { sheet(true, "alertsSheet"); showTelegram(); }
 
 let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
@@ -1277,7 +1294,9 @@ document.addEventListener("click", e => {
     });
   }
   if (add) {
-    if (!watch.includes(add)) { watch.push(add); save(); toast(`${add} added`); }
+    const fromScreener = !!b.closest("#rec");
+    if (!watch.includes(add)) { watch.push(add); save(); if (fromScreener) flashAdded(); else toast(`${add} added`); }
+    if (fromScreener) renderRec();
     $("q").value = ""; search(); filter = "ALL"; renderList();
   }
   if (remove) {
