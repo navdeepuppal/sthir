@@ -299,6 +299,13 @@ def load_history(symbols, frames, path=HISTORY, fetch=None, today=None):
     return {s: keep[s][1] for s in symbols if s in keep}
 
 
+def latest_price(df):
+    """[close, date] for a symbol with too little history to rate, or nothing if it has no price."""
+    if df is None or not len(df):
+        return []
+    return [round(float(df["Close"].iloc[-1]), 2), df.index[-1].strftime("%Y-%m-%d")]
+
+
 def all_time_highs(symbols):
     """Monthly highs of each share's whole Yahoo history (monthly bars keep the download small).
     A share that cannot be fetched gets no figure, so it is never shown as a breakout."""
@@ -489,7 +496,7 @@ def main():
             "intraday": market_date == now.strftime("%Y-%m-%d") and (now.hour, now.minute) < (15, 45),
             "stocks": sorted(stocks, key=lambda x: x["s"])}
     shown = {x["s"] for x in stocks}
-    data["skipped"] = [[s, v[0], v[2]] for s, v in sorted(names.items()) if s not in shown]
+    data["skipped"] = [[s, v[0], v[2], *latest_price(frames.get(s))] for s, v in sorted(names.items()) if s not in shown]
     data["sheet"] = [list(r) for r in sheet_rows()]
     data["screen"] = screen(stocks)
     lap("strength screen")
