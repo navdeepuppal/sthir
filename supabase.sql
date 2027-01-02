@@ -33,10 +33,13 @@ create table if not exists phone_codes (
   tries int not null default 0
 );
 alter table phone_codes enable row level security;
+-- The login bot's token, if it is not saved as an Edge Function secret.
+create table if not exists app_secrets (name text primary key, value text not null);
+alter table app_secrets enable row level security;
 alter table accounts enable row level security;
 alter table sessions enable row level security;
 alter table auth_config enable row level security;
-revoke all on accounts, sessions, auth_config, phone_codes from anon, authenticated;
+revoke all on accounts, sessions, auth_config, phone_codes, app_secrets from anon, authenticated;
 
 create or replace function new_session(p_phone text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$

@@ -1,8 +1,16 @@
 // Telegram bot that proves a user owns a phone number. The user shares their own contact and gets a
-// 6-digit code to type on the login page. Secret needed: TG_LOGIN_TOKEN (from @BotFather).
-const TOKEN = Deno.env.get("TG_LOGIN_TOKEN") ?? "";
+// 6-digit code to type on the login page. Needs TG_LOGIN_TOKEN (from @BotFather), saved either as a
+// function secret or in the private app_secrets table.
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+let TOKEN = Deno.env.get("TG_LOGIN_TOKEN") ?? "";
+async function loadToken() {
+  if (TOKEN) return;
+  const r = await fetch(`${URL_BASE}/rest/v1/app_secrets?name=eq.TG_LOGIN_TOKEN&select=value`, {
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
+  });
+  if (r.ok) TOKEN = ((await r.json())[0]?.value ?? "").trim();
+}
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
 
 async function tg(method: string, body: unknown = {}) {
@@ -19,6 +27,7 @@ async function hookSecret() {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  await loadToken();
   if (!TOKEN) return Response.json({ error: "not set up" }, { status: 503, headers: CORS });
 
   // The login page asks for the bot's name; this also keeps the webhook pointed here.
