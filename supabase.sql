@@ -1,4 +1,4 @@
--- STHIR: login by Telegram-verified phone number or Google, with a separate watchlist, trades and Telegram bot per user.
+-- STHIR: phone + passcode login, with a separate watchlist, trades and Telegram bot per user.
 -- Run once in Supabase > SQL Editor. Safe to run again.
 -- It also closes the old no-login functions, so publish the new site right after.
 
@@ -6,14 +6,14 @@ create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists accounts (
   phone text primary key,
-  email text unique,                      -- Google sign-in; Google-only accounts use it as `phone` too
+  pass_hash text not null,
   marks jsonb not null default '{}',
   trades jsonb not null default '[]',
   token text,
-  chat_id text
+  chat_id text,
+  fails int not null default 0,
+  locked_until timestamptz
 );
-alter table accounts add column if not exists email text unique;
-alter table accounts drop column if exists pass_hash, drop column if exists fails, drop column if exists locked_until;
 create table if not exists sessions (
   id text primary key,
   phone text not null references accounts on delete cascade,
@@ -47,6 +47,7 @@ declare s text := encode(gen_random_bytes(32), 'hex');
 begin
   delete from sessions where expires < now();
   insert into sessions values (encode(digest(s, 'sha256'), 'hex'), p_phone, now() + interval '90 days');
+  update accounts set fails = 0, locked_until = null where phone = p_phone;
   return jsonb_build_object('session', s);
 end $$;
 
@@ -55,15 +56,20 @@ language sql security definer set search_path = public, extensions as $$
   select phone from sessions where id = encode(digest(p_session, 'sha256'), 'hex') and expires > now()
 $$;
 
--- Passcodes are gone.
+-- Five wrong tries lock the number for 15 minutes. Errors are returned, not raised, so the count is kept.
 drop function if exists check_code(text, text, boolean);
-drop function if exists check_passcode(text, text);
-drop function if exists auth_status(text);
-drop function if exists auth_register(text, text);
-drop function if exists auth_register(text, text, text);
-drop function if exists auth_login(text, text);
-drop function if exists auth_reset(text, text, text);
-drop function if exists auth_delete(text, text);
+create or replace function check_passcode(p_phone text, p_pass text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare a accounts;
+begin
+  select * into a from accounts where phone = p_phone for update;
+  if not found then return 'No account for this number.'; end if;
+  if a.locked_until > now() then return 'Too many wrong tries. Try again in 15 minutes.'; end if;
+  if coalesce(crypt(p_pass, a.pass_hash) = a.pass_hash, false) then return null; end if;
+  update accounts set fails = case when fails >= 4 then 0 else fails + 1 end,
+    locked_until = case when fails >= 4 then now() + interval '15 minutes' end where phone = p_phone;
+  return 'Wrong passcode.';
+end $$;
 
 -- Only the Telegram bot may call this, after the user shared their own number.
 create or replace function tg_code(p_phone text) returns text
@@ -92,62 +98,65 @@ begin
   return 'Wrong code.';
 end $$;
 
-drop function if exists bad_passcode(text);
+create or replace function bad_passcode(p_pass text) returns text
+language sql security definer set search_path = public as $$
+  select case when p_pass is null or p_pass !~ '^[0-9]{4}$' then 'Use a 4-digit passcode.' end
+$$;
 
--- The first account takes over the watchlist, trades and Telegram saved before logins existed.
-create or replace function new_account(p_id text, p_email text) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function auth_status(p_phone text) returns boolean
+language sql security definer set search_path = public as $$
+  select exists (select 1 from accounts where phone = p_phone)
+$$;
+
+drop function if exists auth_register(text, text);
+create or replace function auth_register(p_phone text, p_pass text, p_code text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare err text := bad_passcode(p_pass);
 begin
-  insert into accounts (phone, email) values (p_id, p_email) on conflict do nothing;
-  if not found then return; end if;
+  if p_phone is null or p_phone !~ '^[0-9]{10}$' then err := 'Enter a 10-digit phone number.'; end if;
+  if err is null then err := use_code(p_phone, p_code); end if;
+  if err is not null then return jsonb_build_object('error', err); end if;
+  insert into accounts (phone, pass_hash) values (p_phone, crypt(p_pass, gen_salt('bf'))) on conflict do nothing;
+  if not found then return jsonb_build_object('error', 'This number already has an account.'); end if;
+  -- The first account takes over the watchlist, trades and Telegram saved before logins existed.
   update auth_config set old_data_taken = true where id = 1 and not old_data_taken;
   if found then
     update accounts a set marks = coalesce(s.marks::jsonb, '{}'), trades = coalesce(s.trades::jsonb, '[]')
-      from app_state s where s.id = 1 and a.phone = p_id;
+      from app_state s where s.id = 1 and a.phone = p_phone;
     update accounts a set token = t.token, chat_id = t.chat_id::text
-      from telegram_settings t where t.id = 1 and a.phone = p_id;
+      from telegram_settings t where t.id = 1 and a.phone = p_phone;
   end if;
+  return new_session(p_phone);
 end $$;
 
--- Phone login: a code from the Telegram bot is the only thing needed.
-create or replace function auth_phone(p_phone text, p_code text) returns jsonb
+create or replace function auth_login(p_phone text, p_pass text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare err text := check_passcode(p_phone, p_pass);
+begin
+  if err is not null then return jsonb_build_object('error', err); end if;
+  return new_session(p_phone);
+end $$;
+
+create or replace function auth_reset(p_phone text, p_code text, p_pass text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare err text := bad_passcode(p_pass);
+begin
+  if err is null then err := use_code(p_phone, p_code); end if;
+  if err is not null then return jsonb_build_object('error', err); end if;
+  update accounts set pass_hash = crypt(p_pass, gen_salt('bf')) where phone = p_phone;
+  if not found then return jsonb_build_object('error', 'No account for this number.'); end if;
+  delete from sessions where phone = p_phone;
+  return new_session(p_phone);
+end $$;
+
+create or replace function auth_delete(p_phone text, p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare err text := use_code(p_phone, p_code);
 begin
   if err is not null then return jsonb_build_object('error', err); end if;
-  perform new_account(p_phone, null);
-  return new_session(p_phone);
+  delete from accounts where phone = p_phone;
+  return '{}';
 end $$;
-
--- Called only by the google-login function, after it has checked Google's token.
-create or replace function google_login(p_email text, p_session text) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare me text := session_phone(p_session); other accounts;
-begin
-  select * into other from accounts where email = p_email;
-  if me is not null then                       -- link Google to the signed-in account
-    if other.phone is not null and other.phone <> me then
-      if other.marks <> '{}' or other.trades <> '[]' then
-        return jsonb_build_object('error', 'This Google account already has its own data.');
-      end if;
-      delete from accounts where phone = other.phone;
-    end if;
-    update accounts set email = p_email where phone = me;
-    return jsonb_build_object('linked', p_email);
-  end if;
-  if other.phone is null then perform new_account(p_email, p_email); end if;
-  return new_session((select phone from accounts where email = p_email));
-end $$;
-
-create or replace function auth_me(p_session text) returns jsonb
-language sql security definer set search_path = public as $$
-  select jsonb_build_object('id', phone, 'email', email) from accounts where phone = session_phone(p_session)
-$$;
-
-create or replace function auth_delete_me(p_session text) returns void
-language sql security definer set search_path = public as $$
-  delete from accounts where phone = session_phone(p_session)
-$$;
 
 create or replace function auth_logout(p_session text) returns void
 language sql security definer set search_path = public, extensions as $$
@@ -218,15 +227,15 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in (
-      'new_session','session_phone','use_code','tg_code','new_account','google_login','merge_account',
-      'auth_phone','auth_me','auth_delete_me','auth_logout',
+      'new_session','session_phone','check_passcode','use_code','tg_code','bad_passcode','merge_account',
+      'auth_status','auth_register','auth_login','auth_reset','auth_delete','auth_logout',
       'user_sync','user_telegram_status','user_save_telegram',
       'sync_state','telegram_status','save_telegram')
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
     if f.name like 'auth\_%' or f.name like 'user\_%' then
       execute format('grant execute on function %s to anon', f.sig);
-    elsif f.name in ('merge_account', 'tg_code', 'google_login') then
+    elsif f.name in ('merge_account', 'tg_code') then
       execute format('grant execute on function %s to service_role', f.sig);
     end if;
   end loop;
