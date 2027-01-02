@@ -10,7 +10,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>STHIR - Simplifying Every Trade</title>
 <script>try { if (localStorage.getItem("nse-theme") === "light") document.documentElement.classList.add("light"); } catch {}
-try { if (!localStorage.getItem("nse-session")) document.documentElement.classList.add("locked"); } catch { document.documentElement.classList.add("locked"); }</script>
+// Not logged in: go straight to the tour. #login asks for the login page instead.
+let loggedIn = false; try { loggedIn = !!localStorage.getItem("nse-session"); } catch {}
+if (!loggedIn) document.documentElement.classList.add("locked", ...(location.hash === "#login" ? [] : ["touring"]));</script>
 <style>
 :root{--c000:#000;--cf5f5f7:#f5f5f7;--c6cb4ff:#6cb4ff;--c1c1c1e:#1c1c1e;--c98989f:#98989f;--c3a2a10:#3a2a10;--c2c2c2e:#2c2c2e;--c30d158:#30d158;--cff453a:#ff453a;--c0f3319:#0f3319;--c5be37d:#5be37d;--c3d1311:#3d1311;--cff8a80:#ff8a80;--c141416:#141416;--c111113:#111113;--c0b2a4a:#0b2a4a;--c7cc0ff:#7cc0ff;--c2a2140:#2a2140;--c4b3a75:#4b3a75;--c0b2440:#0b2440;--c1f4a7a:#1f4a7a;--c3a3a3c:#3a3a3c;--c24143a:#24143a;--c0f2a17:#0f2a17;--cffffff1f:#ffffff1f;--c2b1620:#2b1620;--c6b2d45:#6b2d45;--c3b2030:#3b2030;--c48484a:#48484a;--cffd60a:#ffd60a;--cffffff0d:#ffffff0d}
 :root.light{--c000:#f2f2f7;--cf5f5f7:#1c1c1e;--c6cb4ff:#0066cc;--c1c1c1e:#ffffff;--c98989f:#636366;--c3a2a10:#fff1d6;--c2c2c2e:#e5e5ea;--c30d158:#14853a;--cff453a:#d70015;--c0f3319:#dcf5e3;--c5be37d:#1a7f37;--c3d1311:#ffe5e3;--cff8a80:#b3261e;--c141416:#ffffff;--c111113:#f2f2f7;--c0b2a4a:#dbeafe;--c7cc0ff:#0055aa;--c2a2140:#efe9fc;--c4b3a75:#c9b8ee;--c0b2440:#e3f0ff;--c1f4a7a:#a9cdf2;--c3a3a3c:#d8d8de;--c24143a:#f1e8fc;--c0f2a17:#e3f6e8;--cffffff1f:#0000001f;--c2b1620:#fdeaf1;--c6b2d45:#efb6cb;--c3b2030:#ffffff;--c48484a:#d1d1d6;--cffd60a:#8a6500;--cffffff0d:#0000000d}
@@ -175,6 +177,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .locked body > * { display:none !important; }
 .locked body > #auth { display:flex !important; flex-direction:column; justify-content:center; min-height:100dvh; max-width:360px; margin:0 auto; padding:24px 0; box-sizing:border-box; }
 .locked body > #toast { display:flex !important; }
+.touring body > #auth { display:none !important; }
+.touring body::after { content:"Loading tour…"; display:block; text-align:center; padding-top:45vh; opacity:.6; }
 #aSkip { align-self:flex-end; margin-bottom:12px; font-weight:600; }
 #demoBar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0; padding:4px 14px; border:1px solid #ff9f0a; border-radius:12px; font-size:13px; }
 #demoBar[hidden] { display:none; }
@@ -391,7 +395,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="btn loss" id="kForget" hidden>Forget details</button>
 </div>
 <form id="auth" novalidate>
-  <button class="link" type="button" id="aSkip">Skip login · take a tour</button>
+  <button class="link" type="button" id="aSkip">Take a tour without login</button>
   <div class="a-hero">
     <svg viewBox="0 0 300 90" aria-hidden="true"><defs><linearGradient id="aStroke" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop stop-color="#0a84ff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs>
       <path class="a-line" pathLength="1" d="M4 76 L46 58 L74 68 L118 40 L150 52 L194 26 L224 36 L292 8"/><circle class="a-dot" cx="292" cy="8" r="5"/></svg>
@@ -1203,12 +1207,13 @@ function startAs(token) {
   try {
     [KEY, "nse-marks", "nse-trades", "nse-session"].forEach(k => localStorage.removeItem(k));
     if (token) localStorage.setItem("nse-session", token);
+    history.replaceState(null, "", location.pathname + location.search);   // drop #login
   } catch { return toast("Your browser is blocking storage, so you cannot log in."); }
   location.reload();
 }
 function signOut() { session = ""; startAs(""); }
 async function logOut() {
-  if (demo) return location.reload();
+  if (demo) return showLogin();
   if (!confirm("Log out?")) return;
   clearTimeout(syncTimer);
   await syncNow();   // send unsaved changes first
@@ -1334,19 +1339,21 @@ async function startDemo() {
   $("aSkip").disabled = true;
   if (!data) await load();
   $("aSkip").disabled = false;
+  if (!data) document.documentElement.classList.remove("touring");   // show the login page instead
   if (!data) return toast("Price data is unavailable. Try again in a few minutes.");
   demo = synced = true;   // synced: nothing to wait for
   ({watch, trades} = sampleData());
   marks = Object.fromEntries(watch.map(s => [s, [1, 1]]));
   document.activeElement?.blur();
-  document.documentElement.classList.remove("locked");
+  document.documentElement.classList.remove("locked", "touring");
   $("demoBar").hidden = false;
-  $("logout").textContent = "Exit demo";
+  $("logout").textContent = "Log in";
   renderList(); search(); renderTrades(); renderEtfs(); renderBot();
   scrollTo(0, 0);
 }
 $("aSkip").addEventListener("click", startDemo);
-$("demoExit").addEventListener("click", () => location.reload());
+function showLogin() { location.hash = "login"; location.reload(); }
+$("demoExit").addEventListener("click", showLogin);
 
 // ---- Telegram: saved once; the token can never be read back by this page ----
 async function showTelegram() {
@@ -1671,7 +1678,7 @@ $("etfSort").addEventListener("change", renderEtfs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); syncNow(); if (!$("etfs").hidden) loadSheet(); } });
 try { localStorage.removeItem("nse-phone"); localStorage.removeItem("nse-apikey"); } catch {}
 syncNow();   // read the saved state at once, without waiting for the price file
-load().then(syncNow);
+load().then(() => session || location.hash === "#login" ? syncNow() : startDemo());
 </script>
 </body>
 </html>
