@@ -7,9 +7,8 @@ import json
 import os
 import time
 from datetime import date, datetime, timedelta, timezone
-from urllib.request import Request, urlopen
 
-from send_weekly_report import SUPABASE_URL, read_row, send_report
+from send_weekly_report import for_each_user, read_users, save_user, send_report
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CONFIG_ID = "bot-config"
@@ -143,13 +142,16 @@ def message(lines, skipped, market_date):
     return "\n".join(text)[:4096]
 
 
-def save(key, marks, trades):
-    request = Request(f"{SUPABASE_URL}rpc/sync_state",
-                      data=json.dumps({"p_marks": marks, "p_trades": trades}).encode(),
-                      headers={"apikey": key, "Authorization": f"Bearer {key}",
-                               "Content-Type": "application/json"}, method="POST")
-    with urlopen(request, timeout=30) as response:
-        response.read()
+def run_user(key, user, data, today):
+    trades, marks = user.get("trades", []), user.get("marks", {})
+    if not config(trades)["on"]:
+        return
+    changed, lines, skipped = plan(data, marks, trades, today)
+    if changed:   # saved first, so a failed message can never cause a second order
+        save_user(key, user["phone"], {}, changed)
+    print(f"Bot orders: {len(lines)}, skipped: {len(skipped)}")
+    if user.get("token"):
+        send_report(message(lines, skipped, data["market_date"]), user["token"], user["chat_id"])
 
 
 def main(today=None):
@@ -160,26 +162,12 @@ def main(today=None):
     key = os.environ.get("SUPABASE_SECRET_KEY", "")
     if not key:
         raise RuntimeError("Add the SUPABASE_SECRET_KEY repository Actions secret.")
-    state = read_row("app_state", key) or {}
-    trades, marks = state.get("trades", []), state.get("marks", {})
-    if not config(trades)["on"]:
-        print("The bot is off.")
-        return
     with open("data.json", encoding="utf-8") as file:
         data = json.load(file)
     if (today - date.fromisoformat(data["market_date"])).days > STALE:
         print("Prices are too old; no orders placed.")
         return
-    changed, lines, skipped = plan(data, marks, trades, today)
-    if changed:   # saved first, so a failed message can never cause a second order
-        ids = {r["id"] for r in changed}
-        save(key, marks, [t for t in trades if t.get("id") not in ids] + changed)
-    print(f"Bot orders: {len(lines)}, skipped: {len(skipped)}")
-    settings = read_row("telegram_settings", key)
-    if settings:
-        send_report(message(lines, skipped, data["market_date"]), settings["token"], settings["chat_id"])
-    else:
-        print("Telegram is not set up; no bot message sent.")
+    for_each_user(read_users(key), lambda user: run_user(key, user, data, today))
 
 
 if __name__ == "__main__":

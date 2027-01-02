@@ -40,7 +40,5 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         # the database applies the 60-day rule on every save, so an empty save is enough
         run: >-
-          curl --fail-with-body --silent --show-error --output /dev/null
-          -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY"
-          -H "Content-Type: application/json" -d '{"p_marks":{},"p_trades":[]}'
-          https://htdliyrsgalmipuumcmz.supabase.co/rest/v1/rpc/sync_state
+          python -c 'import os; from send_weekly_report import *; k = os.environ["SUPABASE_SECRET_KEY"];
+          for_each_user(read_users(k), lambda u: save_user(k, u["phone"], {}, []))'

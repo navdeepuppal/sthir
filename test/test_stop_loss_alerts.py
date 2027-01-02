@@ -39,22 +39,22 @@ class StopLossAlertTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
 
     def test_successful_alert_is_marked_and_not_sent_again(self):
-        state = {"marks": {}, "trades": [trade("HIT", 90)]}
+        user = {"phone": "9000000000", "token": "token", "chat_id": "chat", "trades": [trade("HIT", 90)]}
         sent = []
         with patch("send_stop_loss_alerts.save_trade_alert") as save:
             count = send_alerts(
-                self.data, state, {"token": "token", "chat_id": "chat"}, "key",
+                self.data, user, "key",
                 sender=lambda text, token, chat: sent.append(text),
             )
             again = send_alerts(
-                self.data, state, {"token": "token", "chat_id": "chat"}, "key",
+                self.data, user, "key",
                 sender=lambda text, token, chat: sent.append(text),
             )
 
         self.assertEqual((count, again), (1, 0))
         self.assertEqual(len(sent), 1)
         self.assertIn("no trade was placed automatically", sent[0])
-        save.assert_called_once_with("key", "hit")
+        save.assert_called_once_with("key", "9000000000", user["trades"][0])
 
 
 if __name__ == "__main__":
