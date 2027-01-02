@@ -40,9 +40,9 @@ refreshes prices and sends the report.
   not placed in Kite. Fully automatic orders are not supported. US ETFs are not traded.
 - The weekly report (Sunday about 9 AM IST) lists the "Cheap now" stocks. To send it at once:
   **Actions > Send weekly watchlist report > Run workflow**.
-- **Login:** 10-digit Indian phone number and 4-digit passcode; each user has a separate watchlist, trades and Telegram bot.
-  Telegram is required: a new or forgotten passcode needs a code from the login bot (`supabase/functions/tg-login`,
-  secret `TG_LOGIN_TOKEN`). Database setup is in `supabase.sql`.
+- **Login:** Google, or a 10-digit Indian phone number with a code from the Telegram login bot. Each user has a separate
+  watchlist, trades and Telegram alerts. Setup: `supabase.sql`, the `tg-login` and `google-login` functions, and
+  `TG_LOGIN_TOKEN` and `GOOGLE_CLIENT_ID` in the `app_secrets` table.
 
 **Menu > ETF List** reads a 100-ETF Google Sheet live and adds this app's rating. Gaps are filled from app data (*). If the sheet cannot be read, the app shows its own figures.
 
