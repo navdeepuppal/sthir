@@ -173,9 +173,41 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @keyframes added{0%{opacity:0;transform:translate(-50%,-8px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}25%,80%{transform:translate(-50%,0) scale(1);opacity:1}100%{opacity:0;transform:translate(-50%,-6px) scale(.95)}}
 #auth { display:none; }
 .locked body > * { display:none !important; }
-.locked body > #auth { display:block !important; max-width:360px; margin:0 auto; padding:48px 0; }
+.locked body > #auth { display:flex !important; flex-direction:column; justify-content:center; min-height:100dvh; max-width:360px; margin:0 auto; padding:24px 0; box-sizing:border-box; }
 .locked body > #toast { display:flex !important; }
-#auth input { width:100%; box-sizing:border-box; }
+#auth::before { content:""; position:fixed; inset:-20% -20% auto; height:70vh; z-index:0; pointer-events:none;
+  background:radial-gradient(40% 50% at 30% 50%,#0a84ff55,transparent 70%),radial-gradient(40% 50% at 70% 55%,#30d15840,transparent 70%);
+  animation:aGlow 9s ease-in-out infinite alternate; }
+.a-hero, .a-card { position:relative; z-index:1; }
+.a-hero { text-align:center; margin-bottom:18px; }
+.a-hero svg { width:100%; height:90px; overflow:visible; }
+.a-line { fill:none; stroke:url(#aStroke); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:aDraw 1.6s ease-out .2s forwards; }
+.a-dot { fill:#30d158; opacity:0; animation:aPulse 1.8s ease-in-out 1.8s infinite; }
+.a-hero h1 { font-size:40px; letter-spacing:.18em; margin:8px 0 0; padding-left:.18em; }
+.a-hero p { margin:4px 0 0; color:#6cb4ff; font-weight:600; font-size:14px; }
+.a-card { border:1px solid #8884; border-radius:22px; padding:20px 18px; background:#8881; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); animation:aRise .5s ease-out both; }
+.a-card h2 { margin:0 0 4px; font-size:20px; }
+.a-card label { display:block; margin:14px 0 6px; font-size:13px; opacity:.75; }
+.a-card > div:not([hidden]) { animation:aRise .35s ease-out both; }
+#auth input { width:100%; box-sizing:border-box; margin:0; }
+#aPhone { font-size:20px; letter-spacing:.12em; text-align:center; }
+.pin { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+#auth .pin input { position:absolute; inset:0; height:100%; opacity:0; font-size:16px; }
+.pin i { height:56px; border-radius:14px; border:2px solid #8884; background:#8881; display:grid; place-items:center; transition:border-color .15s,transform .15s; }
+.pin i::after { content:""; width:12px; height:12px; border-radius:50%; background:currentColor; transform:scale(0); transition:transform .18s cubic-bezier(.3,1.8,.5,1); }
+.pin i.full::after { transform:scale(1); }
+.pin input:focus ~ i.next { border-color:#0a84ff; transform:translateY(-3px); }
+#aGo { margin-top:18px; transition:transform .1s; }
+#aGo:active { transform:scale(.97); }
+#aGo:disabled { opacity:.6; }
+#auth .link { display:block; margin:14px auto 0; }
+.a-card.shake { animation:aShake .4s; }
+@keyframes aDraw { to { stroke-dashoffset:0; } }
+@keyframes aPulse { 0%,100% { opacity:1; } 50% { opacity:.3; } }
+@keyframes aGlow { to { transform:translate(8%,6%) scale(1.15); } }
+@keyframes aRise { from { opacity:0; transform:translateY(14px); } }
+@keyframes aShake { 20%,60% { transform:translateX(-9px); } 40%,80% { transform:translateX(9px); } }
+@media (prefers-reduced-motion:reduce) { #auth *, #auth::before { animation:none !important; } .a-line { stroke-dashoffset:0; } .a-dot { opacity:1; } }
 </style>
 </head>
 <body>
@@ -355,16 +387,23 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="btn loss" id="kForget" hidden>Forget details</button>
 </div>
 <form id="auth" novalidate>
-  <h1>STHIR<small>Simplifying Every Trade</small></h1>
-  <label for="aPhone">Phone number</label><input id="aPhone" type="tel" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="10 digits">
-  <p class="muted" id="aInfo"></p>
-  <div id="aCodeBox" hidden><label for="aCode">Universal passcode</label><input id="aCode" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-  <div id="aPassBox" hidden><label for="aPass" id="aPassLabel">Passcode</label><input id="aPass" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-  <div id="aAgainBox" hidden><label for="aAgain">Enter it again</label><input id="aAgain" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-  <button class="btn" id="aGo">Continue</button>
-  <button class="link" type="button" id="aForgot" hidden>Forgot passcode?</button>
-  <button class="btn loss" type="button" id="aDelete" hidden>Delete account</button>
-  <button class="link" type="button" id="aBack" hidden>Use another number</button>
+  <div class="a-hero">
+    <svg viewBox="0 0 300 90" aria-hidden="true"><defs><linearGradient id="aStroke" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop stop-color="#0a84ff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs>
+      <path class="a-line" pathLength="1" d="M4 76 L46 58 L74 68 L118 40 L150 52 L194 26 L224 36 L292 8"/><circle class="a-dot" cx="292" cy="8" r="5"/></svg>
+    <h1>STHIR</h1><p>Simplifying Every Trade</p>
+  </div>
+  <div class="a-card">
+    <h2 id="aTitle">Welcome</h2>
+    <p class="muted" id="aInfo">Enter your phone number to begin.</p>
+    <label for="aPhone">Phone number</label><input id="aPhone" type="tel" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="10 digits">
+    <div id="aCodeBox" hidden><label for="aCode">Universal passcode</label><div class="pin"><input id="aCode" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><i></i><i></i><i></i><i></i></div></div>
+    <div id="aPassBox" hidden><label for="aPass" id="aPassLabel">Passcode</label><div class="pin"><input id="aPass" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><i></i><i></i><i></i><i></i></div></div>
+    <div id="aAgainBox" hidden><label for="aAgain">Enter it again</label><div class="pin"><input id="aAgain" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><i></i><i></i><i></i><i></i></div></div>
+    <button class="btn" id="aGo">Continue</button>
+    <button class="link" type="button" id="aForgot" hidden>Forgot passcode?</button>
+    <button class="btn loss" type="button" id="aDelete" hidden>Delete account</button>
+    <button class="link" type="button" id="aBack" hidden>Use another number</button>
+  </div>
 </form>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
@@ -1181,25 +1220,53 @@ function authView(step) {
   $("aBack").hidden = step === "phone";
   $("aPassLabel").textContent = making ? "New 4-digit passcode" : "Passcode";
   $("aGo").textContent = {phone:"Continue", new:"Create account", login:"Log in", reset:"Set new passcode"}[step];
-  $("aInfo").textContent = {phone:"", new:"New number. Set your passcode.", login:"",
+  $("aTitle").textContent = {phone:"Welcome", new:"Create your passcode", login:"Welcome back", reset:"Reset passcode"}[step];
+  $("aInfo").textContent = {phone:"Enter your phone number to begin.", new:"This number is new here.", login:"Enter your 4-digit passcode.",
     reset:"The universal passcode is 0000. Use it to set your own new passcode."}[step];
-  for (const id of ["aCode", "aPass", "aAgain"]) $(id).value = "";
+  for (const id of ["aCode", "aPass", "aAgain"]) { $(id).value = ""; drawPin($(id)); }
+  if (step !== "phone") $(step === "reset" ? "aCode" : "aPass").focus();
+}
+function drawPin(input) {
+  input.parentNode.querySelectorAll("i").forEach((box, i) => {
+    box.classList.toggle("full", i < input.value.length);
+    box.classList.toggle("next", i === Math.min(input.value.length, 3));
+  });
+}
+// A wrong entry shakes the card and clears the passcode.
+function authError(text) {
+  const card = document.querySelector(".a-card");
+  card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  navigator.vibrate?.(120);
+  toast(text);
+}
+// Each full row of 4 moves on; the last one submits.
+function pinTyped(e) {
+  const input = e.target;
+  input.value = input.value.replace(/\D/g, "").slice(0, 4);
+  drawPin(input);
+  if (input.value.length < 4) return;
+  if (input.id === "aCode") $("aPass").focus();
+  else if (input.id === "aPass" && authStep !== "login") $("aAgain").focus();
+  else if (!$("aGo").disabled) authSubmit();
 }
 async function authSubmit() {
   const p_phone = $("aPhone").value.trim(), pass = $("aPass").value, code = $("aCode").value;
-  if (!/^\d{10}$/.test(p_phone)) return toast("Enter a 10-digit phone number");
-  if (authStep !== "phone" && !/^\d{4}$/.test(pass)) return toast("Enter a 4-digit passcode");
-  if ((authStep === "new" || authStep === "reset") && pass !== $("aAgain").value) return toast("The two passcodes do not match");
-  $("aGo").disabled = true;
+  if (!/^\d{10}$/.test(p_phone)) return authError("Enter a 10-digit phone number");
+  if (authStep !== "phone" && !/^\d{4}$/.test(pass)) return authError("Enter a 4-digit passcode");
+  if ((authStep === "new" || authStep === "reset") && pass !== $("aAgain").value) return authError("The two passcodes do not match");
+  const label = $("aGo").textContent;
+  $("aGo").disabled = true; $("aGo").textContent = "Please wait…";
   try {
     if (authStep === "phone") authView(await rpc("auth_status", {p_phone}) ? "login" : "new");
     else {
       const out = authStep === "new" ? await rpc("auth_register", {p_phone, p_pass: pass}) :
         authStep === "login" ? await rpc("auth_login", {p_phone, p_pass: pass}) :
         await rpc("auth_reset", {p_phone, p_code: code, p_pass: pass});
-      if (out.error) toast(out.error); else startAs(out.session);
+      if (out.error) { authError(out.error); $("aPass").value = $("aAgain").value = ""; drawPin($("aPass")); drawPin($("aAgain")); $("aPass").focus(); }
+      else startAs(out.session);
     }
-  } catch { toast("Could not reach storage. Try again."); }
+  } catch { authError("Could not reach storage. Try again."); }
+  if ($("aGo").textContent === "Please wait…") $("aGo").textContent = label;
   $("aGo").disabled = false;
 }
 async function deleteAccount() {
@@ -1213,6 +1280,7 @@ async function deleteAccount() {
   } catch { toast("Could not reach storage. Try again."); }
 }
 $("auth").addEventListener("submit", e => { e.preventDefault(); authSubmit(); });
+for (const id of ["aCode", "aPass", "aAgain"]) $(id).addEventListener("input", pinTyped);
 $("aForgot").addEventListener("click", () => authView("reset"));
 $("aDelete").addEventListener("click", deleteAccount);
 $("aBack").addEventListener("click", () => authView("phone"));
