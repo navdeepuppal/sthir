@@ -175,6 +175,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .locked body > * { display:none !important; }
 .locked body > #auth { display:flex !important; flex-direction:column; justify-content:center; min-height:100dvh; max-width:360px; margin:0 auto; padding:24px 0; box-sizing:border-box; }
 .locked body > #toast { display:flex !important; }
+#aSkip { align-self:flex-end; margin-bottom:12px; font-weight:600; }
+#demoBar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0; padding:4px 14px; border:1px solid #ff9f0a; border-radius:12px; font-size:13px; }
+#demoBar[hidden] { display:none; }
 #auth::before { content:""; position:fixed; inset:-20% -20% auto; height:70vh; z-index:0; pointer-events:none;
   background:radial-gradient(40% 50% at 30% 50%,#0a84ff55,transparent 70%),radial-gradient(40% 50% at 70% 55%,#30d15840,transparent 70%);
   animation:aGlow 9s ease-in-out infinite alternate; }
@@ -219,6 +222,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="icon" id="botSettings" aria-label="Broker settings" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
   <button class="icon" id="alerts" aria-label="Telegram alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
 </header>
+<div id="demoBar" hidden><span>Demo with sample data. Nothing is saved.</span><button class="link" id="demoExit">Log in</button></div>
 <div class="muted" id="stamp">Loading data…</div>
 <div class="warn" id="warn" hidden></div>
 <div class="tabs" id="tabs" role="tablist">
@@ -387,6 +391,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button class="btn loss" id="kForget" hidden>Forget details</button>
 </div>
 <form id="auth" novalidate>
+  <button class="link" type="button" id="aSkip">Skip login · take a tour</button>
   <div class="a-hero">
     <svg viewBox="0 0 300 90" aria-hidden="true"><defs><linearGradient id="aStroke" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop stop-color="#0a84ff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs>
       <path class="a-line" pathLength="1" d="M4 76 L46 58 L74 68 L118 40 L150 52 L194 26 L224 36 L292 8"/><circle class="a-dot" cx="292" cy="8" r="5"/></svg>
@@ -439,13 +444,13 @@ const isBreakout = x => x.bo != null || !!(x.ath && x.close >= x.ath * (1 - NEAR
 const freshness = x => x.bo ?? 100 + (x.ath ? (1 - x.close / x.ath) * 100 : 0);
 const broke = x => x.bo == null ? "At all-time high" : x.bo === 0 ? "Broke out today" : `Broke out ${x.bo} session${x.bo > 1 ? "s" : ""} ago`;
 const isEtf = x => x.k === "etf" || x.k === "us";
-let watch = [];
+let watch = [], demo = false;   // demo: the tour without login, sample data held in memory only
 try { const w = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(w)) watch = w; } catch {}
-function keep() { try { localStorage.setItem(KEY, JSON.stringify(watch)); } catch {} }
+function keep() { if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(watch)); } catch {} }
 // Each symbol is stored as [1 in list | 0 removed, time of change] so devices can be merged.
 let marks = {};
 try { marks = JSON.parse(localStorage.getItem("nse-marks")) || Object.fromEntries(watch.map(s => [s, [1, 1]])); } catch {}
-function keepMarks() { try { localStorage.setItem("nse-marks", JSON.stringify(marks)); } catch {} }
+function keepMarks() { if (demo) return; try { localStorage.setItem("nse-marks", JSON.stringify(marks)); } catch {} }
 keepMarks();
 function save() {
   const now = Date.now();
@@ -764,6 +769,7 @@ function openKite() {
   sheet(true, "kiteSheet");
 }
 function saveKite() {
+  if (demo) return toast("Log in to connect your broker.");
   const kite_key = $("kKey").value.trim();
   if (!/^[a-z0-9]{6,40}$/i.test(kite_key)) return toast("That does not look like a Kite API key");
   saveBotConfig({kite_key}); renderList(); sheet(false); toast("Kite key saved");
@@ -1141,6 +1147,7 @@ function toast(text, undoFn) {
 let trades = [];
 try { const t = JSON.parse(localStorage.getItem("nse-trades")); if (Array.isArray(t)) trades = t; } catch {}
 function keepTrades() {
+  if (demo) return;
   try { localStorage.setItem("nse-trades", JSON.stringify(trades)); }
   catch { toast("Your browser is blocking storage, so trades will not be saved here."); }
 }
@@ -1201,6 +1208,7 @@ function startAs(token) {
 }
 function signOut() { session = ""; startAs(""); }
 async function logOut() {
+  if (demo) return location.reload();
   if (!confirm("Log out?")) return;
   clearTimeout(syncTimer);
   await syncNow();   // send unsaved changes first
@@ -1288,6 +1296,58 @@ $("logout").addEventListener("click", logOut);
 // another tab logged in or out: reload so this one never mixes two users
 addEventListener("storage", e => { if (e.key === "nse-session") location.reload(); });
 
+// ---- Tour: the app with sample data, without login. Nothing is saved or sent. ----
+function sampleData() {
+  const usable = data.stocks.filter(x => x.close > 0);
+  const stocks = usable.filter(x => x.k === "stock"), etfs = usable.filter(x => x.k === "etf");
+  const taken = new Set();
+  const pick = (list, n, first = () => false) => {
+    const out = [...list.filter(first), ...list.filter(x => !first(x))].filter(x => !taken.has(x.s)).slice(0, n);
+    out.forEach(x => taken.add(x.s));
+    return out;
+  };
+  const held = pick(stocks, 2, x => ["RELIANCE", "HDFCBANK"].includes(x.s));
+  const breakouts = pick(stocks.filter(isBreakout), 4), cheap = pick(stocks.filter(x => x.status === "CHEAP"), 3);
+  const funds = pick(etfs, 4, x => x.status === "CHEAP"), others = pick(stocks, 2);
+  const ago = n => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA");
+  const to2 = v => Math.round(v * 100) / 100, units = p => Math.max(1, Math.floor(10000 / p));
+  const buy = (x, i, factor, days) => x && {id: "demo-" + i, s: x.s, price: to2(x.close * factor), qty: units(x.close) * 2, date: ago(days), u: 1,
+    stop_price: to2(x.close * 0.85), stop_type: "price", stop_value: to2(x.close * 0.85)};
+  const bot = (x, status, factor, days, more = {}) => {
+    if (!x) return null;
+    const p = to2(x.close * factor), kind = x.k === "etf" ? "etf" : "breakout";
+    return {id: `bot-${ago(days)}-${x.s}`, type: "bot", s: x.s, kind, status, price: p, units: units(p), qty: 0, date: ago(days), u: 1,
+      ...(kind === "breakout" ? {stop: to2(p * 0.9), target: to2(p * 1.2)} : {}), ...more};
+  };
+  return {
+    watch: [...held, ...breakouts, ...cheap, ...funds, ...others].map(x => x.s),
+    trades: [
+      buy(held[0], 1, 0.9, 40), buy(held[1], 2, 1.06, 12),
+      bot(breakouts[0], "open", 0.93, 19), bot(funds[0], "open", 0.97, 12), bot(breakouts[1], "open", 1.03, 5),
+      bot(funds[1], "pending", 1, 0, {queued: ago(0)}),
+      bot(cheap[0], "closed", 0.88, 33, {kind: "breakout", stop: to2(cheap[0]?.close * 0.8), target: to2(cheap[0]?.close), exit_price: cheap[0]?.close, exit_date: ago(5), reason: "Target"}),
+      {id: "bot-config", type: "bot-config", s: "", qty: 0, price: 0, date: ago(0), on: true, amount: 10000, u: 1}
+    ].filter(Boolean)
+  };
+}
+async function startDemo() {
+  $("aSkip").disabled = true;
+  if (!data) await load();
+  $("aSkip").disabled = false;
+  if (!data) return toast("Price data is unavailable. Try again in a few minutes.");
+  demo = synced = true;   // synced: nothing to wait for
+  ({watch, trades} = sampleData());
+  marks = Object.fromEntries(watch.map(s => [s, [1, 1]]));
+  document.activeElement?.blur();
+  document.documentElement.classList.remove("locked");
+  $("demoBar").hidden = false;
+  $("logout").textContent = "Exit demo";
+  renderList(); search(); renderTrades(); renderEtfs(); renderBot();
+  scrollTo(0, 0);
+}
+$("aSkip").addEventListener("click", startDemo);
+$("demoExit").addEventListener("click", () => location.reload());
+
 // ---- Telegram: saved once; the token can never be read back by this page ----
 async function showTelegram() {
   $("tgForm").hidden = true;
@@ -1371,7 +1431,7 @@ function flashAdded() {
   toastLive("Added to Smart Watchlist");
 }
 const toastLive = text => { $("addedLive").textContent = ""; setTimeout(() => $("addedLive").textContent = text, 50); };
-function openAlerts() { sheet(true, "alertsSheet"); showTelegram(); }
+function openAlerts() { if (demo) return toast("Log in to set up Telegram alerts."); sheet(true, "alertsSheet"); showTelegram(); }
 
 let tradeSymbol = "", sellSymbol = "", tradeMode = "qty";
 function setMode(mode) {
