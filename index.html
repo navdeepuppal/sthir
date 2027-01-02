@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>STHIR - Simplifying Every Trade</title>
-<script>try { if (localStorage.getItem("nse-theme") === "light") document.documentElement.classList.add("light"); } catch {}</script>
+<script>try { if (localStorage.getItem("nse-theme") === "light") document.documentElement.classList.add("light"); } catch {}
+try { if (!localStorage.getItem("nse-session")) document.documentElement.classList.add("locked"); } catch { document.documentElement.classList.add("locked"); }</script>
 <style>
 :root{--c000:#000;--cf5f5f7:#f5f5f7;--c6cb4ff:#6cb4ff;--c1c1c1e:#1c1c1e;--c98989f:#98989f;--c3a2a10:#3a2a10;--c2c2c2e:#2c2c2e;--c30d158:#30d158;--cff453a:#ff453a;--c0f3319:#0f3319;--c5be37d:#5be37d;--c3d1311:#3d1311;--cff8a80:#ff8a80;--c141416:#141416;--c111113:#111113;--c0b2a4a:#0b2a4a;--c7cc0ff:#7cc0ff;--c2a2140:#2a2140;--c4b3a75:#4b3a75;--c0b2440:#0b2440;--c1f4a7a:#1f4a7a;--c3a3a3c:#3a3a3c;--c24143a:#24143a;--c0f2a17:#0f2a17;--cffffff1f:#ffffff1f;--c2b1620:#2b1620;--c6b2d45:#6b2d45;--c3b2030:#3b2030;--c48484a:#48484a;--cffd60a:#ffd60a;--cffffff0d:#ffffff0d}
 :root.light{--c000:#f2f2f7;--cf5f5f7:#1c1c1e;--c6cb4ff:#0066cc;--c1c1c1e:#ffffff;--c98989f:#636366;--c3a2a10:#fff1d6;--c2c2c2e:#e5e5ea;--c30d158:#14853a;--cff453a:#d70015;--c0f3319:#dcf5e3;--c5be37d:#1a7f37;--c3d1311:#ffe5e3;--cff8a80:#b3261e;--c141416:#ffffff;--c111113:#f2f2f7;--c0b2a4a:#dbeafe;--c7cc0ff:#0055aa;--c2a2140:#efe9fc;--c4b3a75:#c9b8ee;--c0b2440:#e3f0ff;--c1f4a7a:#a9cdf2;--c3a3a3c:#d8d8de;--c24143a:#f1e8fc;--c0f2a17:#e3f6e8;--cffffff1f:#0000001f;--c2b1620:#fdeaf1;--c6b2d45:#efb6cb;--c3b2030:#ffffff;--c48484a:#d1d1d6;--cffd60a:#8a6500;--cffffff0d:#0000000d}
@@ -170,6 +171,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #tabs .tab.flash::after{content:"✓ Added";position:absolute;left:50%;top:calc(100% + 6px);z-index:2;background:#30d158;color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:4px 10px;white-space:nowrap;pointer-events:none;animation:added 2s ease both}
 #tabs.pinned{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:3;box-shadow:0 4px 14px #0006}
 @keyframes added{0%{opacity:0;transform:translate(-50%,-8px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}25%,80%{transform:translate(-50%,0) scale(1);opacity:1}100%{opacity:0;transform:translate(-50%,-6px) scale(.95)}}
+#auth { display:none; }
+.locked body > * { display:none !important; }
+.locked body > #auth { display:block !important; max-width:360px; margin:0 auto; padding:48px 0; }
+.locked body > #toast { display:flex !important; }
+#auth input { width:100%; box-sizing:border-box; }
 </style>
 </head>
 <body>
@@ -305,6 +311,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <label for="pPrice">Entry price</label><input id="pPrice" type="number" inputmode="decimal" step="any" min="0">
     <p class="muted" id="pNote"></p>
     <label for="pUnits">Quantity</label><input id="pUnits" type="number" inputmode="numeric" step="1" min="1">
+    <div id="pLevels">
+      <label for="pStop">Stop-loss price</label><input id="pStop" type="number" inputmode="decimal" step="any" min="0">
+      <label for="pTarget">Target price</label><input id="pTarget" type="number" inputmode="decimal" step="any" min="0">
+    </div>
     <button class="btn" id="pSave">Save trade</button>
     <button class="btn loss" id="pDelete">Delete trade</button>
   </div>
@@ -340,10 +350,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <header><h2>Kite setup</h2><button class="link" id="kDone">Done</button></header>
   <p class="muted">When you accept an order, choose Market or Limit. Kite then opens for you to log in and confirm.</p>
   <label for="kKey">Kite API key</label><input id="kKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <p class="muted">From your app at developers.kite.trade. Never enter the API secret or your password: this site has no login.</p>
+  <p class="muted">From your app at developers.kite.trade. Never enter the API secret or your password.</p>
   <button class="btn" id="kSave">Save key</button>
   <button class="btn loss" id="kForget" hidden>Forget details</button>
 </div>
+<form id="auth" novalidate>
+  <h1>STHIR<small>Simplifying Every Trade</small></h1>
+  <label for="aPhone">Phone number</label><input id="aPhone" type="tel" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="10 digits">
+  <p class="muted" id="aInfo"></p>
+  <div id="aCodeBox" hidden><label for="aCode">Universal passcode</label><input id="aCode" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+  <div id="aPassBox" hidden><label for="aPass" id="aPassLabel">Passcode</label><input id="aPass" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+  <div id="aAgainBox" hidden><label for="aAgain">Enter it again</label><input id="aAgain" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+  <button class="btn" id="aGo">Continue</button>
+  <button class="link" type="button" id="aForgot" hidden>Forgot passcode?</button>
+  <button class="btn loss" type="button" id="aDelete" hidden>Delete account</button>
+  <button class="link" type="button" id="aBack" hidden>Use another number</button>
+</form>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <button data-page="stocks" class="on">Dashboard</button>
   <button data-page="bot">Bot 🤖</button>
@@ -352,6 +374,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button data-page="etfs">ETF List</button>
   <hr>
   <button data-page="trades">Portfolio</button>
+  <hr>
+  <button id="logout">Log out</button>
 </nav>
 <span id="addedLive" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
@@ -863,7 +887,13 @@ function openPaper(id) {
   $("pTitle").textContent = p.s;
   $("pInfo").textContent = `${day(p.date)} · ${p.status === "closed" ? "closed at " + inr(p.exit_price) : p.status === "open" ? "open" : "queued"}`;
   $("pPrice").value = p.price; $("pUnits").value = p.units;
-  $("pNote").textContent = p.stop ? "The stop-loss and target move by the same amount." : "";
+  const stock = p.kind === "breakout";   // ETFs have no stop-loss or target
+  $("pLevels").hidden = !stock;
+  $("pStop").value = p.stop ?? ""; $("pTarget").value = p.trail ? "" : p.target ?? "";
+  delete $("pStop").dataset.own; delete $("pTarget").dataset.own;
+  $("pTarget").placeholder = p.trail ? "Trailing EMA 9 low" : "";
+  $("pNote").textContent = !stock ? "" : "Stop-loss and target move with the entry price unless you type your own." +
+    (p.trail ? " Leave target empty to keep trailing." : "") + (p.status === "pending" ? " Both shift with the opening price when the order fills." : "");
   $("pMain").hidden = false; $("pEditBox").hidden = true;
   $("pSquare").hidden = !["open", "closing"].includes(p.status);
   $("pChart").innerHTML = chartLink(p.s);
@@ -879,16 +909,27 @@ function squareOff() {
   trades = trades.map(t => t.id === p.id ? {...t, status:"closed", exit_price:now, exit_date:today(), reason:"Squared off", u:Date.now()} : t);
   keepTrades(); changed(); sheet(false); renderBot(); toast("Position squared off");
 }
+function shiftLevels() {   // untouched stop-loss and target follow the entry price
+  const p = botPositions().find(t => t.id === paperId), price = Number($("pPrice").value);
+  if (!p || !(price > 0)) return;
+  for (const [id, v] of [["pStop", p.stop], ["pTarget", p.trail ? null : p.target]])
+    if (v && !$(id).dataset.own) $(id).value = +(v + price - p.price).toFixed(2);
+}
 function savePaper() {
   const price = Number($("pPrice").value), units = Number($("pUnits").value), p = botPositions().find(t => t.id === paperId);
   if (!p) return sheet(false);
   if (!(price > 0)) return toast("Enter a price above zero");
   if (!(Number.isInteger(units) && units > 0)) return toast("Enter a whole quantity above zero");
-  const move = v => +(v + price - p.price).toFixed(2);   // keeps the same risk distance
-  if (p.stop && move(p.stop) <= 0) return toast("That price puts the stop-loss below zero");
   const next = {...p, price, units, u:Date.now()};
-  if (p.stop) next.stop = move(p.stop);
-  if (p.target) next.target = move(p.target);
+  if (p.kind === "breakout") {
+    const stop = Number($("pStop").value), typed = $("pTarget").value.trim(), target = Number(typed);
+    if (!(stop > 0)) return toast("Enter a stop-loss above zero");
+    next.stop = +stop.toFixed(2);
+    if (typed || !p.trail) {
+      if (!(target > stop)) return toast("Enter a target above the stop-loss");
+      next.target = +target.toFixed(2); delete next.trail;   // a typed target replaces the trail
+    }
+  }
   trades = trades.map(t => t.id === p.id ? next : t);
   keepTrades(); changed(); sheet(false); renderBot(); toast("Trade saved");
 }
@@ -1089,7 +1130,9 @@ function expired(t) {
 }
 let queue = Promise.resolve(), syncTimer, syncFailed = false, synced = false;   // synced: saved state has been read
 async function doSync() {
-  const remote = await rpc("sync_state", {p_marks: marks, p_trades: trades});
+  if (!session) return;
+  const remote = await rpc("user_sync", {p_session: session, p_marks: marks, p_trades: trades});
+  if (remote.error) return signOut();
   Object.entries(remote.marks).forEach(([s, v]) => { if (!marks[s] || v[1] >= marks[s][1]) marks[s] = v; });
   watch = [...watch.filter(s => marks[s]?.[0]), ...Object.keys(marks).filter(s => marks[s][0] && !watch.includes(s))];
   trades = mergeTrades(trades, remote.trades).filter(t => !expired(t));
@@ -1106,12 +1149,83 @@ function syncNow() {   // one request at a time
 }
 function changed() { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 400); }
 
+// ---- Login: phone number and 4-digit passcode ----
+let session = "", authStep = "phone";
+try { session = localStorage.getItem("nse-session") || ""; } catch {}
+// Nothing of one user may stay behind for the next.
+function startAs(token) {
+  try {
+    [KEY, "nse-marks", "nse-trades", "nse-session"].forEach(k => localStorage.removeItem(k));
+    if (token) localStorage.setItem("nse-session", token);
+  } catch { return toast("Your browser is blocking storage, so you cannot log in."); }
+  location.reload();
+}
+function signOut() { session = ""; startAs(""); }
+async function logOut() {
+  if (!confirm("Log out?")) return;
+  clearTimeout(syncTimer);
+  await syncNow();   // send unsaved changes first
+  if (syncFailed && !confirm("Recent changes are not saved yet and will be lost. Log out anyway?")) return;
+  if (session) await rpc("auth_logout", {p_session: session}).catch(() => {});
+  signOut();
+}
+function authView(step) {
+  authStep = step;
+  const making = step === "new" || step === "reset";
+  $("aPhone").readOnly = step !== "phone";
+  $("aCodeBox").hidden = step !== "reset";
+  $("aPassBox").hidden = step === "phone";
+  $("aAgainBox").hidden = !making;
+  $("aForgot").hidden = step !== "login";
+  $("aDelete").hidden = step !== "reset";
+  $("aBack").hidden = step === "phone";
+  $("aPassLabel").textContent = making ? "New 4-digit passcode" : "Passcode";
+  $("aGo").textContent = {phone:"Continue", new:"Create account", login:"Log in", reset:"Set new passcode"}[step];
+  $("aInfo").textContent = {phone:"", new:"New number. Set your passcode.", login:"",
+    reset:"The universal passcode is 0000. Use it to set your own new passcode."}[step];
+  for (const id of ["aCode", "aPass", "aAgain"]) $(id).value = "";
+}
+async function authSubmit() {
+  const p_phone = $("aPhone").value.trim(), pass = $("aPass").value, code = $("aCode").value;
+  if (!/^\d{10}$/.test(p_phone)) return toast("Enter a 10-digit phone number");
+  if (authStep !== "phone" && !/^\d{4}$/.test(pass)) return toast("Enter a 4-digit passcode");
+  if ((authStep === "new" || authStep === "reset") && pass !== $("aAgain").value) return toast("The two passcodes do not match");
+  $("aGo").disabled = true;
+  try {
+    if (authStep === "phone") authView(await rpc("auth_status", {p_phone}) ? "login" : "new");
+    else {
+      const out = authStep === "new" ? await rpc("auth_register", {p_phone, p_pass: pass}) :
+        authStep === "login" ? await rpc("auth_login", {p_phone, p_pass: pass}) :
+        await rpc("auth_reset", {p_phone, p_code: code, p_pass: pass});
+      if (out.error) toast(out.error); else startAs(out.session);
+    }
+  } catch { toast("Could not reach storage. Try again."); }
+  $("aGo").disabled = false;
+}
+async function deleteAccount() {
+  const p_phone = $("aPhone").value.trim(), p_code = $("aCode").value;
+  if (!p_code) return toast("Enter the universal passcode first");
+  if (!confirm(`Delete the account for ${p_phone}? Its watchlist, trades and Telegram setup are erased for good.`)) return;
+  try {
+    const out = await rpc("auth_delete", {p_phone, p_code});
+    if (out.error) return toast(out.error);
+    authView("phone"); $("aPhone").value = ""; toast("Account deleted");
+  } catch { toast("Could not reach storage. Try again."); }
+}
+$("auth").addEventListener("submit", e => { e.preventDefault(); authSubmit(); });
+$("aForgot").addEventListener("click", () => authView("reset"));
+$("aDelete").addEventListener("click", deleteAccount);
+$("aBack").addEventListener("click", () => authView("phone"));
+$("logout").addEventListener("click", logOut);
+// another tab logged in or out: reload so this one never mixes two users
+addEventListener("storage", e => { if (e.key === "nse-session") location.reload(); });
+
 // ---- Telegram: saved once; the token can never be read back by this page ----
 async function showTelegram() {
   $("tgForm").hidden = true;
   $("tgState").className = "state"; $("tgState").textContent = "Checking…";
   try {
-    const saved = await rpc("telegram_status");
+    const saved = await rpc("user_telegram_status", {p_session: session});
     $("tgForm").hidden = saved;
     $("tgState").className = "state " + (saved ? "active" : "");
     $("tgState").innerHTML = saved ? "<b>✅ Connected</b>Your Telegram alerts are on." : "<b>Not set up yet</b>Add your Telegram bot once and it works on all devices.";
@@ -1135,7 +1249,7 @@ async function saveTelegram() {
       chat = String(msg.chat.id);
     }
     await telegram(token, "sendMessage", {chat_id: chat, text: "✅ STHIR alerts are connected."});
-    await rpc("save_telegram", {p_token: token, p_chat_id: chat});
+    await rpc("user_save_telegram", {p_session: session, p_token: token, p_chat_id: chat});
     $("tgToken").value = ""; $("tgChat").value = "";
     toast("Saved. A test message was sent.");
     showTelegram();
@@ -1421,6 +1535,8 @@ $("etfq").addEventListener("input", renderEtfs);
 $("goodq").addEventListener("input", renderGood);
 $("stopType").addEventListener("change", updateStopNote);
 $("tPrice").addEventListener("input", updateStopNote);
+$("pPrice").addEventListener("input", shiftLevels);
+for (const id of ["pStop", "pTarget"]) $(id).addEventListener("input", () => { $(id).dataset.own = 1; });
 document.querySelectorAll("[data-mode]").forEach(t => t.addEventListener("click", () => setTimeout(updateStopNote)));
 $("bExit").addEventListener("change", () => { $("bTargetBox").hidden = $("bExit").value !== "target"; });
 $("etfSort").addEventListener("change", renderEtfs);

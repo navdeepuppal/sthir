@@ -4,8 +4,8 @@ import os
 from datetime import datetime
 
 
-from bot import IST, fill, save
-from send_weekly_report import read_row, send_report
+from bot import IST, fill
+from send_weekly_report import for_each_user, read_users, save_user, send_report
 
 
 def opening_prices(symbols, today):
@@ -31,8 +31,19 @@ def queued_orders(trades):
 
 def has_queued():
     """Quick check used by the workflow before anything is installed."""
-    state = read_row("app_state", os.environ["SUPABASE_SECRET_KEY"]) or {}
-    return bool(queued_orders(state.get("trades", [])))
+    return any(queued_orders(u.get("trades", [])) for u in read_users(os.environ["SUPABASE_SECRET_KEY"]))
+
+
+def fill_user(key, user, opens, today):
+    changed, lines = fill(user.get("trades", []), opens, today)
+    if not changed:
+        return
+    save_user(key, user["phone"], {}, changed)
+    print(f"Filled: {len(lines)}")
+    if user.get("token"):
+        send_report("\n".join(["🤖 Paper orders placed at today's opening price", "", *lines, "",
+                               "Simulated orders. Nothing was sent to a broker."])[:4096],
+                    user["token"], user["chat_id"])
 
 
 def main():
@@ -40,24 +51,13 @@ def main():
     key = os.environ.get("SUPABASE_SECRET_KEY", "")
     if not key:
         raise RuntimeError("Add the SUPABASE_SECRET_KEY repository Actions secret.")
-    state = read_row("app_state", key) or {}
-    trades, marks = state.get("trades", []), state.get("marks", {})
-    waiting = queued_orders(trades)
+    users = read_users(key)
+    waiting = sorted({s for u in users for s in queued_orders(u.get("trades", []))})
     if not waiting:
         print("No queued orders.")
         return
-    changed, lines = fill(trades, opening_prices(waiting, today), today)
-    if not changed:
-        print("No price for today yet; orders stay queued.")
-        return
-    ids = {r["id"] for r in changed}
-    save(key, marks, [t for t in trades if t.get("id") not in ids] + changed)
-    print(f"Filled: {len(lines)}")
-    settings = read_row("telegram_settings", key)
-    if settings:
-        send_report("\n".join(["🤖 Paper orders placed at today's opening price", "", *lines, "",
-                               "Simulated orders. Nothing was sent to a broker."])[:4096],
-                    settings["token"], settings["chat_id"])
+    opens = opening_prices(waiting, today)
+    for_each_user(users, lambda user: fill_user(key, user, opens, today))
 
 
 if __name__ == "__main__":

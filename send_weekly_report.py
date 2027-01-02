@@ -18,6 +18,37 @@ def read_row(table, key):
     return rows[0] if rows else None
 
 
+def read_users(key):
+    """Every account with its watchlist, trades and Telegram details."""
+    request = Request(f"{SUPABASE_URL}accounts?select=phone,marks,trades,token,chat_id&order=phone",
+                      headers={"apikey": key})
+    with urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def save_user(key, phone, marks, trades):
+    """Merge changed records into one account."""
+    request = Request(f"{SUPABASE_URL}rpc/merge_account",
+                      data=json.dumps({"p_phone": phone, "p_marks": marks, "p_trades": trades}).encode(),
+                      headers={"apikey": key, "Authorization": f"Bearer {key}",
+                               "Content-Type": "application/json"}, method="POST")
+    with urlopen(request, timeout=30) as response:
+        response.read()
+
+
+def for_each_user(users, work):
+    """One user's failure must not stop the others. Logs are public, so no phone numbers."""
+    failed = 0
+    for number, user in enumerate(users, 1):
+        try:
+            work(user)
+        except Exception as error:
+            failed += 1
+            print(f"User {number} failed: {type(error).__name__}: {error}")
+    if failed:
+        raise RuntimeError(f"{failed} user(s) failed; see above.")
+
+
 def stock_line(stock):
     if stock.get("k") == "index":
         value = f'{stock["close"]:,.2f}'
@@ -84,14 +115,11 @@ def main():
     key = os.environ.get("SUPABASE_SECRET_KEY", "")
     if not key:
         raise RuntimeError("Add the SUPABASE_SECRET_KEY repository Actions secret.")
-    settings = read_row("telegram_settings", key)
-    if not settings:
-        print("Telegram is not set up in the app yet; nothing sent.")
-        return
-    state = read_row("app_state", key)
     with open("data.json", encoding="utf-8") as file:
         data = json.load(file)
-    send_report(build_report(data, state["marks"], state["trades"]), settings["token"], settings["chat_id"])
+    users = [u for u in read_users(key) if u.get("token")]
+    for_each_user(users, lambda u: send_report(build_report(data, u["marks"], u["trades"]), u["token"], u["chat_id"]))
+    print(f"Reports for {len(users)} user(s).")
 
 
 if __name__ == "__main__":
