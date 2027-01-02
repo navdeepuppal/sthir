@@ -193,7 +193,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #aPhone { font-size:20px; letter-spacing:.12em; text-align:center; }
 .a-or { text-align:center; margin:14px 0 0; }
 #aGoogle, #gLinkBtn { display:flex; justify-content:center; min-height:44px; margin-top:8px; }
-#gLink { padding:0 12px 10px; }
 #aGo { margin-top:18px; transition:transform .1s; }
 #aGo:active { transform:scale(.97); }
 #aGo:disabled { opacity:.6; }
@@ -205,6 +204,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @keyframes aRise { from { opacity:0; transform:translateY(14px); } }
 @keyframes aShake { 20%,60% { transform:translateX(-9px); } 40%,80% { transform:translateX(9px); } }
 @media (prefers-reduced-motion:reduce) { #auth *, #auth::before { animation:none !important; } .a-line { stroke-dashoffset:0; } .a-dot { opacity:1; } }
+.drawer #userRow { display:flex; align-items:center; gap:12px; }
+.who { flex:1; min-width:0; text-align:left; }
+.who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.who small { opacity:.6; }
+.avatar { width:48px; height:48px; flex:none; border-radius:50%; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,#0a84ff,#30d158); box-shadow:0 0 0 3px #0a84ff33; }
+.avatar.big { width:88px; height:88px; } .avatar.big svg { width:46px; height:46px; }
+.account { position:fixed; top:0; bottom:0; left:0; width:min(82vw,320px); z-index:60; box-sizing:border-box; padding:calc(16px + env(safe-area-inset-top)) 16px 24px; overflow-y:auto; background:var(--c111113); transform:translateX(-102%); transition:transform .28s ease; }
+.account.open { transform:none; box-shadow:0 0 40px #0008; }
+.account .btn { width:100%; margin-top:12px; }
+.u-head { display:flex; flex-direction:column; align-items:center; gap:10px; margin:12px 0 20px; text-align:center; word-break:break-all; }
+.u-card { border:1px solid #8884; border-radius:14px; padding:12px; margin-top:12px; }
+.u-card.danger { border-color:#ff453a88; }
+.u-card input { width:100%; box-sizing:border-box; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -404,6 +416,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </div>
 </form>
 <nav class="drawer" id="drawer" aria-label="Menu">
+  <button id="userRow" aria-haspopup="true"><span class="avatar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="who"><b id="uName">My account</b><small>View account</small></span><span aria-hidden="true">›</span></button>
+  <hr>
   <button data-page="stocks" class="on">Dashboard</button>
   <button data-page="bot">Bot 🤖</button>
   <hr>
@@ -411,11 +425,20 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <button data-page="etfs">ETF List</button>
   <hr>
   <button data-page="trades">Portfolio</button>
-  <hr>
-  <div id="gLink" hidden><span class="muted">Link Google to this account</span><div id="gLinkBtn"></div></div>
-  <button id="logout">Log out</button>
-  <button id="delAccount" class="red">Delete account</button>
-</nav>
+  </nav>
+<aside class="account" id="account" aria-label="Account" aria-hidden="true" inert>
+  <button class="link" id="uBack">‹ Back</button>
+  <div class="u-head"><span class="avatar big"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><b id="uId"></b><span class="muted" id="uSub"></span></div>
+  <div id="gLink" class="u-card" hidden><span class="muted">Link Google to this account</span><div id="gLinkBtn"></div></div>
+  <button class="btn soft" id="logout">Log out</button>
+  <button class="btn loss" id="delAccount">Delete account</button>
+  <div id="delBox" class="u-card danger" hidden>
+    <b>This cannot be undone.</b>
+    <p class="muted">Your watchlist, trades and Telegram setup will be erased.</p>
+    <label for="delText">Type <b>delete</b> to confirm</label><input id="delText" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn loss" id="delYes" disabled>Delete my account</button>
+  </div>
+</aside>
 <span id="addedLive" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
 <div class="toast" id="toast" role="status"><span></span><button hidden>Undo</button></div>
 <script>
@@ -1261,7 +1284,7 @@ async function googleSignedIn({credential}) {
     const r = await fetch(FN + "google-login", {method:"POST", body: JSON.stringify({credential, session: session || null})});
     const out = await r.json();
     if (out.error) return session ? toast(out.error) : authError(out.error);
-    if (out.linked) { $("gLink").hidden = true; return toast(`Linked ${out.linked}`); }
+    if (out.linked) { $("gLink").hidden = true; $("uSub").textContent = "Google: " + out.linked; return toast(`Linked ${out.linked}`); }
     startAs(out.session);
   } catch { toast("Could not reach Google sign-in. Try again."); }
 }
@@ -1269,18 +1292,26 @@ async function showGoogle() {
   try {
     if (!session) { $("aGoogleBox").hidden = false; if (!await googleButton($("aGoogle"))) $("aGoogleBox").hidden = true; return; }
     const me = await rpc("auth_me", {p_session: session});
-    if (me && !me.email) $("gLink").hidden = !await googleButton($("gLinkBtn"));
+    if (!me) return;
+    $("uName").textContent = $("uId").textContent = /^\d{10}$/.test(me.id) ? "+91 " + me.id : me.id;
+    $("uSub").textContent = me.email && me.email !== me.id ? "Google: " + me.email : me.email ? "Signed in with Google" : "Verified on Telegram";
+    if (!me.email) $("gLink").hidden = !await googleButton($("gLinkBtn"));
   } catch { $("aGoogleBox").hidden = true; }
 }
 async function deleteAccount() {
-  if (!confirm("Delete your account? Its watchlist, trades and Telegram setup are erased for good.")) return;
+  if ($("delText").value.trim().toLowerCase() !== "delete") return;
+  $("delYes").disabled = true;
   try { await rpc("auth_delete_me", {p_session: session}); signOut(); }
-  catch { toast("Could not reach storage. Try again."); }
+  catch { $("delYes").disabled = false; toast("Could not reach storage. Try again."); }
 }
 $("auth").addEventListener("submit", e => { e.preventDefault(); authSubmit(); });
 $("aBack").addEventListener("click", () => authView("phone"));
 $("logout").addEventListener("click", logOut);
-$("delAccount").addEventListener("click", deleteAccount);
+$("delAccount").addEventListener("click", () => { $("delBox").hidden = false; $("delText").focus(); });
+$("delText").addEventListener("input", () => { $("delYes").disabled = $("delText").value.trim().toLowerCase() !== "delete"; });
+$("delYes").addEventListener("click", deleteAccount);
+$("userRow").addEventListener("click", () => accountPanel(true));
+$("uBack").addEventListener("click", () => accountPanel(false));
 $("aCode").addEventListener("input", () => { $("aCode").value = $("aCode").value.replace(/\D/g, ""); });
 showGoogle();
 // another tab logged in or out: reload so this one never mixes two users
@@ -1329,7 +1360,13 @@ const sheet = (on, id = "sheet") => {
   document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("open", on && s.id === id));
   if (!on) document.activeElement.blur();
 };
-const drawer = on => document.body.classList.toggle("drawer-open", on);
+const drawer = on => { document.body.classList.toggle("drawer-open", on); if (!on) accountPanel(false); };
+function accountPanel(on) {
+  $("account").classList.toggle("open", on);
+  $("account").inert = !on;
+  $("account").setAttribute("aria-hidden", !on);
+  if (!on) { $("delBox").hidden = true; $("delText").value = ""; $("delYes").disabled = true; }
+}
 const closeAll = () => { sheet(false); drawer(false); };
 $("shade").addEventListener("click", closeAll);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
