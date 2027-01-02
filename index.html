@@ -192,6 +192,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #auth input { width:100%; box-sizing:border-box; margin:0; }
 #aPhone { font-size:20px; letter-spacing:.12em; text-align:center; }
 .pin { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+#aCode { font-size:24px; letter-spacing:.4em; text-align:center; }
+.a-tg { display:block; text-align:center; text-decoration:none; box-sizing:border-box; margin-top:10px; }
+.a-need { text-align:center; margin:14px 0 0; }
 #auth .pin input { position:absolute; inset:0; height:100%; opacity:0; font-size:16px; }
 .pin i { height:56px; border-radius:14px; border:2px solid #8884; background:#8881; display:grid; place-items:center; transition:border-color .15s,transform .15s; }
 .pin i::after { content:""; width:12px; height:12px; border-radius:50%; background:currentColor; transform:scale(0); transition:transform .18s cubic-bezier(.3,1.8,.5,1); }
@@ -396,10 +399,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <h2 id="aTitle">Welcome</h2>
     <p class="muted" id="aInfo">Enter your phone number to begin.</p>
     <label for="aPhone">Phone number</label><input id="aPhone" type="tel" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="10 digits">
-    <div id="aCodeBox" hidden><label for="aCode">Universal passcode</label><div class="pin"><input id="aCode" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><i></i><i></i><i></i><i></i></div></div>
+    <div id="aCodeBox" hidden>
+      <a class="btn soft a-tg" id="aTg" target="_blank" rel="noopener">1. Get my code on Telegram</a>
+      <p class="muted">In Telegram, tap <b>Start</b>, then <b>Share my number</b>. Use the Telegram account of this phone number.</p>
+      <label for="aCode">2. Enter the 6-digit code</label><input id="aCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
     <div id="aPassBox" hidden><label for="aPass" id="aPassLabel">Passcode</label><div class="pin"><input id="aPass" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><i></i><i></i><i></i><i></i></div></div>
     <div id="aAgainBox" hidden><label for="aAgain">Enter it again</label><div class="pin"><input id="aAgain" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><i></i><i></i><i></i><i></i></div></div>
     <button class="btn" id="aGo">Continue</button>
+    <p class="muted a-need">✈️ <b>Telegram is required</b> to verify your number. STHIR is free for all users.</p>
     <button class="link" type="button" id="aForgot" hidden>Forgot passcode?</button>
     <button class="btn loss" type="button" id="aDelete" hidden>Delete account</button>
     <button class="link" type="button" id="aBack" hidden>Use another number</button>
@@ -1212,7 +1219,8 @@ function authView(step) {
   authStep = step;
   const making = step === "new" || step === "reset";
   $("aPhone").readOnly = step !== "phone";
-  $("aCodeBox").hidden = step !== "reset";
+  $("aCodeBox").hidden = step !== "reset" && step !== "new";
+  if (step === "reset" || step === "new") findBot();
   $("aPassBox").hidden = step === "phone";
   $("aAgainBox").hidden = !making;
   $("aForgot").hidden = step !== "login";
@@ -1221,10 +1229,18 @@ function authView(step) {
   $("aPassLabel").textContent = making ? "New 4-digit passcode" : "Passcode";
   $("aGo").textContent = {phone:"Continue", new:"Create account", login:"Log in", reset:"Set new passcode"}[step];
   $("aTitle").textContent = {phone:"Welcome", new:"Create your passcode", login:"Welcome back", reset:"Reset passcode"}[step];
-  $("aInfo").textContent = {phone:"Enter your phone number to begin.", new:"This number is new here.", login:"Enter your 4-digit passcode.",
-    reset:"The universal passcode is 0000. Use it to set your own new passcode."}[step];
-  for (const id of ["aCode", "aPass", "aAgain"]) { $(id).value = ""; drawPin($(id)); }
-  if (step !== "phone") $(step === "reset" ? "aCode" : "aPass").focus();
+  $("aInfo").textContent = {phone:"Enter your phone number to begin.", new:"This number is new here. Verify it on Telegram.", login:"Enter your 4-digit passcode.",
+    reset:"Verify your number on Telegram to set a new passcode."}[step];
+  $("aCode").value = "";
+  for (const id of ["aPass", "aAgain"]) { $(id).value = ""; drawPin($(id)); }
+  if (step === "login") $("aPass").focus();
+}
+const BOT_URL = DB_URL.replace("/rest/v1/rpc/", "/functions/v1/tg-login");
+let botName = "";
+async function findBot() {
+  if (!botName) botName = (await getJson(BOT_URL))?.bot || "";
+  if (botName) $("aTg").href = `https://t.me/${botName}?start=login`;
+  else toast("Telegram verification is not available right now. Try again later.");
 }
 function drawPin(input) {
   input.parentNode.querySelectorAll("i").forEach((box, i) => {
@@ -1245,13 +1261,13 @@ function pinTyped(e) {
   input.value = input.value.replace(/\D/g, "").slice(0, 4);
   drawPin(input);
   if (input.value.length < 4) return;
-  if (input.id === "aCode") $("aPass").focus();
-  else if (input.id === "aPass" && authStep !== "login") $("aAgain").focus();
+  if (input.id === "aPass" && authStep !== "login") $("aAgain").focus();
   else if (!$("aGo").disabled) authSubmit();
 }
 async function authSubmit() {
   const p_phone = $("aPhone").value.trim(), pass = $("aPass").value, code = $("aCode").value;
   if (!/^\d{10}$/.test(p_phone)) return authError("Enter a 10-digit phone number");
+  if ((authStep === "new" || authStep === "reset") && !/^\d{6}$/.test(code)) return authError("Enter the 6-digit code from Telegram");
   if (authStep !== "phone" && !/^\d{4}$/.test(pass)) return authError("Enter a 4-digit passcode");
   if ((authStep === "new" || authStep === "reset") && pass !== $("aAgain").value) return authError("The two passcodes do not match");
   const label = $("aGo").textContent;
@@ -1259,7 +1275,7 @@ async function authSubmit() {
   try {
     if (authStep === "phone") authView(await rpc("auth_status", {p_phone}) ? "login" : "new");
     else {
-      const out = authStep === "new" ? await rpc("auth_register", {p_phone, p_pass: pass}) :
+      const out = authStep === "new" ? await rpc("auth_register", {p_phone, p_pass: pass, p_code: code}) :
         authStep === "login" ? await rpc("auth_login", {p_phone, p_pass: pass}) :
         await rpc("auth_reset", {p_phone, p_code: code, p_pass: pass});
       if (out.error) { authError(out.error); $("aPass").value = $("aAgain").value = ""; drawPin($("aPass")); drawPin($("aAgain")); $("aPass").focus(); }
@@ -1271,16 +1287,17 @@ async function authSubmit() {
 }
 async function deleteAccount() {
   const p_phone = $("aPhone").value.trim(), p_code = $("aCode").value;
-  if (!p_code) return toast("Enter the universal passcode first");
+  if (!/^\d{6}$/.test(p_code)) return authError("Enter the 6-digit code from Telegram first");
   if (!confirm(`Delete the account for ${p_phone}? Its watchlist, trades and Telegram setup are erased for good.`)) return;
   try {
     const out = await rpc("auth_delete", {p_phone, p_code});
-    if (out.error) return toast(out.error);
+    if (out.error) return authError(out.error);
     authView("phone"); $("aPhone").value = ""; toast("Account deleted");
   } catch { toast("Could not reach storage. Try again."); }
 }
 $("auth").addEventListener("submit", e => { e.preventDefault(); authSubmit(); });
-for (const id of ["aCode", "aPass", "aAgain"]) $(id).addEventListener("input", pinTyped);
+for (const id of ["aPass", "aAgain"]) $(id).addEventListener("input", pinTyped);
+$("aCode").addEventListener("input", () => { $("aCode").value = $("aCode").value.replace(/\D/g, ""); if ($("aCode").value.length === 6) $("aPass").focus(); });
 $("aForgot").addEventListener("click", () => authView("reset"));
 $("aDelete").addEventListener("click", deleteAccount);
 $("aBack").addEventListener("click", () => authView("phone"));
