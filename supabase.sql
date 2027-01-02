@@ -21,14 +21,25 @@ create table if not exists sessions (
 );
 create table if not exists auth_config (
   id int primary key default 1 check (id = 1),
-  reset_code text not null default '0000',     -- universal passcode for a forgotten passcode
   old_data_taken boolean not null default false
 );
 insert into auth_config (id) values (1) on conflict do nothing;
+alter table auth_config drop column if exists reset_code;      -- the old universal passcode
+-- One-time codes sent by the Telegram login bot (supabase/functions/tg-login).
+create table if not exists phone_codes (
+  phone text primary key,
+  code_hash text not null,
+  expires timestamptz not null,
+  tries int not null default 0
+);
+alter table phone_codes enable row level security;
+-- The login bot's token, if it is not saved as an Edge Function secret.
+create table if not exists app_secrets (name text primary key, value text not null);
+alter table app_secrets enable row level security;
 alter table accounts enable row level security;
 alter table sessions enable row level security;
 alter table auth_config enable row level security;
-revoke all on accounts, sessions, auth_config from anon, authenticated;
+revoke all on accounts, sessions, auth_config, phone_codes, app_secrets from anon, authenticated;
 
 create or replace function new_session(p_phone text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -46,25 +57,50 @@ language sql security definer set search_path = public, extensions as $$
 $$;
 
 -- Five wrong tries lock the number for 15 minutes. Errors are returned, not raised, so the count is kept.
-create or replace function check_code(p_phone text, p_code text, p_reset boolean) returns text
+drop function if exists check_code(text, text, boolean);
+create or replace function check_passcode(p_phone text, p_pass text) returns text
 language plpgsql security definer set search_path = public, extensions as $$
-declare a accounts; ok boolean;
+declare a accounts;
 begin
   select * into a from accounts where phone = p_phone for update;
   if not found then return 'No account for this number.'; end if;
   if a.locked_until > now() then return 'Too many wrong tries. Try again in 15 minutes.'; end if;
-  ok := coalesce(case when p_reset then p_code = (select reset_code from auth_config)
-                      else crypt(p_code, a.pass_hash) = a.pass_hash end, false);
-  if ok then return null; end if;
+  if coalesce(crypt(p_pass, a.pass_hash) = a.pass_hash, false) then return null; end if;
   update accounts set fails = case when fails >= 4 then 0 else fails + 1 end,
     locked_until = case when fails >= 4 then now() + interval '15 minutes' end where phone = p_phone;
   return 'Wrong passcode.';
 end $$;
 
+-- Only the Telegram bot may call this, after the user shared their own number.
+create or replace function tg_code(p_phone text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare c text := lpad((('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+begin
+  delete from phone_codes where expires < now();
+  insert into phone_codes values (p_phone, encode(digest(c, 'sha256'), 'hex'), now() + interval '10 minutes')
+    on conflict (phone) do update set code_hash = excluded.code_hash, expires = excluded.expires, tries = 0;
+  return c;
+end $$;
+
+-- A code works once, and is dropped after five wrong tries.
+create or replace function use_code(p_phone text, p_code text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare r phone_codes;
+begin
+  select * into r from phone_codes where phone = p_phone and expires > now() for update;
+  if not found then return 'Get a new code from Telegram.'; end if;
+  if r.code_hash = encode(digest(coalesce(p_code, ''), 'sha256'), 'hex') then
+    delete from phone_codes where phone = p_phone;
+    return null;
+  end if;
+  if r.tries >= 4 then delete from phone_codes where phone = p_phone;
+  else update phone_codes set tries = tries + 1 where phone = p_phone; end if;
+  return 'Wrong code.';
+end $$;
+
 create or replace function bad_passcode(p_pass text) returns text
 language sql security definer set search_path = public as $$
-  select case when p_pass is null or p_pass !~ '^[0-9]{4}$' then 'Use a 4-digit passcode.'
-              when p_pass = (select reset_code from auth_config) then 'Choose a passcode other than the universal one.' end
+  select case when p_pass is null or p_pass !~ '^[0-9]{4}$' then 'Use a 4-digit passcode.' end
 $$;
 
 create or replace function auth_status(p_phone text) returns boolean
@@ -72,11 +108,13 @@ language sql security definer set search_path = public as $$
   select exists (select 1 from accounts where phone = p_phone)
 $$;
 
-create or replace function auth_register(p_phone text, p_pass text) returns jsonb
+drop function if exists auth_register(text, text);
+create or replace function auth_register(p_phone text, p_pass text, p_code text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare err text := bad_passcode(p_pass);
 begin
   if p_phone is null or p_phone !~ '^[0-9]{10}$' then err := 'Enter a 10-digit phone number.'; end if;
+  if err is null then err := use_code(p_phone, p_code); end if;
   if err is not null then return jsonb_build_object('error', err); end if;
   insert into accounts (phone, pass_hash) values (p_phone, crypt(p_pass, gen_salt('bf'))) on conflict do nothing;
   if not found then return jsonb_build_object('error', 'This number already has an account.'); end if;
@@ -93,7 +131,7 @@ end $$;
 
 create or replace function auth_login(p_phone text, p_pass text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare err text := check_code(p_phone, p_pass, false);
+declare err text := check_passcode(p_phone, p_pass);
 begin
   if err is not null then return jsonb_build_object('error', err); end if;
   return new_session(p_phone);
@@ -101,17 +139,19 @@ end $$;
 
 create or replace function auth_reset(p_phone text, p_code text, p_pass text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare err text := coalesce(bad_passcode(p_pass), check_code(p_phone, p_code, true));
+declare err text := bad_passcode(p_pass);
 begin
+  if err is null then err := use_code(p_phone, p_code); end if;
   if err is not null then return jsonb_build_object('error', err); end if;
   update accounts set pass_hash = crypt(p_pass, gen_salt('bf')) where phone = p_phone;
+  if not found then return jsonb_build_object('error', 'No account for this number.'); end if;
   delete from sessions where phone = p_phone;
   return new_session(p_phone);
 end $$;
 
 create or replace function auth_delete(p_phone text, p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare err text := check_code(p_phone, p_code, true);
+declare err text := use_code(p_phone, p_code);
 begin
   if err is not null then return jsonb_build_object('error', err); end if;
   delete from accounts where phone = p_phone;
@@ -187,7 +227,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in (
-      'new_session','session_phone','check_code','bad_passcode','merge_account',
+      'new_session','session_phone','check_passcode','use_code','tg_code','bad_passcode','merge_account',
       'auth_status','auth_register','auth_login','auth_reset','auth_delete','auth_logout',
       'user_sync','user_telegram_status','user_save_telegram',
       'sync_state','telegram_status','save_telegram')
@@ -195,7 +235,7 @@ begin
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
     if f.name like 'auth\_%' or f.name like 'user\_%' then
       execute format('grant execute on function %s to anon', f.sig);
-    elsif f.name = 'merge_account' then
+    elsif f.name in ('merge_account', 'tg_code') then
       execute format('grant execute on function %s to service_role', f.sig);
     end if;
   end loop;
